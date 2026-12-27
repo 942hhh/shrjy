@@ -3,7 +3,9 @@
 function cityViewport(c,choose,fare=null){
  const worldLeft=CDTerrain.left,worldRight=CDTerrain.right,north=CDTerrain.top,south=CDTerrain.bottom;
  const panel=$('atlasCanvas'),g=panel.getContext('2d'),pins=AtlasPlaces;
- const chromeBoxes=[...panel.parentElement.querySelectorAll('.chartTools,#atlasClose,.mapNorth,.zoomKeys,.cdCredit,#mapLevels')];
+ const chromeBoxes=[...panel.parentElement.querySelectorAll('.chartTools,#atlasClose,.mapNorth,.zoomKeys,.cdCredit,#mapLevels,#mapLayers')];
+ const legend=$('mapLayers'),pinButton=$('mapPins'),credit=chromeBoxes.find(el=>el.classList.contains('cdCredit'));
+ let showPins=true;
  let w=0,h=0,pixel=1,s=1,x=c.x,z=c.z,fit=.04,frameId=0,whole=false;
  let visible=[],labels=[],pool=[],route=null,choice=null;
  const X=u=>(u-x)*s+w/2,Z=v=>(v-z)*s+h/2;
@@ -89,9 +91,11 @@ function cityViewport(c,choose,fare=null){
    g.fillStyle='#245273';g.fillRect(CDTerrain.left,seaStart,CDTerrain.right-CDTerrain.left,south-seaStart);
    CityChart.draw(g,x,z,w/(2*s),h/(2*s),s*pixel);
    const roofs=cityRoofOpacity(s);
-   SouthLakes.draw(g,x,z,s,w,h);CDRoads.drawMap(g,x,z,s,w,h,roofs,schedule);
-   if(x-w/(2*s)<west+100)Peak.radar(g,x,z,w/(2*s),h/(2*s));
+   SouthLakes.draw(g,x,z,s,w,h);
+   // The ridge relief is opaque. Keep its hamlets and summit shops above it.
    Longquan.radar(g,x,z,w/(2*s),h/(2*s));
+   CDRoads.drawMap(g,x,z,s,w,h,roofs,schedule);
+   if(x-w/(2*s)<west+100)Peak.radar(g,x,z,w/(2*s),h/(2*s));
    g.lineJoin=g.lineCap='round';
    // A vector road pass stays legible beyond the resolution of the overview.
    if(s>.26){
@@ -135,32 +139,37 @@ function cityViewport(c,choose,fare=null){
    },u=>u,v=>v);
    else Circuits.radar(g,x,z,s*345/max(w,h));
    g.restore();
-   g.fillStyle=s<.14?'#051b2b40':'#051b2b73';g.fillRect(0,0,w,h);
+   g.fillStyle=s<.14?'#051b2b40':'#051b2b48';g.fillRect(0,0,w,h);
    const step=[5,10,20,25,50,100,200,250,500,1000,2000,5000].find(n=>n*s>62)||5000;
    g.lineWidth=.72;g.strokeStyle='#acdcf21e';g.beginPath();
    for(let u=X(0)%(step*s);u<w;u+=s*step){g.moveTo(u,0);g.lineTo(u,h)}
    for(let v=Z(0)%(step*s);v<h;v+=s*step){g.moveTo(0,v);g.lineTo(w,v)}
    g.stroke();
    const unit=step*s>113?step/2:step;
+   const gap=credit&&!credit.open?max(0,credit.offsetHeight-8):10;
+   const offset=(gap+49)+'px';
+   if(legend.style.bottom!==offset)legend.style.bottom=offset;
+   g.save();g.translate(0,-gap);
    g.font='700 11px Arial';g.textAlign='left';g.fillStyle='#dfedf5';
    g.fillText(unit<1000?unit+' m':(unit/1000)+' km',17,h-24);
    g.beginPath();g.strokeStyle='#d4e4ea';g.lineWidth=1.6;
-   g.moveTo(18,h-19);g.lineTo(18,h-14);g.lineTo(18+unit*s,h-14);g.lineTo(18+unit*s,h-19);g.stroke()
+   g.moveTo(18,h-19);g.lineTo(18,h-14);g.lineTo(18+unit*s,h-14);g.lineTo(18+unit*s,h-19);g.stroke();g.restore()
  }
  function routeLayer(){
-   if(choice?.kind==='metro'){
+   const showRoute=StreetNav.visible('atlas')&&(showPins||choice?.d.id===pin||choice?.d.custom||choice?.d.bounty||fare?.shown);
+   if(showRoute&&choice?.kind==='metro'){
      g.beginPath();
      for(const d of districts)if(d.metro!=null)g.lineTo(X(d.x),Z(d.z));
      g.lineWidth=4;g.strokeStyle='#43b8ff';g.stroke()
    }
-   if(choice?.d.custom){
+   if(showRoute&&choice?.d.custom){
      const d=choice.d,tx=X(d.tapX),tz=Z(d.tapZ);
      if(hypot(tx-X(d.a),tz-Z(d.b))>6){
        g.save();g.lineWidth=2;g.setLineDash([3,4]);g.strokeStyle='#ffebae';g.beginPath();g.moveTo(tx,tz);g.lineTo(X(d.a),Z(d.b));g.stroke();
        g.setLineDash([]);g.beginPath();g.arc(tx,tz,4,0,TAU);g.stroke();g.restore()
      }
    }
-   if(route&&route.dist>6){
+   if(showRoute&&route&&route.dist>6){
      const d=choice.d;
      g.save();
      if(route.pts.length){
@@ -222,7 +231,7 @@ function cityViewport(c,choose,fare=null){
    const occupied=[...controls,[px-16,py-16,32,32],...visible.map(badgeBox)];
    labels=[];labelFont();
    for(const m of visible){
-     const b=m===reserved?.m?reserved:labelFor(m,occupied);
+     const b=reserved.get(m)||labelFor(m,occupied);
      if(!b)continue;
      const {u,v,width,hh,name}=b,hunt=m.p.d.bounty;
      occupied.push([u,v,width,hh]);labels.push(b);
@@ -242,19 +251,20 @@ function cityViewport(c,choose,fare=null){
    const px=X(c.x),py=Z(c.z),r=radius();
    // The credits wrap to two lines on phones. Keep icons and prices clear
    // of the actual controls, including the optional road-level picker.
-   const controls=chromeBoxes.filter(el=>!el.hidden&&!el.open)
+   const controls=chromeBoxes.filter(el=>!el.hidden&&!el.open&&el.offsetWidth)
      .map(el=>[el.offsetLeft,el.offsetTop,el.offsetWidth,el.offsetHeight]);
-   controls.push([8,h-45,115,45]);
+   const scaleBottom=legend.offsetTop+legend.offsetHeight;
+   controls.push([8,scaleBottom||h-45,115,scaleBottom?h-scaleBottom:45]);
    const project=(x,z)=>{
      const u=X(x),v=Z(z);
      if(u<0||u>w||v<0||v>h)return;
      return {x:u,y:v}
    };
    // Price cards, players and current objectives must stay clickable.
-   // Reserve the school name before the remaining landmarks crowd it out.
+   // Reserve school and festival names before the remaining landmarks crowd it out.
    const net=typeof Online!=='undefined'&&Online.active,bubble=fare?.place({x,z,w,h,s});
    const street=net&&!Online.arena,live=[];
-   let schoolLabel;
+   const priorityLabels=new Map();
    if(street)for(const p of [FieldNet.lastFall,FieldNet.goal()]){
      if(p)live.push([X(p.x)-12,Z(p.z)-12,24,24])
    }
@@ -265,15 +275,19 @@ function cityViewport(c,choose,fare=null){
    };
    function reserve(m,placed){
      labelFont();
-     schoolLabel=labelFor(m,[...controls,...live,[px-16,py-16,32,32],...placed.map(badgeBox)]);
+     const schoolLabel=labelFor(m,[...controls,...live,[px-16,py-16,32,32],...placed.map(badgeBox)]);
      if(schoolLabel){
+       priorityLabels.set(m,schoolLabel);
        const {u,v,width,hh}=schoolLabel;
        controls.push([u,v,width,hh])
      }
    }
-   visible=AtlasMarks.layout(pool,project,r,false,choice?.d.id,{x:px,y:py},fits,{w,h,reserve});
+   // Only hide map clutter. Current objectives, active routes and paid
+   // travel selections must stay visible while inspecting the districts.
+   const markers=showPins?pool:pool.filter(p=>p.d.id===pin||p.d.custom||p===choice&&(p.d.bounty||bubble));
+   visible=AtlasMarks.layout(markers,project,r,false,choice?.d.id,{x:px,y:py},fits,{w,h,reserve});
    AtlasMarks.paint(g,visible,r);if(!net)playerArrow(g,px,py);
-   labelsFor(px,py,controls,schoolLabel);
+   labelsFor(px,py,controls,priorityLabels);
    if(street){
      liveBoxes=controls.concat(visible.filter(m=>m.direct).map(badgeBox));
      for(const b of labels)if(b.m.direct)liveBoxes.push([b.u,b.v,b.width,b.hh]);
@@ -485,15 +499,31 @@ function cityViewport(c,choose,fare=null){
    zoom(exp(clamp(-e.deltaY*(e.deltaMode?.038:.0028),-.64,.64)),p.x,p.y)
  };
  panel.ondblclick=e=>{if(e.defaultPrevented||e.pointerType==='touch'||e.sourceCapabilities?.firesTouchEvents)return;const p=cursor(e);if(!hit(p.x,p.y))zoom(1.75,p.x,p.y)};
+ function showMarkers(value){
+   showPins=value;pinButton.setAttribute('aria-pressed',String(value))
+ }
+ pinButton.onclick=()=>{showMarkers(!showPins);draw()};
+ $('mapAreas').onclick=e=>{AtlasAreas.toggle(e.currentTarget);draw()};
  $('mapPlus').onclick=()=>zoom(1.75);$('mapMinus').onclick=()=>zoom(1/1.75);
  $('mapLocate').onclick=()=>center();$('mapOverview').onclick=()=>whole?center():fitAll();
  function set(list,poi,plan,focus){
    if(focus)setPointMode(false);
+   if(!showPins&&(focus||list!==pool||choice!==poi))showMarkers(true);
    pool=list;choice=poi;route=plan;
    if(focus&&poi)center(poi.x,poi.z,max(s,defaultScale()));
    else draw()
  }
  const resize=new ResizeObserver(measure);resize.observe(panel);measure();
+ function framePlaces(list){
+   if(!list.length)return;
+   setPointMode(false);
+   const b=panel.getBoundingClientRect();
+   if(b.width!==w||b.height!==h)measure();
+   const xs=list.map(p=>p.x),zs=list.map(p=>p.z);
+   const a=min(...xs),bX=max(...xs),cZ=min(...zs),d=max(...zs);
+   const scale=max(fit,min(max(80,w-126)/max(500,bX-a),max(80,h-148)/max(500,d-cZ)));
+   center((a+bX)*.5+10/scale,(cZ+d)*.5,scale)
+ }
  function reveal(p){
    const b=panel.getBoundingClientRect();
    if(b.width!==w||b.height!==h)measure();
@@ -503,5 +533,5 @@ function cityViewport(c,choose,fare=null){
    if(!whole&&(dx||dz)){x+=dx/s;z+=dz/s;bounds();draw()}
  }
  function dispose(){clearLive();fare?.reset();resize.disconnect();cancelAnimationFrame(frameId);CDRoads.trimInk(192);fingers.clear()}
- return {set,zoom,draw,refreshLive,dispose,center,fitAll,reveal,get marks(){return visible},get view(){return {x,z,w,h,s,fit}}}
+ return {set,zoom,draw,refreshLive,dispose,center,fitAll,framePlaces,reveal,get marks(){return visible},get view(){return {x,z,w,h,s,fit}}}
 }

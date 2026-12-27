@@ -71,9 +71,9 @@ function unit(n,x,z,w,d,build){
  const id='a'+(model.avenue*100+n);
  section(build,id);
  const lot=plots.get(id)?.lots[0];
- if(lot)blocks.push({x:x+model.x-X,z:z+model.z-Z,w,d,lot})
+ if(lot)blocks.push({x:x+model.x-X,z:z+model.z-Z,w,d,lot,building:model.avenue!==130})
 }
-function drawMap(g,x,z,rx,rz,alpha){
+function drawMap(g,x,z,rx,rz,alpha,shellTone){
  if(alpha<=0||abs(x-X)>rx+335||abs(z-Z)>rz+304)return;
  g.save();g.translate(X,Z);g.globalAlpha*=alpha;
  for(const [poly,color] of [[outline,'rgba(78,147,89,.55)'],[lake,'#77bcca']]){
@@ -85,8 +85,9 @@ function drawMap(g,x,z,rx,rz,alpha){
  for(const row of paths){
    g.beginPath();for(const q of row)g.lineTo(...q);g.stroke()
  }
- g.fillStyle='#c6b391';
- for(const {x,z,w,d,lot} of blocks)if(!lot.down)g.fillRect(x-w/2,z-d/2,w,d);
+ for(const {x,z,w,d,lot,building} of blocks)if(!lot.down){
+   g.fillStyle=building&&shellTone||'#c6b391';g.fillRect(x-w/2,z-d/2,w,d)
+ }
  g.restore()
 }
 function add(i,name,x,z,w,d,title,hint,aliases,u,v,eye,tx=0,tz=0){

@@ -9,7 +9,7 @@
    }
    const top='<header class="pauseTop"><h2 id="pauseTitle">街区在线</h2><span translate="no">'+pauseIcon('pin')+esc(me.name)+'　'+money(me.cash)+'</span></header>';
    const play='<button type="button" class="uiAction" id="playNow" data-go="resume">'+pauseIcon('play')+(touchUI?'点击按钮返回世界':padActive?'返回街区':'点击鼠标返回街区')+'</button>';
-   const info=g.lockRetry&&!touchUI&&!padActive?'尚未锁定鼠标，可重试或<button data-go="unlocked">不锁定鼠标继续</button>':'街区仍在运行，挂机 10 分钟或后台停留 2 分钟将离线。';
+   const info=g.lockRetry&&!touchUI&&!padActive?'尚未锁定鼠标，可重试或'+mouseRetryOption():'街区仍在运行，挂机 10 分钟或后台停留 2 分钟将离线。';
    const phoneLabel=touchUI&&!padActive?'手机':'手机 · '+phoneHint();
    if(refresh){
      // During pointerdown keep the button nodes alive through pointerup.
@@ -244,6 +244,7 @@
    authPage(inArena?'吃鸡战场 · 单排':'正在进入街区',inArena?'<div class="onNote">读取个人战绩与上次装扮…</div>':StreetStart.entryProgress());
    if(!inArena)StreetStart.report();
    const w=q.ws;q.ws=null;leaveLine();
+   StreetStart.allowBuild();
    connect(ticket,false,w)
  }
  function ready(){
@@ -253,7 +254,7 @@
    const photo='<svg class="bAvatar" viewBox="0 0 116 116" aria-hidden="true"><image width="116" height="116" href="'+CharacterView.portrait(People.of(player,true,{}),true)+'"/></svg>';
    authPage('欢迎，<span translate="no">'+esc(me.name)+'</span>','<div class="onRow onProfile">'+photo+'<div><b>已连接</b><p class="onNote">'+money(me.cash)+'　·　上次位置自动保存</p></div></div>'+
     '<p class="onNote"><span id="onWelcomeKeys">'+openHint()+'</span>，在「找工作」里选「蓉城跑腿」接单赚钱，或约朋友赛车、打麻将。击退异兽后靠近光柱拾取装备。</p>'+
-     '<p class="onNote">倒下后立即在最近医院恢复。枪保留，掉落四分之一现金及随机补给，15 分钟内所有人都能拾取。</p>'+
+     '<p class="onNote">倒下后立即在最近医院恢复。枪保留，掉落四分之一蓉币及随机补给，15 分钟内所有人都能拾取。</p>'+
      '<button class="onBtn primary" id="onGo">进入街区</button>'+
      '<button class="onBtn" id="onEdit" translate="no">'+localName('调整形象','Edit look')+'</button>');
    $('onGo').onclick=goStreet;$('onEdit').onclick=editCharacter;

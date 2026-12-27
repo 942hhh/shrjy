@@ -2,7 +2,7 @@
 // tint, UVs and footprint. The city batch itself is restored byte-for-byte.
 // No panel is a replicated entity or a persistent physics body.
 const Shear=(()=>{
- const live=new Set(),thickness=.193;
+ const live=new Set(),thickness=sceneDamage.lotThickness;
  const indices=[0,1,2,0,2,3,4,6,5,4,7,6,0,4,5,0,5,1,1,5,6,1,6,2,2,6,7,2,7,3,3,7,4,3,4,0];
  function release(v){
    const s=v.panels;
@@ -71,7 +71,8 @@ const Shear=(()=>{
    const panels=[],ink=[],uv=[],index=[],xy=[];
    // A lakeside facade can continue below grade. Clamping its first
    // frame to the sidewalk would crush every panel below the waterline.
-   let floorY=-.245;
+   const base=b.datum||0;
+   let floorY=base-.245;
    let seed=(round(b.x*778)-round(b.z*538))>>>0;
    const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
    // Narrow freestanding signs and small glass kiosks would shed just
@@ -95,7 +96,7 @@ const Shear=(()=>{
        const v=up<=u*q.h1?up/q.h1:u+(up-u*q.h1)/q.h0,bias=2*min(u,v)-v;
        panels.push({x:q.x+along*q.ux+(q.stepX||0)*v+(q.skewX||0)*bias,y,
          z:q.z+along*q.uz+(q.stepZ||0)*v+(q.skewZ||0)*bias,ux:q.ux,uz:q.uz,nx:q.nx,nz:q.nz,offsets,
-         start:.052+.21*clamp(y/b.h)+.056*rand(),rate:2.26+rand()*1.42,
+         start:.052+.21*clamp((y-base)/(b.h-base))+.056*rand(),rate:2.26+rand()*1.42,
          speed:.935+.13*rand(),kick:.81+rand()*2.43,drift:rand()*1.52-.76,
          tilt:(rand()-.42)*2.23,roll:(rand()-.5)*1.23});
        for(let f=0;f<8;f++){
@@ -121,13 +122,13 @@ const Shear=(()=>{
  function move(s,b,u){
    const a=s.pos.array,floorY=s.floorY??-.245,tilt=sin(u*PI)*.071;
    const rx=sin(b.x+b.z)*tilt,rz=cos(2*b.x-b.z)*tilt;
-   const fall=(b.h+11.28)*u*u;
+   const base=b.datum||0,fall=(b.h-base+11.28)*u*u;
    let i=0;
    for(const p of s.panels){
      const t=clamp((u-p.start)*p.rate),v=t*t*(3-2*t);
      const turn=v*p.roll,bank=v*p.tilt,sa=sin(turn),ca=cos(turn),sb=sin(bank),cb=cos(bank);
-     const x=p.x+rx*p.y+(p.nx*p.kick+p.ux*p.drift)*v;
-     const z=p.z+rz*p.y+(p.nz*p.kick+p.uz*p.drift)*v;
+     const x=p.x+rx*(p.y-base)+(p.nx*p.kick+p.ux*p.drift)*v;
+     const z=p.z+rz*(p.y-base)+(p.nz*p.kick+p.uz*p.drift)*v;
      const y=p.y-fall*(1+(p.speed-1)*v)-(p.x-b.x)*rx-(p.z-b.z)*rz;
      // Rotate each thick panel about its own centre, preserving window UVs.
      for(let k=0;k<8;k++){

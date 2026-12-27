@@ -50,9 +50,15 @@
      bend=.048*sin(q.stroke*TAU);head=.113*depth
    }else if(k==='food'){
      const progress=q.bites??clamp(q.age/q.duration);
-     const raise=sin(PI*progress*3)**2;
+     const raise=sin(PI*progress*(q.p.wine?2:3))**2;
      grip={raise,x:0,y:1.107+.276*raise,z:.407-.088*raise};
-     bend=.045+.04*raise;head=.235-.1*raise+.026*sin(progress*TAU*9)
+     bend=.045+.04*raise;head=.235-.1*raise+.026*sin(progress*TAU*9);
+     if(q.p.wine){
+       const offer=q.takeGlass||0;
+       grip.y=mix(grip.y+.125*raise,1.348-q.base,offer);
+       grip.z=mix(grip.z-.095*raise,q.armReach||.407,offer);
+       bend+=.192*offer;head=.12-.24*raise
+     }
    }else if(k==='vending'){
      grip=drinkPose(q.age);head=-.41*grip.tilt-.094*grip.raise+.14*(1-grip.raise);
      bend=.073*(1-grip.raise)
@@ -130,15 +136,23 @@
      for(const v of [-1,1])model(poseFrame,hand.x+.154*v,hand.y,hand.z,.195,.089,.195,0x43ae9f,4,0,0,HPI,wheel)
    }else if(k==='food'){
      const bun=q.dish===1||q.dish===2||q.dish===7;
-     const lane=q.p.laneSite,kitchen=q.p.menu;
-     const half=lane?(kitchen===0||kitchen===10?.071:kitchen===11||kitchen===8?.107:.14):bun?.103:.14;
+     const lane=q.p.laneSite||q.p.mealId===11&&q.p.menu===13,kitchen=q.p.menu;
+     const half=q.p.wine?.078:lane?(kitchen===0||kitchen===10?.071:kitchen===11||kitchen===8?.107:.14):bun?.103:.14;
      const shrink=1-q.mouth*.12;
      hand.set(s*half,grip.y-.026,grip.z+.014);
-     elbow=V(s*.371,.969+.205*grip.raise,.177+.092*grip.raise);
+     const accepting=q.p.wine?q.takeGlass||0:0;
+     elbow=V(s*.371,.969+.205*grip.raise+.14*accepting,.177+.092*grip.raise+.233*accepting);
      if(s===-1&&!q.cooking){
        const {y,z}=grip,w=half*2*shrink;
        if(lane)ChengduStalls.serving(poseFrame,q,grip);
-       else if(q.p.burger){
+       else if(q.p.wine){
+         const pitch=-.64*grip.raise,fill=.128*(1-q.bites);
+         const cup=(h,d,l,c)=>model(poseFrame,0,y+h*cos(pitch),z+h*sin(pitch),d,l,d,c,0,0,pitch,0,wheel);
+         cup(-.073,.138,.028,0x715235);
+         cup(-.055+fill*.5,.123,fill+.003,0xd4772b);
+         cup(.091,.147,.016,0xffda8f);
+         for(const u of [-1,1])model(poseFrame,u*.061,y+.01,z,.012,.156,.032,0xffd48a,0,0,pitch)
+       }else if(q.p.burger){
          const size=.269*(1-.124*q.mouth);
          // Two toasted patties, cheese corners and an offset top bun.
          for(const [dy,r,t,tone] of [[-.011,.98,.044,0xd6802f],[.017,1.04,.021,0x88b741],[.039,1,.026,0x73341f],

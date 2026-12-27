@@ -37,7 +37,7 @@ function theme(){
   '#sheet .clubNet .active{outline:2px solid #7ae4cd;outline-offset:-2px;background:#32796942}',
   '.clubNet .clubSeats{display:flex;gap:5px;align-items:center;color:#75e5c8;margin-bottom:4px}',
   '.clubNet .clubSeats i{flex:1;border-radius:10px;height:4px;background:#7994bf4a}.clubNet .clubSeats i.full{background:#ffc66f}.clubNet .clubSeats i.ready{background:currentColor}',
-  '.clubNet .clubPrizes{display:flex;align-items:center;justify-content:space-between;color:#bed3e7;font-size:12px}.clubPrizes b{font-size:14px;color:#e5f4ff}.clubPrizes span:first-child b{color:#ffcf72}',
+  '.clubNet .clubPrizes{display:flex;flex-wrap:wrap;gap:5px;align-items:center;justify-content:space-between;color:#bed3e7;font-size:12px}.clubPrizes b{white-space:nowrap;font-size:14px;color:#e5f4ff}.clubPrizes span:first-child b{color:#ffcf72}',
   '.clubNet .clubWait{padding:0 2px;color:#bed3e7;font-size:13px;font-weight:600}.clubWait strong{color:#97f2d4;font-variant-numeric:tabular-nums}.clubNet .clubWarning{color:#ffbf8b;font-size:13px}',
   '#sheet .clubNet .clubControls button{align-items:center;text-align:center}',
   '#sheet .clubNet .onBtn:focus-visible,#sheet .clubNet .onBtn.padFocus{outline:3px solid #e4fff7;outline-offset:-3px}',

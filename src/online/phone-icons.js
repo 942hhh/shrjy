@@ -5,11 +5,16 @@ const apps={
  tower:['叠到天外','#56d4ff','#4639af','tower'],
  boards:['留言木牌','#f4c05e','#ac5720','boards'],
  cake:['卖蛋烘糕','#ffae50','#d14b22','cake'],
+ jelly:['卖冰粉','#43d8c5','#087069','jelly'],
+ sticks:['数签签','#ff9058','#b82730','sticks'],
  job:['赚钱'],buy:['购物'],cab:['叫车','#ffc731','#ff9315','cab'],driver:['跑网约车','#1ac8b1','#008899','wheel'],takeout:['送外卖','#ffe94c','#ffb716','meal'],dev:['游戏开发','#6e96fa','#314ed3','dev'],sell:['电话销售','#fa805e','#e23d66','sell'],run:['蓉城跑腿','#8fdb82','#199e78','run'],
  cars:['我的载具','#61c6ff','#166ce8','sedan'],homes:['我的房产','#f9af54','#ed632c','house'],gear:['装备商店','#39495d','#152a40','gear'],
  boss:['世界 Boss','#b14632','#3c1743','monster'],race:['赛车','#383d53','#091c2e','flag'],map:['城市地图','#fff','#d8f5fc','map'],peers:['街坊','#67e58e','#049455','peers'],rescue:['道路救援','#ff8d36','#f74f36','rescue'],tiles:['麻将约局','#34cdbf','#06715e','tile'],
  wallet:['钱包','#3d424e','#20212c','wallet'],messages:['信息','#63eb82','#11af42','message'],}
 const fullIcons={
+ xiangqi:'<circle cx="40" cy="44" r="29" fill="#7b3a22"/><circle cx="40" cy="39" r="29" fill="#ffdb92"/><g fill="none" stroke="#ae2e1f"><circle cx="40" cy="39" r="24" stroke-width="2.3"/><path d="M27 30h26M38 30l-8 14h22M27 51h26M41 36v20" stroke-width="3.8" stroke-linejoin="round" stroke-linecap="round"/></g>',
+ jelly:'<path d="M49 40 65 12" stroke="#e4f6f5" stroke-width="6" stroke-linecap="round"/><ellipse cx="40" cy="39" rx="32" ry="12" fill="#efd591"/><ellipse cx="40" cy="39" rx="28" ry="9" fill="#983818"/><g transform="rotate(-12 40 34)" fill="#fff0cd"><rect x="16" y="32" width="12" height="9" rx="3"/><rect x="30" y="22" width="14" height="12" rx="3"/><rect x="43" y="35" width="11" height="9" rx="3"/></g><circle cx="50" cy="29" r="6" fill="#ff6163"/><circle cx="34" cy="39" r="5" fill="#f9c544"/><path d="M8 39q7 25 25 25h14q20 0 25-25-30 17-64 0" fill="#f4ffff"/><path d="M30 65h21" stroke="#b6ffff" stroke-width="5" stroke-linecap="round"/>',
+ sticks:'<path d="M41 67 16 18M41 67 32 11M41 67 50 11M41 67 65 18" fill="none" stroke="#ffe3ac" stroke-width="4" stroke-linecap="round"/><g transform="rotate(-27 22 32)" fill="#762332"><rect x="12" y="22" width="20" height="9" rx="3"/><rect x="12" y="34" width="20" height="9" rx="3"/></g><g transform="rotate(27 57 31)" fill="#fff089"><rect x="48" y="20" width="18" height="10" rx="4"/><rect x="48" y="33" width="18" height="10" rx="4"/></g><path d="M21 45q20 5 39 0l-5 24H26Z" fill="#fff5e5"/><path d="M24 55h33" stroke="#da4f30" stroke-width="4"/>',
  feedback:'<path fill="#fff" d="M10 27q0-11 11-11h32q11 0 11 11v19q0 11-11 11H34L19 68V57q-9-1-9-11Z"/><path d="M21 30h20M21 41h10" stroke="#6d54d9" stroke-linecap="round" stroke-width="5"/><g transform="rotate(38 54 38)"><path d="M46 15q0-5 5-5h6q5 0 5 5v35l-8 14-8-14Z" fill="#ffce5c" stroke="#543ab7" stroke-width="3"/><path d="M48 21h12" stroke="#fff" stroke-width="4"/><path fill="#543ab7" d="M49 53h10l-5 9Z"/></g>',
  noodles:'<path d="M29 22 66 8M31 26l39-10" stroke="#692f36" stroke-width="4.7" stroke-linecap="round"/><path d="M31 41c-1-10 4-11 4-18s5-7 5-1-6 10-4 19m7 0c-2-9 3-14 3-22s6-7 6-1-5 12-3 22" fill="none" stroke="#ffe876" stroke-width="4" stroke-linecap="round"/><path d="M29 42Q14 42 13 28q16-2 16 14" fill="#89e465"/><circle cx="56" cy="36" r="10" fill="#fff7d9"/><circle cx="56" cy="36" r="5.8" fill="#ffb20d"/><path d="M8 38h64Q69 61 49 65l3 5H28l3-5Q11 61 8 38" fill="#fff"/><g fill="none" stroke="#a1272a" stroke-width="4.6" stroke-linecap="round"><path d="M25 49v2m30-2v2M34 51q6 9 12 0"/></g>',
  tower:'<path d="M18 9l2.6 6.4L27 18l-6.4 2.6L18 27l-2.6-6.4L9 18l6.4-2.6z" fill="#fff"/><path d="M48 0v12L34 24m14-12 14 12" stroke="#ffce4b" stroke-width="3.5" fill="none"/><g stroke="#433282" stroke-width="2" stroke-linejoin="round"><path d="M31 23h34v15H31z" fill="#fff5cf"/><path d="M23 45h34v14H23z" fill="#ffcc54"/><path d="M15 59h34v15H15z" fill="#fff5cf"/></g><path d="M44 27h8v8h-8zm-6 21h8v8h-8zm-11 15h8v8h-8z" fill="#3665ac"/><circle cx="67" cy="56" r="3" fill="#c4f9ff"/>',
@@ -31,7 +36,7 @@ const fullIcons={
  peers:'<g fill="#fff"><circle cx="30" cy="28" r="13"/><circle fill="#bdffe8" cx="56" cy="31" r="10"/><path fill="#bdffe8" d="M46 61V46q24-10 26 15Z"/><path d="M8 63q0-19 22-19t22 19z"/></g>',
  rescue:'<path d="M21 68 53 39M19 12l44 52" fill="none" stroke-width="9" stroke="#fff" stroke-linecap="round"/><path fill="#fff5d6" d="M15 10h7l11 15-7 6L11 18zM62 10l-9 11 7 7L71 18q4 27-20 24L40 31q-4-20 22-21Z"/>',
  tile:'<g transform="rotate(9 40 40)"><rect x="19" y="10" width="42" height="61" fill="#beead7" rx="7"/><rect x="19" y="8" width="42" height="57" fill="#fffaf1" rx="7"/><path stroke="#d64538" fill="none" stroke-width="5" d="M40 16v41M27 27h26v17H27z"/></g>',
- wallet:'<rect x="12" y="13" width="56" height="30" rx="6" fill="#ffb64b"/><rect x="12" y="22" width="56" height="30" rx="6" fill="#55cabf"/><rect x="12" y="31" width="56" height="30" rx="6" fill="#ed6373"/><path fill="#ebedef" d="M10 38h19q11 15 22 0h19v22a8 8 0 0 1-8 8H18a8 8 0 0 1-8-8Z"/>',
+ wallet:'<use href="#i-rongbi" x="8" y="10" width="64" height="40"/><path fill="#fff0c1" d="M9 40h20q11 15 22 0h20v20a8 8 0 0 1-8 8H17a8 8 0 0 1-8-8Z"/><path d="M16 60H64" stroke="#e9a94c" stroke-width="3" stroke-dasharray="4 5"/>',
  message:'<path d="M70 37q0 24-30 25h-8l-17 7 4-13Q9 50 9 37q0-24 31-24t30 24Z" fill="white"/>',
  gearwheel:'<g fill="none" stroke="#f5f7ff"><circle cx="40" cy="40" r="29" stroke-width="3"/><circle cx="40" cy="40" r="19" stroke-width="11" stroke-dasharray="6 4"/><circle cx="40" cy="40" r="11" stroke-width="5"/></g>'
 }
@@ -45,6 +50,7 @@ Object.assign(apps,{
  parkRides:['游乐场','#fc8784','#cb2e6d','coaster'],rowing:['划船','#42d7dc','#0763ad','rowboat'],
  tennis:['网球','#197cac','#124a75','racket'],
  beach:['沙滩排球','#23c7cb','#047bb3','beachBall'],
+ xiangqi:['象棋','#3ba990','#145456','xiangqi'],
  playFish:['钓鱼','#36dcd0','#0861a3','riverfish'],cards:['斗地主','#ff9859','#a02d52','cards'],
  campusCS:['真人 CS','#529175','#173d39','fieldMask'],weekend:['抢星期六','#f07151','#ad4046','weekend'],
  pool:['台球','#6c8094','#192442','pool'],basket:['篮球','#f5ac41','#c03817','hoops'],ping:['乒乓球','#c399ff','#553db5','paddle'],
@@ -75,7 +81,7 @@ const screens={
  work:'job',mall:'buy',taxi:'cab',jobs:'run',garage:'cars',kit:'gear',service:'rescue',city:'map',friends:'peers',mahjong:'tiles'
 };
 // Keep venue names in maps and match screens independent of the invitation on the phone.
-const phoneInvites=new Set(['race','pool','playFish','cards','basket','campusCS','weekend','ping','beach','tennis','parkRides','rowing']);
+const phoneInvites=new Set(['race','pool','playFish','cards','xiangqi','basket','campusCS','weekend','ping','beach','tennis','parkRides','rowing']);
 function tile(k,dock=false){
  const id=screens[k]||k,folder=folderApps(k);
  const label=k==='mahjong'?'约麻将':(phoneInvites.has(k)?'约':'')+apps[id][0];

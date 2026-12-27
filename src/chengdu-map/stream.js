@@ -1,5 +1,5 @@
  const live=new Set(),outgoing=new Set();
- let previousView=null;
+ let previousView=null,pageRevision=0;
  let lastX=1e8,lastZ=1e8,lastY=0,queue=[],pending=0,served=0,priority=0;
  function retire(t){
    if(t.mesh){InfillDraw.retire(t);WalkUps.retire(t)}
@@ -26,6 +26,7 @@
    }
    yield;
    tianfuStreet(g,t,level);
+   if(level>1&&t.bankWalks)yield* JinjiangBanks.park(g,t,level);
    if(level>=2&&t.stops)for(const b of t.stops)station(g,b,level);
    // Derive the skyline from the same plots as nearby buildings. For
    // distant-only loads we can omit low-rise housing and use fewer levels.
@@ -50,14 +51,16 @@
      CityProps.mount(g,m,true);scene.add(m)
    }
    if(level===3)lightsDirty=true;
-   live.add(t);t.level=level;served++;RubbleNet.stream(t)
+   live.add(t);t.level=level;served++;Vista.installed?.(t);RubbleNet.stream(t)
  }
  function plan(x,z,y,force=false){
    if(!ready)return 0;
    const jump=abs(lastX-x)+abs(lastZ-z)>610;
    const view=typeof MobileScene==='undefined'?null:MobileScene?.view;
-   if(force||jump||previousView!==view||abs(lastX-x)+abs(lastZ-z)>56||abs(lastY-y)>130){
-     if(view&&previousView!==view)fine.trim?.((view.radius-8)*512);
+   const pages=globalThis.parkDistricts,version=pages?.revision||0;
+   if(force||jump||previousView!==view||pageRevision!==version||abs(lastX-x)+abs(lastZ-z)>56||abs(lastY-y)>130){
+     pageRevision=version;
+     if(view&&previousView!==view)fine.trim?.(max(1,view.radius-8)*512);
      previousView=view;
      lastX=x;lastZ=z;lastY=y;
      const staged=new Map(queue.filter(o=>o.step).map(o=>[o.t,o]));
@@ -71,6 +74,9 @@
        const level=d<(wide?654:541)+(t.level===3?76:0)?3:
         d<(view?.blocks??(wide?1380:1150))+(t.level===2?95:0)?2:d<reach?1:0;
        if(!level||t.level===level)continue;
+       // No completion counters for an absent cell. The incoming packet
+       // itself wakes this planner, including when the player stands still.
+       if(pages&&!districtReady(t,level>1))continue;
        // Measure from the actual tile edge, especially near a corner.
        // Descending flyers must acquire the ground before touching it.
        const edge=hypot(max(0,abs(x-t.x)-tileSpan/2),max(0,abs(z-t.z)-tileSpan/2));

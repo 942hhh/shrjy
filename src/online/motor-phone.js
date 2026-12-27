@@ -1,10 +1,10 @@
  // Phone apps share a single shell with the rest of Online.
  const flyers={heli:'阿帕奇直升机',jet:'隼翼战斗机',dragon:'烬羽 · 天龙'};
  const titleOf=spec=>flyers[spec.flight]||carNames[spec.style]||'城市座驾';
- const money=n=>'¥'+n.toLocaleString('zh-CN');
+ const money=n=>ItemPrice.money(n);
  const power=s=>({gas:'燃油',dual:'油电',pedal:'脚踏',ev:'纯电',air:'飞行',pact:'骑乘'})[s.power];
- const band=s=>s.flight?5:s.style===15||s.style===16||s.style===20||s.style===21?1:
-   [3,4,7,11,26,30,35].includes(s.style)?3:[2,5,6,29].includes(s.style)?4:2;
+ const band=s=>s.flight?5:s.style===15||s.style===16||s.style===20||s.style===21||(s.style>=41&&s.style<=46)?1:
+   [3,4,7,11,26,30,35].includes(s.style)?3:[2,5,6,29,40].includes(s.style)?4:2;
  const badge=s=>power(s)+' · '+s.seats+' 座'+(s.range?' · 满'+(s.power==='ev'?'电':'箱')+' '+(s.range/1000).toFixed(1)+' km':'');
  const energy=s=>s.power==='ev'?'电量':s.power==='dual'?'能源':'油量';
  const item=(k,v)=>'<div class="mn-item"><span>'+k+'</span><strong>'+v+'</strong></div>';
@@ -62,6 +62,14 @@
        (s.style===22?'<path d="M8 16h26v7H8Zm11 5h5v16h-5Zm124 21h15v12h-15z" fill="'+colour+'"/>':
         '<path d="M17 42h-7q-6 0-6 6v6h156v-6q0-6-9-6" stroke="#aac0d1" fill="none" stroke-width="3"/>')+
        '<path d="M58 46h7l-4 6h-7zm10 0h3l-4 6h-3z" fill="#e5f2f9"/>'
+   }else if(s.style===40){
+     svg+='<g stroke-linejoin="round"><path d="M8 52V29H25L61 12H99L125 29L149 32L156 40V52Z" fill="'+colour+'" stroke="#e9eff2" stroke-width="1.2"/>'+
+       '<path d="M31 29L62 15H67L63 29ZM71 15H97L117 29H67Z" fill="#112237" stroke="#111927" stroke-width="1.4"/>'+
+       '<path d="M8 42H156V52H8ZM6 26H25L29 29H6Z" fill="#111925"/>'+
+       '<path d="M7 32H23V40H7Z" fill="#cc3628" stroke="#192131" stroke-width="1.8"/><path d="M140 31L143 23H152L153 33Z" fill="'+colour+'" stroke="#111925" stroke-width="2"/>'+
+       '<path d="M148 25H151V30H148ZM146 35H153V40H146Z" fill="#fff6cc"/>'+
+       '<path d="M61 42V31H109V42M9 46H155" fill="none" stroke="#405065" stroke-width="1.3"/>'+
+       '<path d="M66 34H74M73 38H87M89 38H95M97 38H102" fill="none" stroke="#152334" stroke-width="2.1"/></g>'
    }else if(s.style===35){
      svg+='<path d="M8 50L11 17Q12 10 21 10H98Q104 10 109 15L129 33L149 36L156 43V54H7Z" fill="'+colour+'" stroke="#e2e8ea"/>'+
        '<path d="M15 16H44V31H14ZM48 16H77V31H48ZM81 16H101L121 32H81Z" fill="#193445"/>'+
@@ -69,6 +77,9 @@
        '<path d="M50 36H58M84 36H92M117 32h8" stroke="#14252d" stroke-width="3"/>'+
        '<path d="M8 28H14V41H8Z" fill="#f45133"/><path d="M136 36L152 38L155 43L142 42Z" fill="#fff6cf"/>'+
        '<path d="M47 54H114M8 52H14M149 52H157" stroke="#33424b" stroke-width="4"/>'
+   }else if(s.style>=41&&s.style<=46){
+     const glyph=ItemArt.content(SoloRides.art(100+s.style));
+     return svg+'<g transform="translate(21 2) scale(1.09)" stroke-linejoin="round" stroke-linecap="round" color="'+colour+'">'+glyph+'</g></svg>'
    }else if(kind===1){
      svg+='<path d="M41 49L64 24H110L87 49H41L81 50L61 18H46M122 49L105 13H94" fill="none" stroke="'+colour+'" stroke-linecap="round" stroke-linejoin="round" stroke-width="4"/>';
      if(s.style!==15)svg+='<path d="M31 35Q42 23 68 24L94 18L108 22L88 45H67L58 33Z" fill="'+colour+'"/>';
@@ -187,7 +198,7 @@
  function showShop(){
    const choices=['全部','两轮','轿车','多用途','跑车'];if(Online.active)choices.push('飞行');
    let html=carTabs(true)+account()+'<div class="mn-tags">'+choices.map((name,i)=>btn('pick',name,picker===i,i)).join('')+'</div>';
-   html+=tip(picker===5?'请在户外空地召唤。首次免费，之后每次 ¥150。':'首次送车已包含。购买后可在已拥有的车里呼叫和养护。');
+   html+=tip(picker===5?'请在户外空地召唤。首次免费，之后每次 150 蓉币。':'首次送车已包含。购买后可在已拥有的车里呼叫和养护。');
    let count=0;
    for(const spec of catalog.values()){
      if(!spec.price||garage[spec.style]||picker&&band(spec)!==picker)continue;
@@ -213,6 +224,11 @@
    if(air)html+=tip(({heli:'垂直起飞，松开前进键可悬停。',jet:'向前滑跑起飞，也可直接按上升键跃升。',dragon:'振翅升空，向前俯冲可滑翔。'})[s.flight]+'需在开阔处召唤，仅限本人使用。');
    if(blocked())html+=tip(air?'请先下车，再到户外空地召唤。':'请下车并站在路边接车。');
    html+=btn('order',air?(record?'确认召唤':'确认购买并召唤'):(record?'确认送车':'确认购买并送车'),true,style,blocked()||!!record&&!record.hp,price);
+   if(style>=41&&style<=46){
+     const f=drivingProfiles[style],en=window.parkLanguage.en;
+     const transmission=f.cvt?(en?'CVT':'无级变速'):f.gears+(en?'-speed':' 挡');
+     html+=tip(transmission+' · '+(en?'Stock top speed ':'原厂极速 ')+Math.round(f.top*3.6)+' km/h · '+s.size+' L')
+   }
    if(style===35)html+=tip('前两排共四座 · 五挡后驱 · 50 L');
    if(style===11)html+=tip(window.parkLanguage?.en?'Release the pedals and steer left or right to pivot on the spot.':
      '松开油门和刹车，'+(touchUI?'左右滑动方向盘':'按 A / D 或左右推摇杆')+'，双履带反向驱动，原地转向。');
@@ -245,7 +261,7 @@
        status(s,o)+'<div class="mn-two">'+btn('inspect',(s.flight?'召唤 ':'呼叫送车 ')+quote(s.delivery),true,s.style)+btn('rates',s.flight?'养护':'送修 / 补能',false,s.style)+'</div>'+
        (s.flight||s.fixedSpec?'':btn('workshop',o.mods&&Object.keys(o.mods).length?'改装 · 已安装 '+Object.keys(o.mods).length+' 项':'改装',false,s.style)))
    }
-   if(!n)html+=card('<strong>车库还没有车</strong>'+tip('先在街上接管车辆也能出发。攒够 ¥699，就可以拥有第一辆单车。'));
+   if(!n)html+=card('<strong>车库还没有车</strong>'+tip('先在街上接管车辆也能出发。攒够 699 蓉币，就可以拥有第一辆单车。'));
    html+=btn('shop','逛逛天府车行',!n)+tip('车况和剩余能源会保留。叫新车时，之前停放的私家车会送回车库。');
    page('我的载具',html,(cmd,id)=>{
      if(cmd==='rates')rates(catalog.get(id),null);
@@ -262,7 +278,7 @@
    if(site?.kind==='shop'&&Valet.available(mine()?.data)&&!s.flight&&!s.fixedSpec&&m.hp)
       html+=btn('bay','进入改装店',true);
    const service=m.kind==='charge'?'充电':'加油';
-   if(!site)html+=tip(s.flight?'按损伤计费，最高 ¥5,000。飞行不消耗燃油。':'上门维修按车价和损伤计费，最高 ¥5,000。上门补能含 ¥35 跑腿费。');
+   if(!site)html+=tip(s.flight?'按损伤计费，最高 5,000 蓉币。飞行不消耗燃油。':'上门维修按车价和损伤计费，最高 5,000 蓉币。上门补能含 35 蓉币跑腿费。');
    if(m.repair)html+=btn('repair','修复全部损伤　'+quote(m.repair),true,'',false,m.repair);
    else html+=tip(s.flight?'状态良好，随时可以起飞。':'车况完好，无需维修。');
    if(m.fill)html+=btn('fill',service+'至 100%　'+quote(m.fill),true,'',false,m.fill);

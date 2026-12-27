@@ -15,29 +15,9 @@ function mapPreparation(steps){
 // Longquan is an inland relief tile, with flat land on all four sides.
 const CDTerrain=(()=>{
  /* @include chengdu-map/pidu-ground.js */
- // Soft ground cover only. The roadway and all contact queries still
- // use their surveyed geometry. A single sample colours an entire block.
- function westCover(){
-   // RGB channels mix pavement, darker foliage and dry earth. The
-   // alpha value is constant so linear mip filtering also works at dusk.
-   const tones=[[0,0,0],[7,45,145],[0,84,22],[0,177,0],[84,9,172],
-     [94,68,21],[128,32,8],[130,92,16],[172,34,15],[162,111,19],
-     [168,37,34],[184,67,12],[204,79,15]];
-   const data=atob(piduGround),pixels=new ImageData(1024,1024);
-   const view=new Uint32Array(pixels.data.buffer);
-   const colors=tones.map(rgb=>new Uint32Array(new Uint8Array([...rgb,255]).buffer)[0]);
-   let n=0;
-   for(let j=0;j<data.length;j++){
-     const key=data.charCodeAt(j),length=(key&15)||16+data.charCodeAt(++j);
-     view.fill(colors[key>>4],n,n+length);
-     n+=length
-   }
-   if(n!==view.length)throw Error('Invalid Pidu ground grid');
-   const cover=new T.CanvasTexture(pixels);
-   cover.colorSpace=T.NoColorSpace;cover.flipY=false;
-   return cover
- }
- const left=-24100,top=-32500,right=37800,bottom=south;
+ /* @include chengdu-map/urban-ground.js */
+ /* @include chengdu-map/urban-surface.js */
+ const left=-36800,top=-46000,right=37800,bottom=south;
  const foot=19744,passZ=-1395,ridgeEast=24544,ridgeNorth=-2688,ridgeSouth=1152;
  const inBounds=(x,z,r=0)=>x>=left+r&&x<=right-r&&z>=top+r&&z<=bottom-r;
  // The western mountain and its two timed routes share a separate
@@ -56,6 +36,8 @@ const CDTerrain=(()=>{
    return x>=east||x<west&&!xiling(x,z)
  }
  const ground=plain;
+ function paving(x,z){return groundCover.material(x,z)}
+ function coverMap(g,x,z,rx,rz){groundCover.draw(g,x,z,rx,rz)}
  // Underground through routes also run below the original neighbourhoods.
  // Only a caller inside the tunnel should switch from legacy to metro roads.
  const metro=(x,y,z)=>plain(x,z)||y<-.25&&CDRoads.inTube(x,y,z);
@@ -77,7 +59,9 @@ const CDTerrain=(()=>{
    if(!ground(x,z)||!inBounds(x,z))return null;
    // A cut into the ground must not return an invisible target at grade.
    if(groundAt(x,z,.02)<-.04)return null;
-   return {d:t,p:V(x,0,z),n:V(0,1,0),o:{type:'rock',terrain:true,mat:'grass',color:0x79985f,
+   const mat=paving(x,z)||'grass';
+   return {d:t,p:V(x,0,z),n:V(0,1,0),o:{type:'rock',terrain:true,mat,
+     color:mat==='grass'?0x79985f:mat==='stone'?0x9c9283:0x898883,
      solid:true,x,y:0,z,draw:[],dead:false}}
  }
  // A swimmer may be above the same submerged underpass. Bind dryness
@@ -105,7 +89,7 @@ const CDTerrain=(()=>{
    if(mesh)return;
    // Subdivide long spans at construction time for stable interpolated
    // coordinates near roads viewed from ground level. This costs a single
-   // draw call and no terrain-sized raster, irrespective of camera height.
+   // draw call with a fixed 4 MiB atlas, irrespective of camera height.
    const a=[],index=[];
    function rect(x,z,X,Z){
      const w=ceil((X-x)/768),h=ceil((Z-z)/768);
@@ -134,51 +118,51 @@ const CDTerrain=(()=>{
    const geo=new T.BufferGeometry();
    geo.setAttribute('position',new T.BufferAttribute(new Float32Array(a),3));geo.setIndex(index);
    const material=new T.ShaderMaterial({
-     uniforms:{...uniforms,...CDRoads.uniforms,westSoil:{value:westCover()}},
+     uniforms:{...uniforms,...CDRoads.uniforms,cityCover:{value:groundCover.atlas()}},
      // Match the road and plaza vertex path. Multiplying the full view
      // matrix first loses several cm of depth in the northern districts.
-     vertexShader:`varying vec3 p;void main(){
-       p=position;gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*(p-cameraPosition),1.);
+     vertexShader:`varying vec3 localPlain;void main(){
+       localPlain=position-cameraPosition;gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*localPlain,1.);
      }`,
-     fragmentShader:sampleShadow+glnoise+foothillBlend+`
-       varying vec3 p;
+     fragmentShader:sampleShadow+glnoise+foothillBlend+pavingGL+`
+       varying vec3 localPlain;
        uniform float clock;
-       uniform sampler2D westSoil;
        ${CDRoads.holes}
        void main(){
+         float span=max(length(dFdx(localPlain.xz)),length(dFdy(localPlain.xz)));
+         vec3 p=localPlain+cameraPosition;
          if(metroOpening(p)||cdCut(p.xz)||cdExcavated(p,true))discard;
-         float d=distance(p,cameraPosition);
-         vec3 dir=(p-cameraPosition)/max(.01,d);
+         float d=length(localPlain);
+         vec3 dir=localPlain/max(.01,d);
          vec3 haze=hazeColor(dir);
          vec3 n=vec3(0.,1.,0.);
-         float span=max(length(dFdx(p.xz)),length(dFdy(p.xz)));
          float day=max(0.,sun.y);
          float sh=1.;
          float reach=247.+min(915.,max(0.,cameraPosition.y)*2.4);
          if(d<reach)sh=mix(shadow(p,n),1.,smoothstep(reach*.61,reach,d));
-         // Vary the lowland from block to block. Use the original turf for
-         // the old seams, before fading into gently mottled meadow and lawns.
          vec3 lamps=cityLight(p);
-         vec3 c=litTurf(p,n,span,day*sh,lamps,d,haze);
-         vec2 apron=max(vec2(${foot}.,${ridgeNorth}.)-p.xz,p.xz-vec2(${ridgeEast}.,${ridgeSouth}.));
-         vec2 snowApron=max(vec2(${xilingLeft}.,${westJoin}.)-p.xz,p.xz-vec2(${xilingFoot}.,${coast}.));
-         float edge=min(max(max(-2120.-p.x,p.x-1080.),max(-4880.-p.z,p.z-1880.)),
-                        min(max(apron.x,apron.y),max(snowApron.x,snowApron.y)));
-         float change=smoothstep(8.,140.,edge);
          float swath=noise(p.xz*.0036+vec2(.2,.73));
-         float lawn=noise(p.xz*.0136)*.4+swath*.6;
-         float fade=change*(1.-smoothstep(90.,1880.,d));
-         c*=mix(vec3(1.),mix(vec3(.685,.821,.856),vec3(1.03,.977,.933),lawn),fade);
-         vec2 district=(p.xz+vec2(24576.,32768.))*(1./16384.);
-         if(p.y>-.005 && max(abs(district.x-.5),abs(district.y-.5))<.5){
-           vec3 cover=texture2D(westSoil,district).rgb;
-           float canopy=cover.g*(.63+.46*swath);
-           vec3 surface=mix(vec3(.47,.48,.471),vec3(.67,.598,.485),cover.b);
-           surface=(.88+.18*lawn)*surface*(ambientColor()+sunColor()*(day*sh*.9)+lamps);
-           float farMix=.38+.62*smoothstep(24.,260.,d);
-           float air=cityAir(d);
-           c=mix(c,mix(surface,haze,air),farMix*cover.r);
-           c*=1.-canopy*vec3(.79,.52,.39)*(1.-air);
+         float code=p.y<-.005?.125:groundCode(p.xz);
+         float falloff=.017+min(.09,span*.023);
+         float hard=smoothstep(.5-falloff,.5+falloff,code);
+         vec3 c=vec3(0.);
+         if(hard<1.){
+           c=litTurf(p,n,span,day*sh,lamps,d,haze);
+           vec2 apron=max(vec2(${foot}.,${ridgeNorth}.)-p.xz,p.xz-vec2(${ridgeEast}.,${ridgeSouth}.));
+           vec2 snowApron=max(vec2(${xilingLeft}.,${westJoin}.)-p.xz,p.xz-vec2(${xilingFoot}.,${coast}.));
+           float edge=min(max(max(-2120.-p.x,p.x-1080.),max(-4880.-p.z,p.z-1880.)),
+                          min(max(apron.x,apron.y),max(snowApron.x,snowApron.y)));
+           float lawn=noise(p.xz*.0136)*.4+swath*.6;
+           float fade=smoothstep(8.,140.,edge)*(1.-smoothstep(90.,1880.,d));
+           c*=mix(vec3(1.),mix(vec3(.685,.821,.856),vec3(1.03,.977,.933),lawn),fade);
+           float woodland=smoothstep(.152,.245,code);
+           float field=1.-smoothstep(.02,.092,code);
+           c*=1.+(field*vec3(.12,-.053,.055)-woodland*vec3(.36,.219,.133))*(1.-cityAir(d));
+         }
+         if(hard>0.){
+           vec3 walk=walkColour(p.xz,code,span,d);
+           walk*=ambientColor()*.925+sunColor()*day*sh+lamps;
+           c=mix(c,mix(walk,haze,cityAir(d)),hard);
          }
          if(p.y<-.005&&p.z<17000.){
            // Stone retaining wall, high-water stripe and darker gravel bed.
@@ -201,7 +185,7 @@ const CDTerrain=(()=>{
    mesh=new T.Mesh(geo,material);mesh.name='成都平原 · 分区地基';
    scene.add(mesh);fxLayers.push(mesh)
  }
- return {left,right,top,bottom,foot,passZ,mountain,memorial,ridgeNorth,ridgeSouth,ridgeEast,westJoin,xiling,xilingShift,xilingLeft,xilingFoot,inBounds,plain,metro,ground,sea,ray,init,lineTunnels,tubeView,boom,
+ return {left,right,top,bottom,foot,passZ,mountain,memorial,ridgeNorth,ridgeSouth,ridgeEast,westJoin,xiling,xilingShift,xilingLeft,xilingFoot,inBounds,plain,paving,coverMap,metro,ground,sea,ray,init,lineTunnels,tubeView,boom,
     get material(){return mesh?.material}}
 })();
 /* @include chengdu-map/lake-data.js */

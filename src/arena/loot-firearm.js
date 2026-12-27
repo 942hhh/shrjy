@@ -119,24 +119,32 @@ function firearm(id,f,shift=0,flash=0){
    f(.338,h,0,.189,.066,.063,tint,7)
  }else if(heavy){
    const c=energy?0x573982:0x42514c;
-   f(.15,h,0,.605,.201,.224,c);
+   if(energy)f(.026,h,0,.357,.189,.208,c);
+   else f(.15,h,0,.605,.201,.224,c);
    f(.07,.217-shift,0,.211,.24,.253,energy?dark:rim);
    for(let k=0;k<3;k++){
      f(.07,.217-shift,.076*(k-1),.226,.153,.031,c);
      f(.066,.164-shift,.086*(k-1),.214,.037,.044,tint,7)
    }
-   for(let n=0;n<3;n++){
-     const x=.204+.119*n;
-     f(x,h,0,.074,.269,.263,energy?ivory:rim);
-     f(x-.035,h,0,.026,.287,.276,tint,7)
-   }
    if(energy){
+     // An exposed gravity well between the jaws, distinct from the
+     // launcher's unbroken tube even without the tier colour.
      for(const s of [-1,1]){
-       f(.269,.363,s*.123,.392,.045,.049,coal);
-       f(.307,.388,s*.123,.302,.017,.031,tint,7)
+       f(.255,.318,s*.123,.353,.067,.059,ivory,0,-s*.17);
+       f(.273,.354,s*.124,.306,.018,.037,tint,7,-s*.17)
+     }
+     f(.351,h,0,.161,.162,.161,0x180c2a,0,0,.37,.43);
+     for(let i=0;i<10;i++){
+       const a=i*TAU/10;
+       f(.37+.08*sin(a),h+.14*cos(a),.14*sin(a),.069,.018,.099,tint,7,0,a)
      }
      f(-.169,.346,0,.046,.107,.134,tint,7)
    }else{
+     for(let n=0;n<3;n++){
+       const x=.204+.119*n;
+       f(x,h,0,.074,.269,.263,rim);
+       f(x-.035,h,0,.026,.287,.276,tint,7)
+     }
      f(-.05,.458,0,.135,.104,.118,dark);
      f(-.123,.468,0,.016,.051,.081,tint,7)
    }
@@ -177,9 +185,12 @@ function firstGun(item,ink,size){
  atGun(grip,item,ink,shift*.43,flare);
  for(const side of [-1,1]){
    const lead=side<0;
+   // A pistol frees the support hand until the magazine change.
+   if(lead&&id==='pulse'&&!load)continue;
    const handX=lead?mix(front,id==='pulse'?rear:0,clamp(lean*1.57)):rear;
    const handY=lead?(id==='pulse'?.089:.217)-.385*shift:.143;
    const palm=V(handX,handY,lead?-.023:.022).applyMatrix4(grip);
+   if(lead&&id==='pulse')palm.lerp(V(-.24*size,-.421,-.264),1-clamp(lean*2.2));
    const base=V((side<0?-.007:.427)*size,-.402,-.241),elbow=base.clone().lerp(palm,.728);
    const w=.093*size;
    beam(base,elbow,w*1.21,player.palette||gold,0,ink);
@@ -193,25 +204,40 @@ function firstGun(item,ink,size){
    glowHand.intensity=.312*clamp(flare*12)
  }
 }
+function brace(o,hero){
+ if(!active()||hero&&cast)return false;
+ const item=hero?ArenaKit.current():o.arenaItem;
+ return item&&item.id!=='pulse'&&!!firearms[item.id]
+}
 function thirdGun(o,hero,body,item){
  const id=item.id,[,rear,front]=firearms[id],flare=hero?guard?.flash||0:o.flash||0;
  const load=hero&&ArenaKit.kit?.reload,ratio=load?clamp((nowTime()-load.start)/max(1,load.end-load.start)):0;
  const view=hero&&typeof BodyFacing!=='undefined'?BodyFacing.pose(o):o;
- const reload=sin(PI*ratio),pitch=clamp(view.p||0,-1.1,1.08)+.097*clamp(flare*12)-.45*reload;
- const s=.83;
- // Pivot the whole weapon around the shoulder, including when aiming up.
- trs(rig,-.178,.451,.107,1,1,1,0,-pitch);
- rig.multiply(trs(pivot,0,-.306*s,.521,s,s,s,-HPI,-.31*reload));
- grip.multiplyMatrices(body,rig);
+ const reload=sin(PI*ratio),pitch=clamp(view.p||0,-1.1,1.08)+.097*clamp(flare*12)-.31*reload;
+ const s=.83,yaw=hero?-view.a:(o.a||0)-PI,pistol=id==='pulse';
+ // The match renderer uses a +X barrel. Align its rear grip with the
+ // firing palm, then apply the same reach limits as street equipment.
+ const centre=V(0,.358,0).applyMatrix4(body),x=pistol?.305:.258,z=pistol?.38:.216;
+ trs(rig,centre.x+x*cos(yaw)-z*sin(yaw),centre.y-.068+.12*sin(pitch),
+   centre.z-x*sin(yaw)-z*cos(yaw),1,1,1,yaw,pitch,-.31*reload);
+ grip.multiplyMatrices(rig,trs(pivot,-.022*s,-.145*s,rear*s,s,s,s,HPI));
+ const trigger=V(rear,.145,.022);
+ const rest=pistol?1-clamp(reload*2.2):0;
+ const support=V(mix(min(front,rear+.328),pistol?rear:0,reload),pistol?.089-.316*reload:.208-.33*reload,-.056);
+ if(!rest)HeldGear.limitReach(grip,body,1,support);
+ HeldGear.limitReach(grip,body,-1,trigger);
  if(hero)rememberTip(item);
  atGun(grip,item,null,.337*reload,flare);
  for(const side of [-1,1]){
-   const u=side<0?rear:mix(front,0,reload),v=side<0?.145:.208-.33*reload;
-   const hand=V(u,v,.026*side).applyMatrix4(grip);
-   const shoulder=V(side*.35,.364,0).applyMatrix4(body);
-   const elbow=V(side*.362,.116+.176*sin(pitch),.217).applyMatrix4(body);
-   People.art.arm(People.of(o,hero,{},true),null,side,shoulder,elbow,hand,People.detail(o,hero),false,hero?-view.a:o.a);
-   model(grip,u,v,.026*side,.18,.17,.143,coal)
+   const hand=(side<0?trigger:support).applyMatrix4(grip);
+   const shoulder=V(side*.354,.358,0).applyMatrix4(body),elbow=V();
+   if(side===1&&rest){
+     const swing=sin(o.step||0)*clamp((o.speed||0)*.17);
+     hand.lerp(V(.393,-.104,.061+.136*swing).applyMatrix4(body),rest)
+   }
+   HeldGear.bendArm(body,side,shoulder,elbow,hand);
+   People.art.arm(People.of(o,hero,{},true),null,side,shoulder,elbow,hand,People.detail(o,hero),false,yaw);
+   dyn.add(trs(pivot,hand.x,hand.y,hand.z,.143,.14,.15,yaw),coal)
  }
  return true
 }

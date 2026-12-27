@@ -44,10 +44,13 @@ class MeshKit{
  }
  strip(rows,col,closed=false,mat=0){for(let i=1;i<rows.length;i++)this.link(rows[i-1],rows[i],col,closed,mat)}
  box(x,y,z,w,h,d,col,mat=0,a=0,p=0,r=0){
+   const start=this.p.length/3;
    let q=trs(A,x,y,z,w,h,d,a,p,r);
    const row=t=>[[-.5,-.5],[.5,-.5],[.5,.5],[-.5,.5]].map(([u,v])=>{lens.set(u,v,t).applyMatrix4(q);return [lens.x,lens.y,lens.z]});
    const lo=row(-.5),hi=row(.5);
-   this.link(lo,hi,col,true,mat);this.face(lo,col,mat);this.face(hi,col,mat)
+   this.link(lo,hi,col,true,mat);this.face(lo,col,mat);this.face(hi,col,mat);
+   if(this.L&&x===0&&w>=.4&&w<.55&&h<.21&&d<.12&&abs(z)>.84*this.L)
+     (this.plates??=[]).push([start,this.p.length/3])
  }
  pipe(a,b,w,h,col,mat=0,caps=false,axis=null){
    let d=nrm(plus(b,a,-1)),k=nrm(cross3(d,axis||(abs(d[1])>.969?[0,0,1]:[0,1,0]))),l=cross3(k,d);
@@ -98,11 +101,84 @@ class MeshKit{
    if(this.i.length>16000)yield;
    g.setIndex(this.i);const b=new Batch(g,cap,true,!window,true,window?glazed:painted);g.dispose();
    if(window)b.mesh.renderOrder=5;
+   if(this.L&&cap<=128){b.pressLength=this.L;b.plates=this.plates}
    return b
  }
 }
+// Large tail skins, door faces and long bright strips have different source
+// topology. Refine bends only on a damaged model, once per shared LOD. Even
+// split points on both sides of each edge keep the panels joined.
+function pressKit(base){
+ if(base.pressed)return base.pressed;
+ const {position,normal,lacquer,hinge}=base.g.attributes;
+ let count=position.count;
+ const reserve=(array,n)=>{const next=new array.constructor(n);next.set(array);return next};
+ let xyz=reserve(position.array,(count+4096)*3),art=reserve(lacquer.array,(count+4096)*4),
+   dir=reserve(normal.array,(count+4096)*3),link=reserve(hinge.array,(count+4096)*2);
+ const edges=new Map(),index=[],src=base.g.index.array,L=base.pressLength;
+ const scale=base.cap>96?1.74:1;
+ const labels=base.plates&&new Uint8Array(count);
+ if(labels)for(const [a,b] of base.plates)labels.fill(1,a,b);
+ let plate=false;
+ function weight(a,b){
+   a*=3;b*=3;
+   // Engraved letters sit only 4.5 mm above the support. Keep the
+   // chord error smaller than that clearance across the whole plate.
+   if(plate)return max(abs(xyz[a]-xyz[b]),abs(xyz[a+1]-xyz[b+1]))/.074;
+   const depth=max(abs(xyz[a+2]),abs(xyz[b+2]))/L;
+   const width=max(abs(xyz[a]),abs(xyz[b]));
+   if(min(xyz[a+1],xyz[b+1])>1.31||max(xyz[a+1],xyz[b+1])<.22||depth<.67&&width<.616)return 0;
+   const end=depth>.73;
+   return max(abs(xyz[a]-xyz[b])/(end?.178:.63),abs(xyz[a+1]-xyz[b+1])/.267,
+     abs(xyz[a+2]-xyz[b+2])/(end?.426:.258)/max(1,L*.42))/scale
+ }
+ function middle(a,b){
+   const key=min(a,b)*1048576+max(a,b);
+   let k=edges.get(key);
+   if(k!=null)return k;
+   k=count++;edges.set(key,k);
+   if(count>xyz.length/3){
+     const cap=count+8192;
+     xyz=reserve(xyz,cap*3);dir=reserve(dir,cap*3);
+     art=reserve(art,cap*4);link=reserve(link,cap*2)
+   }
+   for(let j=0;j<3;j++){
+     xyz[3*k+j]=(xyz[a*3+j]+xyz[b*3+j])*.5;
+     dir[3*k+j]=round((dir[a*3+j]+dir[b*3+j])*.5)
+   }
+   for(let j=0;j<4;j++)art[4*k+j]=art[4*a+j];
+   link[2*k]=link[2*a];link[2*k+1]=link[2*a+1];
+   return k
+ }
+ function tri(a,b,c,ab,bc,ca,level=0){
+   const w=max(ab,bc,ca);
+   // Long diagonal slivers can straddle the transition between bands.
+   if(w<=1||level===14){index.push(a,b,c);return}
+   if(w===bc){const q=a;a=b;b=c;c=q}
+   else if(w===ca){const q=c;c=b;b=a;a=q}
+   const k=middle(a,b),kc=weight(k,c);
+   tri(a,k,c,weight(a,k),kc,weight(c,a),level+1);
+   tri(k,b,c,weight(k,b),weight(b,c),kc,level+1)
+ }
+ for(let i=0;i<src.length;i+=3){
+    const a=src[i],b=src[i+1],c=src[i+2];
+    if(labels)plate=labels[a];
+    tri(a,b,c,weight(a,b),weight(b,c),weight(c,a))
+ }
+ if(index.length===src.length)return base.pressed=base;
+ const g=new T.BufferGeometry();
+ g.setAttribute('position',new T.BufferAttribute(xyz.subarray(0,count*3),3));
+ g.setAttribute('normal',new T.BufferAttribute(dir.subarray(0,count*3),3,true));
+ g.setAttribute('lacquer',new T.BufferAttribute(art.subarray(0,count*4),4,true));
+ g.setAttribute('hinge',new T.BufferAttribute(link.subarray(0,count*2),2,true));
+ g.setIndex(index);
+ const b=new Batch(g,base.cap,true,base.cast,base.mirror,base.mesh.material);g.dispose();
+ b.mesh.renderOrder=base.mesh.renderOrder;
+ return base.pressed=b
+}
 function put(b,mat,paint,hp=1,stop=0,extra=0,t=0){
  if(!b)return false;
+ if(b.pressLength&&hp>=2&&hp<65536&&(hp>=16384||t<=-20488))b=pressKit(b);
  if(glazingFrame!==frame||glazingTime!==sim)rainCoat();
  let j=b.add(mat,paint,hp,stop,extra,t);return j>=0
 }

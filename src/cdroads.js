@@ -6,7 +6,10 @@ const CDRoads=(()=>{
  const places=()=>CDPlaces;
  const tileSpan=448,step=64,slots=2048;
  /* @include chengdu-map/road-cells.js */
- const fine=globalThis.parkMobileDevice?new RoadCells():new Map();
+ // The SA2 survey covers hundreds of thousands of 64 m cells. Keep one
+ // compact chain per cell even on desktop. Standalone survey readers that
+ // omit the contact-grid class can still inspect the expanded reference.
+ const fine=typeof CellChains==='function'?new RoadCells():new Map();
  const tiles=new Map(),knots=new Map(),segments=[],axes=[],marks=[];
  const id=(i,j)=>i*slots+j,cell=(x,z)=>floor(x/step)*slots+floor(z/step);
  const grade=r=>r.kind==='motorway'?0:r.kind==='trunk'?1:r.kind==='primary'?2:r.kind==='secondary'?3:r.kind==='tertiary'?4:r.kind==='service'?6:5;
@@ -16,6 +19,8 @@ const CDRoads=(()=>{
  /* @include chengdu-map/deck-offsets.js */
  /* @include chengdu-map/south-offsets.js */
  Object.assign(deckOffsets,southernOffsets);
+ /* @include chengdu-map/pidu-offsets.js */
+ Object.assign(deckOffsets,piduOffsets);
  /* @include chengdu-map/network.js */
  /* @include chengdu-map/connections.js */
  /* @include chengdu-map/east-data.js */
@@ -25,6 +30,8 @@ const CDRoads=(()=>{
  /* @include chengdu-map/west-roads.js */
  /* @include chengdu-map/huayang-roads.js */
  /* @include chengdu-map/swufe-roads.js */
+ /* @include chengdu-map/outer-joins.js */
+ /* @include chengdu-map/city-edges.js */
  /* @include chengdu-map/survey.js */
  /* @include chengdu-map/contacts.js */
  /* @include chengdu-map/brt-data.js */
@@ -40,11 +47,13 @@ const CDRoads=(()=>{
  /* @include chengdu-map/road-edges.js */
  /* @include chengdu-map/tianfu.js */
  /* @include chengdu-map/tianfu-rail.js */
+ /* @include chengdu-map/jinjiang-banks.js */
  /* @include chengdu-map/structures.js */
  /* @include chengdu-map/footprints-data.js */
  /* @include chengdu-map/reclaimed-data.js */
  /* @include chengdu-map/west-buildings-data.js */
  /* @include chengdu-map/pidu-buildings-data.js */
+ /* @include chengdu-map/outer-buildings-data.js */
  /* @include chengdu-map/reclaimed.js */
  /* @include chengdu-map/residences.js */
  /* @include chengdu-map/footprints.js */
@@ -63,6 +72,7 @@ const CDRoads=(()=>{
  /* @include chengdu-map/blocks.js */
  /* @include chengdu-map/gardens.js */
  /* @include chengdu-map/huayang-river.js */
+ /* @include chengdu-map/wangjiang-traffic.js */
  /* @include chengdu-map/traffic.js */
  /* @include chengdu-map/skyline.js */
  /* @include chengdu-map/stream.js */
@@ -70,6 +80,7 @@ const CDRoads=(()=>{
  // Base roads come before waterways; append the optional expansion
  // only once the handoff indices of the original network are fixed.
  function* baseNetwork(){
+   if(CDData.outer?.roads.length)for(const road of extendedReturns)formerEnds.add(road);
    yield* collectBores(CDData.roads);
    for(let i=0;i<CDData.baseRoads;i++){
      connect(CDData.roads[i],false);
@@ -99,7 +110,17 @@ const CDRoads=(()=>{
          if((r.id&63)===63)yield
        }
      }
+     outerApproaches();
+     if(CDData.outer)for(const river of [false,true]){
+       const rows=river?CDData.outer.rivers:CDData.outer.roads;
+       for(const r of rows){
+         connect({...r,id:(river?200000:80000)+r.id,postSurvey:true,outer:true},river);
+         if((r.id&63)===63)yield
+       }
+     }
    }
+   if(expansion&&CDData.pidu?.roads.length)connectPiduApproach(CDData.pidu.roads);
+   if(expansion){outerJoins();cityEdges()}
    yield* finishJoints();
    yield* buildSurvey();
    prepareStops();yield;
@@ -147,7 +168,7 @@ const CDRoads=(()=>{
    return !q||!q.ways.some(s=>nearCurve(s,x,z,8.9))&&!q.water.some(s=>nearCurve(s,x,z,5))
  }
  return {init,nearLots,segments,surveyed,clearSupport,slipJoins,surveyedRoad,axes,tiles,tileSpan,id,marks,brtStops,deck,ground,onRoad,wheelSurface,inTube,support,embedded,embeddedStreet,intersectsOldRoad,blocked,water,roadWet,lotFloor,lotHit,ray,
-   initAsync,streetSpace,gardenAt,walkUps:WalkUps,infill:InfillDraw,footprintCenter,update,stats,traffic,showStatic,oldCuts,clearVerge,uniforms:cutUniforms,holes,drawMap,trimInk,names,where,displayName,nearest,signedTurns,drivingSnap,accessPoints,roadLevels,
+   initAsync,bankWalks:JinjiangBanks.prepare,streetSpace,gardenAt,walkUps:WalkUps,infill:InfillDraw,footprintCenter,update,stats,traffic,showStatic,oldCuts,clearVerge,uniforms:cutUniforms,holes,drawMap,trimInk,names,where,displayName,nearest,signedTurns,drivingSnap,accessPoints,roadLevels,
    roofRoom:WalkUpPlan.plan,roomBelow:LotRupture.roomBelow,lawnClear,courtMargin:OldCourts.margin,
    vista:Vista,earth,plan,pump,detail,contactDue,frontier,recycle,vergeSteps,
    get priority(){return priority},get queued(){return queue.length},get retiring(){return outgoing.size},

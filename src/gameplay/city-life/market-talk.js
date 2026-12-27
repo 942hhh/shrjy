@@ -72,7 +72,9 @@ const MarketTalk=(()=>{
    const p=vehicle||player;
    if(!p||!pending.size)return;
    let winner=null,score=-Infinity;
-   const visible=alive()&&!gate&&!paused&&!director&&!viewer&&!mutedUI&&!Online.writingChat;
+   // Closing calls use a separate overlay. Age them normally on the
+   // pavement while a passenger is listening inside an occupied cab.
+   const visible=alive()&&!gate&&!paused&&!director&&!viewer&&!mutedUI&&!Online.writingChat&&!TaxiTalk.seated(vehicle);
    for(const [o,q] of pending){
      const n=q.n;
      if(n.dead||q.end<=sim){forget(o);continue}

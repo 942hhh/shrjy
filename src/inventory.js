@@ -2,7 +2,11 @@
 const plans=[['皇庭国际中心',43.2,39.6,208.15],['软件园 D4',64.8,72.8,20.625],['麻将桌',1.36,1.36,.84]];
 const parkedRigs=[],deliveries=[],playerSites=[];
 const stockSlots=[0,2,0,1,3,2,2,2,2,0],isPlacing=g=>!!g&&(g.slot===5||g.slot===7||g.slot===8);
-const rideName=i=>i>=15?rigs[i-14].name:carNames[i];
+/* @include gameplay/items/solo-rides.js */
+/* @include gameplay/stalls/skewer.js */
+/* @include gameplay/stalls/tofu-booth.js */
+/* @include gameplay/stalls/tofu.js */
+const rideName=i=>i>=100?SoloRides.name(i):i>=15?rigs[i-14].name:carNames[i];
 const hasNova=g=>g.rushMode||g.crowns>0;
 const nova={name:'裂隙重炮',tier:4,k:'nova',crowns:3,color:0xffb52f,reload:1.02,cap:20};
 let reserve=null,placeLatch=false;
@@ -71,7 +75,7 @@ function creditRide(g,id,collecting=false){
 function collectBlueprint(p){
  const g=guard,i=p.val;
  if(p.k==='firstAid'){
-   if(g.firstAid>=9)return '急救包已满';
+   if(Online.active&&g.firstAid>=9)return '急救包已满';
    g.firstAid++;return '随身急救包 +1　·　'+Pack.shortcut(g,'slot-6','使用')
  }
  creditRide(g,i);return rideName(i)+' +1　·　'+Pack.shortcut(g,'car-'+i,'放置')
@@ -93,6 +97,7 @@ function beltPick(k,quiet=false,fromPack=false,mode=''){
  if(!g||director||(paused||gate)&&!inside)return;
  if(typeof courtHint==='function'&&shootout){shootout=null;cool=.166;handFire=fireKey=false}
  if(k===9){openBag();return}
+ if(typeof Christmas!=='undefined'&&Christmas.area()&&(k!==4||mode!=='fist'))return;
  if(k===5&&g.planPick===2&&!g.mahjong)g.planPick=0;
  if(!mode&&!inside&&freeCursor&&!touchUI)playMouse();
  if(k===6){
@@ -154,8 +159,9 @@ function toggleRampage(automatic=false){
     rides:[true,true,true,true],ready:[0,0,0,0],trips:[0,0,0,0],earned:[],found:{},kinds:{},history:[],waveLog:[],queue:[],cleared:[],stock:Array(18).fill(1),firstAid:5,stockPick:16,trialGuide:false,novaTime:0,
     unlocked:Object.fromEntries(Object.entries(arsenal).map(([k,v])=>[k,v.hi])),novaLevel:10,nextRide:4,gem:false,tripCD:0,rest:0,alarmTime:0,xp:0,options:[],ended:'',rare:false,wonCycle:false,
     shots:0,kills:0,lastTarget:null,pickFor:0,tag:0,levelTime:0,power:max(1.32,g.power),rate:1.24,mag:max(g.mag,1.62),crit:.29,safe:0,hurt:0};
-   p.kit=structuredClone(g.kit);p.packCells=g.packCells.slice();p.packNoticed=new Set(g.packNoticed);p.rideRanks=Array(18).fill(5);
+   p.kit={...g.kit,items:{...g.kit.items},wear:{...g.kit.wear}};p.packCells=g.packCells.slice();p.packNoticed=new Set(g.packNoticed);p.rideRanks=Array(18).fill(5);
    p.paid=g.paid.slice();
+   Pack.stockSolo(p);
    // The fresh Solo loadout starts in free roam. The player's J or
    // mobile challenge button still leaves roaming and starts endless mode.
    if(automatic)p.touring=true;
@@ -164,10 +170,12 @@ function toggleRampage(automatic=false){
    const carrier=parkTrainingCarrier();
    $('hud').classList.remove('cruising');
    if(gate)closeSheet(true);
-   p.tipLeft=4.6;p.lastSupport=(carrier?'装甲车停在 D4 西侧空地 · ':'')+'顶级装备与无限载具已加入背包'+(touchUI?'':' · I 查看');
+   p.tipLeft=4.6;p.lastSupport=(carrier?'装甲车停在 D4 西侧空地 · ':'')+'全武器、道具和载具已加入背包'+(touchUI||padActive?'':' · I 查看');
    if(!automatic)toast(touchUI?'火力全开 · 暂停后可返回原进度':'火力全开 · F2 返回原进度',3.43)
  }else{
    if(!reserve)return;
+   if(typeof SkateStreet!=='undefined')SkateStreet.clearSandbox?.();
+   if(typeof Angling!=='undefined')Angling.clearSandbox?.();
    for(let a of [cars,parkedRigs])for(let j=a.length-1;j>=0;j--)if(a[j].invOrigin==='cheat')a.splice(j,1);
    const q=reserve;guard=q.g;tool=q.tool;race=q.run;
    if(guard.skateboard!==g.skateboard){guard.skateboard=g.skateboard||0;Pack.refresh(guard)}

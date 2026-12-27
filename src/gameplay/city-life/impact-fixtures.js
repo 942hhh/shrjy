@@ -31,7 +31,10 @@
      box('chair',0,0,.646,.72,.51);
      box('stool',.71*o.people[0].side,.071,.426,.493,.719)
    }
-   if(kind==='laneCart'||kind==='sugar'||kind==='cake'){
+   if(kind==='laneCart'&&o.dish===12){
+     // The hawker carries the skewers. Only his stool and basket stay put.
+     box('stool',.39,.055,1.065,.732,.526)
+   }else if(kind==='laneCart'||kind==='sugar'||kind==='cake'){
      box('cart',0,0,kind==='sugar'?2.537:kind==='cake'?2.208:2.333,1.047,1.014);
      if(kind!=='sugar')box('cart',0,.01,2.656,.48,1.664,0,2.01)
    }

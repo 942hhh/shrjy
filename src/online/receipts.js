@@ -30,12 +30,12 @@ const receipts=(()=>{
    const r=target.getBoundingClientRect(),dx=r.left+r.width/2-x,dy=r.top+r.height/2-y;
    if(!target.animate||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
    for(let i=0;i<7;i++){
-     const el=document.createElement('i');el.className='streetCoin';el.textContent='¥';el.setAttribute('aria-hidden','true');
-     Object.assign(el.style,{left:(x-13)+'px',top:(y-13)+'px'});
+     const el=document.createElement('i');el.className='streetCoin';el.innerHTML=ItemPrice.note;el.setAttribute('aria-hidden','true');
+     Object.assign(el.style,{left:(x-18)+'px',top:(y-11)+'px'});
      document.body.append(el);
      const move=el.animate([
-       {transform:'scale(.5)',opacity:0},
-       {transform:'translate('+(i-3)*16+'px,'+(-35+(i%3)*15)+'px)',opacity:1,offset:.21},
+       {transform:'scale(.5) rotate(-18deg)',opacity:0},
+       {transform:'translate('+(i-3)*16+'px,'+(-35+(i%3)*15)+'px) rotate('+(i-3)*12+'deg)',opacity:1,offset:.21},
        {transform:'translate('+(dx*.47)+'px,'+(dy*.8)+'px) scale(.9)',opacity:1,offset:.65},
        {transform:'translate('+dx+'px,'+dy+'px) scale(.53)',opacity:.4}
      ],{duration:540,delay:i*32,easing:'cubic-bezier(.28,.11,.65,1)'});
@@ -57,7 +57,7 @@ const receipts=(()=>{
    openSheet('receipt','<section class="streetReceipt" role="dialog" aria-labelledby="receiptTitle" aria-modal="true">'+
      '<header><i>✓</i><h2 id="receiptTitle">'+label+'</h2></header>'+
      '<div class="receiptTitle">'+esc(q.title)+'</div>'+diner+'<div class="receiptSummary">'+
-     '<small>'+(q.amount<0?'本次支出':'本次收入')+'</small><strong id="receiptPaid">'+(q.amount<0?'−':'+')+money(abs(q.amount))+'</strong></div>'+
+     '<small>'+ItemPrice.note+' '+(q.amount<0?'本次支出':'本次收入')+'</small><strong id="receiptPaid">'+(q.amount<0?'−':'+')+money(abs(q.amount))+'</strong></div>'+
      '<div class="receiptRow"><span>本次用时</span><b>'+(q.kind==='race'?CupView.resultTime(q.elapsed/1000):StreetHud.clock(q.elapsed))+'</b></div>'+
      (q.fee?'<div class="receiptRow"><span>已付参赛费用</span><b>'+money(q.fee)+'</b></div>':'')+
      '<button type="button" id="receiptDone" class="uiAction">确定</button></section>');

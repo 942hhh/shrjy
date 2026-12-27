@@ -75,7 +75,13 @@ const CityAddress=(()=>{
       if(door&&!door.o.dead&&!door.o.falling&&hypot(x-door.x,z-door.z)<10.35)return 'D4 · 西门大厅';
       return '软件园 D4'
    }
-   if(CDTerrain.mountain(x,z))return y>276?"龙泉山 · 云顶":"龙泉山盘山公路";
+   if(CDTerrain.mountain(x,z)){
+     if(y>291&&y<330&&x>23446&&x<23554&&z>41&&z<140){
+       if(hypot(x-23529,z-88)<10.8)return '藤原豆腐店';
+       return '龙泉山 · 山泉镇'
+     }
+     return y>276?'龙泉山 · 云顶':'龙泉山盘山公路'
+   }
    if(z>=seaStart-120&&typeof CoastLife!=='undefined'){
       const n=CoastLife.name(p);if(n)return n
    }
@@ -183,6 +189,11 @@ const RouteLine=(()=>{
    for(const s of spans)if(s.r.id==='jinshang'&&s.x0<896.07&&s.x1>896.07){
      split(s,(896.07-s.a.x)/s.dx)
    }
+   // The Chenghan carriageways meet the long western block of Jiaozi
+   // Avenue between two vertices. Keep the actual endpoint on the road.
+   for(const s of spans)if(s.r.id==='jiaozi'){
+     for(const x of [-2010.8,-1997.1])if(s.x0<x&&s.x1>x)split(s,(x-s.a.x)/s.dx)
+   }
    for(let i=0;i<spans.length;i++){
      const a=spans[i];
      for(let j=0;j<i;j++){
@@ -255,9 +266,12 @@ const RouteLine=(()=>{
     // Keep the bend through the tea court until the visitor is past
     // the pavilion columns. Other destinations retain their usual arrow.
     const tea=metro&&direct<80&&typeof CDPlaces!=='undefined'&&CDPlaces.park?.teaAccess?.(dst.a,dst.b);
-    const near=!layer&&direct<(metro&&p===vehicle?18:tea?8:80);
+    // The tavern has a narrow entrance. Keep the footpath up to its
+    // threshold instead of sending walkers through the adjacent bars.
+    const jiuyan=p!==vehicle&&(dst.id===1794||dst.id===1985||dst.quayWalk);
+    const near=!layer&&direct<(metro&&p===vehicle?18:tea||jiuyan?8:80);
     if(near&&!(metro&&p===vehicle&&!p.rig&&CDTrip.acrossMedian(p,dst))||p.fly||p.rig||p.z>=seaStart||dst.b>seaStart||dst.id===17)return simple;
-    if(pass||CDRoads.embeddedStreet(p.x,p.z,p.y)||CDRoads.embeddedStreet(end.x,end.z,dst.feet)||
+    if(pass||p!==vehicle&&dst.quayWalk||CDRoads.embeddedStreet(p.x,p.z,p.y)||CDRoads.embeddedStreet(end.x,end.z,dst.feet)||
        CDTerrain.plain(p.x,p.z)||CDTerrain.plain(end.x,end.z)||CDRoads.inTube(p.x,p.y,p.z)||CDRoads.inTube(end.x,dst.feet,end.z)||
        CDRoads.surveyedRoad(p.x,p.z,p.y)||CDRoads.surveyedRoad(end.x,end.z,dst.feet)){
       if(!nodes.length)graph();

@@ -47,7 +47,7 @@ function build(box,sign){
  for(let i=-11;i<=11;i++)slab(i*.395,-10.56,.115,.105,4.31,.108,i%2?mint:cream);
  for(const j of [-1,1])for(let k=0;k<3;k++)slab(j*(2.98+k*.42),-10.61,.177,.085,3.45,.63,k===1?amber:red);
  slab(-6.4,10.96,3.72,.25,.99,1.05,navy);
- board(R.fee+' 币 · '+R.seconds+' 秒',-6.4,1.53,11.096,3.39,.57)
+ board(R.fee+' 蓉币 · '+R.seconds+' 秒',-6.4,1.53,11.096,3.39,.57)
 }
 const body=M(),paintwork=[0xff6047,0x0fcabd,0xffc035,0x6386ff,0xe475ac,0x98cf39,0xff8034,0x9e7eef];
 function drawCar(c){
@@ -57,7 +57,7 @@ function drawCar(c){
  const far=range>110**2;
  const f=c.color,ink=0x192334,rubber=0x202531,trim=0xfff5db,lamp=c.bumpLight?0xffe373:0x90ebf6;
  trs(body,c.x,c.parkSlot!=null?c.y:Tyres.bodyY(c)+(c.heave||0),c.z,1,1,1,-c.a,c.pitch||0,c.roll||0);
- const part=(...args)=>model(body,...args);
+ const start=dyn.mesh.count,part=(...args)=>model(body,...args);
  if(c.parkSlot!=null&&!far)part(0,.021,.03,1.51,.009,1.82,0x2c4b5b);
  if(low){
    part(0,.238,0,1.59,.306,1.85,rubber);
@@ -97,6 +97,7 @@ function drawCar(c){
    part(-.307,1.883,.669,.155,.106,.155,lamp);
    part(-.307,1.976,.669,.105,.077,.105,trim)
  }
+ if(!far&&c.hull<c.hullMax&&typeof GaragePlus!=='undefined')GaragePlus.pressParts(c,body,dyn,start);
  if(far||!c.driver&&!c.parkDriver&&c!==vehicle&&!c.motorPeople?.[0]||c===vehicle&&!c.bumperRide&&modeCam===1)return;
  const skin=0xebaa78,coat=c===vehicle?0x278acb:paintwork[((c.parkSlot||0)+2)%8];
  part(0,.805,.124,.447,.524,.319,coat);

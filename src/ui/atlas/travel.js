@@ -57,6 +57,7 @@ const MapLanding=(()=>{
  function mark(x,z){
    if(!inside(x,z))return null;
    x=clamp(x,worldLeft+1.4,worldRight-1.4);z=clamp(z,north+.4,south-.5);
+   globalThis.parkDistricts?.target(x,z);
    const hit=find(x,z),{a,b,y,swim}=hit||{a:x,b:z,y:0};
    const gap=hypot(x-a,z-b),en=window.parkLanguage.en;
    const hint=!hit?(en?'No clear landing here. Choose a point nearby.':'附近没有可用落点，请换个位置'):
@@ -120,5 +121,5 @@ const MapLanding=(()=>{
  function get(id){return pending?.d.id===id?pending:saved?.d.id===id?saved:null}
  function save(id){saved=get(id)}
  function clearAll(){pending=saved=null}
- return {mark,road,get,save,clearAll,inside,clear,beside,levels,chooseLevel}
+ return {mark,find,road,get,save,clearAll,inside,clear,beside,levels,chooseLevel}
 })();

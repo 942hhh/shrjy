@@ -38,7 +38,7 @@ function approach(r){
  // same point or another player changes the line-up.
  venueHeld=q.id;
  const car={local:true,scheduled:true,...firstCar(q)};
- if(Online.me.cash<entry+car.rental){Online.notice('余额不足，需 '+(entry+car.rental)+' 元');return}
+ if(Online.me.cash<entry+car.rental){Online.notice('余额不足，需 '+Online.money(entry+car.rental));return}
  if(grid)send('join',{room:grid.id,...car});
  else send('create',{kind:'race',track:q.id,laps:min(q.limits.length,q.km<2?2:1),...car})
 }
@@ -105,7 +105,7 @@ function syncMatch(r,fresh){
  const seat=r.members.findIndex(p=>p.id===Online.me.id)+1;
  UI.write(matchHud.title,r.name);
  const cost=r.fee+(r.members[seat-1]?.rental||0);
- ItemPrice.line(matchHud.count,r.members.length+' / '+r.cap+'  ·  开赛扣 ¥'+cost,cost,Online.me.cash);
+ ItemPrice.line(matchHud.count,r.members.length+' / '+r.cap+'  ·  开赛扣 '+Online.money(cost),cost,Online.me.cash);
  UI.write(matchHud.info,(r.water?'艇位 ':'发车位 ')+seat+'  ·  '+(touchUI||padActive?'手机':'P')+' 查看报名');
  if(fresh&&canShow())Online.close();
  matchClock()
@@ -221,7 +221,7 @@ function registration(q,r){
  const owner=!!seat&&seat===r.members[0],fee=priceFor(r),short=Online.me.cash<fee;
  const secret=r?.locked&&!r.invited&&!seat&&!r.playing;
  if(r&&(r.playing||secret||!seat&&(single()||r.members.length>=r.cap)))return waitHeat(q,r,secret);
- const held=short?'<div class="clubWarning">余额还差 ¥'+(fee-Online.me.cash)+'，可先接一单跑腿。'+mark('earn','去跑腿')+'</div>':'';
+ const held=short?'<div class="clubWarning">余额还差 '+Online.money(fee-Online.me.cash)+'，可先接一单跑腿。'+mark('earn','去跑腿')+'</div>':'';
  const garage=section(seat?.ready?'我的赛车':'选择车辆',heatGarage(q,seat));
  const plan=note('发车时扣费，退赛不退款。赛车之间会碰撞，入弯前请留出制动距离。');
  if(!r){

@@ -20,7 +20,8 @@ const Tyres=(()=>{
  ['赶场 · 货运电三轮',0x3584ad,1.34,3.04,1.77,2.014,1.08,.264,.108,1.27,73,.57],
  ['蓉巷 · 客运电三轮',0xb52e31,1.32,2.782,1.817,1.861,1.052,.251,.115,1.19,82,.61],
  ['闪电 · 碰碰车',0xff5d3a,1.68,1.96,1.18,1.08,1.17,.146,.18,1.65,125,.36],
- ['川岳 · 渣土车',0xbc4135,2.50,8.32,3.16,5.22,2.032,.516,.304,.78,282,3.85]
+ ['川岳 · 渣土车',0xbc4135,2.50,8.32,3.16,5.22,2.032,.516,.304,.78,282,3.85],
+ ['AE86 · 藤原豆腐店',0xf4f2e9,1.625,4.205,1.335,2.4,1.35,.293,.185,1.17,84,.86]
  ];
  for(let i=0;i<variants.length;i++){
   if(!variants[i])continue;
@@ -70,7 +71,14 @@ const Tyres=(()=>{
  [573,.365,0,.612,.893,2.99,43,4350,1,'electric',0,24],
  [602,.416,0,.641,.917,3.16,48,4850,1,'electric',0,26],
  [260,.47,0,.25,1.23,7.4,31,6200,1,'electric',0,37],
- [14800,.41,0,1.21,.98,3.36,92,2350,8,'bus',0,20]
+ [14800,.41,0,1.21,.98,3.36,92,2350,8,'bus',0,20],
+ [940,.53,0,.457,1.046,5.06,180,7600,5,'twincam',0,30],
+ [165,.45,0,.51,1.12,5.1,125,8800,1,'tx250',.022,33],
+ [375,.44,0,.53,1.15,8.6,185,5800,6,'roadking',.012,24],
+ [202,.45,0,.52,1.32,13.8,275,10200,6,'ktm1290',.075,34],
+ [193,.46,0,.49,1.28,11.2,255,14000,6,'zx820',.102,36],
+ [192,.45,0,.54,1.16,6.6,150,8200,1,'advscooter',.025,31],
+ [191,.46,0,.48,1.38,16.2,315,16500,6,'v4',.19,38]
  ];
  // Wheel speed at the limiter in each gear, expressed as a fraction
  // of design speed. Long first gears for the superbike and formula car,
@@ -88,7 +96,12 @@ const Tyres=(()=>{
    20:[.472,.596,.718,.834,.922,1],21:[.312,.474,.615,.748,.877,1],
    22:[.309,.448,.569,.671,.765,.852,.93,1],
    29:[.247,.397,.536,.675,.806,.926,1],
-   39:[.126,.205,.294,.402,.527,.668,.829,1]
+   39:[.126,.205,.294,.402,.527,.668,.829,1],
+   40:[.28,.469,.663,.855,1],
+   42:[.32,.50,.65,.78,.90,1],
+   43:[.37,.53,.68,.80,.91,1],
+   44:[.42,.56,.70,.81,.91,1],
+   46:[.46,.59,.71,.83,.92,1]
  };
  // Effective power at the driven tyres in kW and the fraction used
  // to overcome drag at the speed limiter. A limited luxury car has
@@ -101,27 +114,42 @@ const Tyres=(()=>{
    [126,0.846],[64,0.805],[618,0.837],[19.8,0.85],[273,0.57],
    [377,0.554],[731,0.57],[190,0.559],[493,0.656],[451,0.876],
    [358,0.531],[341,0.479],[18.4,0.788],[10.3,0.83],null,[62,.8],
-   [4.6,.66],[5.4,.59],[5.6,.64],[218,.54]
+   [4.6,.66],[5.4,.59],[5.6,.64],[218,.54],[82,.72],
+   [15.1,.71],[63,.75],[118,.76],[90,.78],[24,.72],[145,.79]
  ];
  // Passenger vehicles act on the rear axle. Tracked vehicles alone
  // require both tracks to stop, with no independent rear caliper.
  const FRONT=1,REAR=2,BOTH=3;
  const parkingByModel={9:BOTH,11:BOTH};
+ // Bank limit (rad), response frequency and the share of tyre capacity
+ // reserved for balance under a hard combined braking/turning request.
+ const riders={
+   16:{bank:.759,rate:22,rollOff:.12,brakeLean:.62,reserve:.295},
+   20:{bank:.86,rate:25,rollOff:.71,brakeLean:.625,reserve:.363},
+   21:{bank:.765,rate:20,rollOff:.67,brakeLean:.53,reserve:.19},
+   41:{bank:.779,rate:24,rollOff:.42,brakeLean:.56,reserve:.22},
+   42:{bank:.765,rate:20,rollOff:.65,brakeLean:.53,reserve:.19},
+   43:{bank:.875,rate:26,rollOff:.75,brakeLean:.60,reserve:.34},
+   44:{bank:.853,rate:24,rollOff:.70,brakeLean:.60,reserve:.32},
+   45:{bank:.786,rate:22,rollOff:.49,brakeLean:.55,reserve:.23},
+   46:{bank:.892,rate:26,rollOff:.77,brakeLean:.60,reserve:.36}
+ };
  let mode=0;
+ function assisted(f){return mode===1||mode===0&&(!padActive||!!f.rider)}
  for(let id=0;id<tables.length;id++){
   if(!tables[id])continue;
   const f=drivingProfiles[id],[kg,front,drive,cg,mu,pull,kph,limit,gears,voice,aero,spring]=tables[id],top=kph/3.6;
-  const bike=id===15||id===16||!!f.motorbike,ev=f.trike||id===16||[26,27,28,30,32,38].includes(id),trail=[3,4,7,9,10,11,26].includes(id);
+  const bike=id===15||id===16||!!f.motorbike,ev=f.trike||id===16||[26,27,28,30,32,38].includes(id),trail=[3,4,7,9,10,11,26,45].includes(id);
   const ratios=sports[id]||stacks[gears];
   const [kW,dragShare]=powerMap[id],specific=1000*kW/kg;
   f.specificPower=specific;
   f.dragAtTop=max(.027,(specific/top-.137)*dragShare);
-  const shiftTime=id===22?.038:id===20?.052:id===5?.063:gears===1?0:kg>3600?.18:sports[id]?.078:kg>2000?.138:.115;
-  Object.assign(f,{kg,front,drive,cg,mu,pull,top,limit,gears,voice,aero,spring,bike,ev,trail,ratios,shiftTime,
+  const shiftTime=id===40?.235:id===22?.038:id===20?.052:id===46?.075:id===44?.085:id===43?.105:id===42?.165:id===5?.063:gears===1?0:kg>3600?.18:sports[id]?.078:kg>2000?.138:.115;
+  Object.assign(f,{kg,front,drive,cg,mu,pull,top,limit,gears,voice,aero,spring,bike,ev,trail,ratios,shiftTime,manual:id===40,
     // The long-wheelbase V12 has a separate straight-line service-brake
     // calibration. Keep its rear drive, wheelspin and cornering unchanged.
     brakePatch:id===25?.023:0,
-    parking:parkingByModel[id]||REAR,
+    parking:parkingByModel[id]||REAR,rider:riders[id],
     rollStop:bike?0:f.open?.038:trail?.119:kg>3000?.108:.084,
     layout:drive===0?'RWD':drive===1?'FWD':'AWD',speed:top/1.34,accel:pull,
     bias:bike||f.open||parkingByModel[id]?clamp(front+cg/f.axle*.66,.52,.78):.65,inertia:kg*(f.axle*f.axle*(id===8?.133:.221)+f.track*f.track*.081),
@@ -209,9 +237,10 @@ const Tyres=(()=>{
   c.wheels=wheels;
   let gear=1;
   while(gear<f.gears&&c.sp>f.top*f.ratios[gear-1]*.95)gear++;
-  c.ptrail=null;
+  c.ptrail=null;c.reverseHold=0;
   return c.dynamics={ax:0,ay:0,yaw:0,rev:0,gear,rpm:0,shift:0,effect:'',hold:0,skid:0,press:0,
-    transfer:0,transferRate:0,tilt,tiltRate:0,pitchLoad:0,pitchRate:0,handPressure:0,hand:false,pedal:0,assist:true,previous:c.sp,air:0}
+    transfer:0,transferRate:0,tilt,tiltRate:0,pitchLoad:0,pitchRate:0,handPressure:0,hand:false,pedal:0,assist:true,previous:c.sp,air:0,
+    reverse:false,straightHold:0,frontHelp:0,lean:0,leanRate:0}
  }
  // Lateral load transfer is a sprung response to *measured* contact force.
  // At rest the inside wheels unload at a_y / g = track / (2 * cg).
@@ -315,7 +344,9 @@ const Tyres=(()=>{
      if(material==='asphalt')w.treadLift=.066;
      if(y>base+.02)material='stone';
      if(!material){
+       const ground=typeof CDTerrain!=='undefined'&&Math.abs(y)<.14&&CDTerrain.paving?.(x,z);
        if(deck)material='asphalt';
+       else if(ground)material=ground;
        else if(mountain)material=Peak.roadAt(x,z)?'asphalt':'grass';
        else if(ranStep(x,z)||!RoadReal.clearLane(x,z,0))material='asphalt';
        else material=RoadReal.clearLane(x,z,0,true)?'grass':'concrete'
@@ -355,17 +386,23 @@ const Tyres=(()=>{
    const demand=clamp(request);
    const schedule=(f.open||f.motorbike?.72:.49)+(f.open||f.motorbike?.244:.474)*sqrt(demand);
    d.shift=max(0,d.shift-t);
-   if(!d.shift&&f.gears>1){
+   // The assisted driver stays in gear through a handbrake turn. Keep
+   // the engine ready for a throttle catch on corner exit.
+   const hold=f.manual&&v>5&&(d.hand||d.freeTurn>0);
+   if(!d.shift&&f.gears>1&&!hold){
      const rpm=band/f.ratios[d.gear-1];
      if(c.sp<0)d.gear=1;
-     else if(d.gear<f.gears&&!spin&&brake<.02&&rpm>schedule){
+     else if(d.gear<f.gears&&!spin&&brake<.02&&(!f.manual||demand>.03)&&rpm>schedule){
         d.gear++;d.shift=f.shiftTime
      }else if(d.gear>1&&band<f.ratios[d.gear-2]*(brake>.12?.793:schedule-.143)){
         d.gear--;d.shift=f.shiftTime*.78
      }
    }
    const rev=c.sp<-.09?band*f.top/min(10,f.top*.35):band/f.ratios[d.gear-1];
-   const target=max(f.ev?0:.112+.068*abs(request),rev);
+   // The scooters hold a load-dependent engine speed while the belt runs
+   // through its ratio range. Once fully extended, revs follow the wheel.
+   const belt=f.cvt&&c.sp>=0?min(band*3.8,.34+.51*sqrt(demand)):0;
+   const target=max(f.ev?0:.112+.068*abs(request),rev,belt);
    d.rev=damp(d.rev,clamp(target-.046*!!d.shift),f.open?33:23,t);
    d.rpm=round(f.limit*d.rev)
  }
@@ -381,11 +418,46 @@ const Tyres=(()=>{
   const miss=clamp((sin(phase*5.7)+.39*sin(phase*12.3)+.1)*2.1);
   return (1-.3*(1-n/20))*(1-.8*clamp((10-n)/8)*miss)
  }
+ // Low-speed turns use the fork directly. At road speeds the rider requests
+ // a bank. The balance loop steers the fork, leaving all yaw to the patches.
+ function rideTurn(c,d,f,h,brake,speed,curve,blend,manual){
+   const {bank,rate,brakeLean}=f.rider;
+   const maxLat=min(9.81*Math.tan(bank),curve*(1-brakeLean*brake));
+   // Keep analogue control near centre, including small corrections in a fast bend.
+   const gain=1+clamp((speed-7)/24)*1.75;
+   const intent=c.steer*gain/sqrt(1+(gain*gain-1)*c.steer*c.steer);
+   const target=atan2(maxLat*intent,9.81)*blend;
+   d.leanRate+=h*rate*(rate*(target-d.lean)-1.91*d.leanRate);
+   d.lean+=h*d.leanRate;
+   if(!blend)return manual;
+   // Balance v * yaw against g * tan(bank). Unwind the fork when the
+   // rear patch starts sliding out, including on a sudden lift or reversal.
+   const rear=atan2(c.slip+c.wheels[1].z*d.yaw,max(4,c.sp));
+   const goal=9.81*Math.tan(d.lean)/max(4,speed)+5.25*(rear-clamp(rear,-.048,.048));
+   const beta=atan2(c.slip,max(4,c.sp));
+   const error=goal-d.yaw;
+   const angle=atan2(f.axle*goal,max(4,speed))+error*.235+beta*.85+goal*speed*(.0069+.022*abs(c.steer));
+   // Aim just below the front slip warning (~7 degrees) with assistance.
+   // At full lock let an unassisted rider scrub more of the front tyre.
+   const lead=atan2(c.slip+c.wheels[0].z*d.yaw,max(4,c.sp));
+   const limit=d.assist?.115:.165,fork=clamp(angle,lead-limit,lead+limit);
+   return manual+blend*(clamp(fork,-.5,.5)-manual)
+ }
+ function wingBrake(c){
+   if(c.style!==6||c.mods?.wing||c.sp<=3.1||!(c.brakePitch<0))return 0;
+   const hp=c.hullMax?c.hull/c.hullMax:1;
+   if(hp<.29)return 0;
+   if(hp<1&&typeof GarageWear!=='undefined'){
+     const hit=GarageWear.stamp?.(c),roof=hit?.roof;
+     if(hit?.buckled&&hit.back>.4&&hp<.53||roof&&roof.tail*clamp((1-hp)/max(.001,roof.loss))>=.18)return 0
+   }
+   return clamp(-c.brakePitch*17.2-.092)*clamp((c.sp-3.1)/7.9)
+ }
  function solve(c,t,wet,pilot){
   const f=c.def;
   let d=c.dynamics;
   if(!d||!d.tilt&&abs(c.sp-d.previous)>max(3,abs(c.sp)*.25))d=reset(c);
-  const padMode=!pilot&&padActive,assist=d.assist=!!pilot||mode===1||mode===0&&!padMode;
+  const padMode=!pilot&&padActive,assist=d.assist=!!pilot||assisted(f);
   const raw=pilot?pilot.steer:inputX(),gas=pilot?pilot.gas:inputY(),parking=!pilot&&isDown('Space','handbrake');
   // At the keyboard an overlapping W and S otherwise adds up to neutral.
   // Keep independent analogue pedals in pro mode. A parking brake is
@@ -395,7 +467,7 @@ const Tyres=(()=>{
   const hand=parking;
   const dual=padMode&&Controller.drive.throttle>.01&&Controller.drive.brake>.01;
   const throttle=dual?Controller.drive.throttle:max(0,gas),neg=foot?1:dual?Controller.drive.brake:max(0,-gas);
-  const prev=c.sp,v=abs(c.sp),steerTime=raw===0?17:padMode?15:10.9;
+  const prev=c.sp,v=abs(c.sp),speed=hypot(prev,c.slip),steerTime=raw===0?17:padMode?15:10.9;
   c.steer=damp(c.steer,raw,steerTime,t);
   const crawler=c.style===11,pivot=c.style===9||crawler;
   // Keep the independently tuned bike, crawler and open-wheel handling.
@@ -406,7 +478,8 @@ const Tyres=(()=>{
   const wetness=clamp(rainPower()||0),si=sin(c.a),co=cos(c.a),wheels=c.wheels;
   let drag=0;
   for(const w of wheels){surface(c,w,wetness,wet,si,co);drag+=w.drag/wheels.length}
-  const rearDown=(f.rearAero||0)*(v/60)**2,frontDown=(f.frontAero||0)*(v/60)**2,down=f.aero*(v/60)**2+rearDown+frontDown;
+  const blade=wingBrake(c),flow=(v*v+.18*c.slip*c.slip)/3600;
+  const rearDown=((f.rearAero||0)+blade*.14)*flow,frontDown=(f.frontAero||0)*flow,down=f.aero*flow+rearDown+frontDown;
   const sail=!pilot?clamp(c.calendarDrag||0):0;
   d.frontDown=frontDown*f.kg*9.81;d.rearDown=rearDown*f.kg*9.81;d.hand=hand;
   const steerLimit=atan2(rate*f.axle,vRef)+.043*clamp(v/13);
@@ -423,18 +496,30 @@ const Tyres=(()=>{
   const beta=atan2(c.slip,max(6,v));
   const recover=assist&&!f.bike&&!d.freeTurn&&prev>6?
       clamp(beta*.66,-.18,.18)*clamp((abs(beta)-.019)/.072)*clamp((v-6)/14):0;
-  const steer=pivot?0:c.steer*min(f.bike?.534:.624,steerLimit,assist&&!hand?safe:.75)+trail+recover;
-  c.turn=c.steerOut=-steer;
-  if(neg<.06)c.reverseHold=0;
-  if(c.reverseHold>0)c.reverseHold=max(0,c.reverseHold-t);
+  const manual=pivot?0:c.steer*min(f.bike?.534:.624,steerLimit,assist&&!hand?safe:.75)+trail+recover;
+  let steer=manual;
+  // A slide can take longitudinal velocity through zero while the vehicle
+  // is still moving fast. Latch R only after a stop, then allow coasting
+  // and reapplying the pedal without treating normal reversing as a slide.
+  const stopped=c.grounded&&speed<.125;
+  if(prev>.125||stopped&&neg<.06)d.reverse=false;
+  if(neg<.06||!stopped)c.reverseHold=0;
+  else if(c.reverseHold>0)c.reverseHold=max(0,c.reverseHold-t);
   const tipped=abs(d.tilt)>=PI*.5;
-  const reversing=!tipped&&neg>0&&!dual&&!overlap&&!parking&&prev<=.095&&!(c.reverseHold>0);
-  const brake=overlap?1:dual?neg:reversing?0:!tipped&&prev<-.12?throttle:neg;
+  const reversing=!tipped&&neg>0&&!dual&&!overlap&&!parking&&(d.reverse||stopped)&&!c.reverseHold;
+  if(reversing)d.reverse=true;
+  const brake=overlap?1:dual?neg:reversing?0:!tipped&&prev<-.12&&throttle?throttle:neg;
   const digital=foot&&brake>0;
   if(!digital)d.press=0;
-  // A mechanical handbrake never calls the foot brake or its ABS circuit.
+  // Cable pressure stays independent of pedal pressure and ABS.
   const power=c.motorPower=supply(c,t);
-  const request=power*(parking||brake&&(!dual||assist||tipped)?0:reversing?-neg:throttle);
+  const balance=f.rider&&c.grounded&&!hand?clamp((prev-1.7)/3):0;
+  const curve=f.rider?9.81*(1+down)*min(wheels[0].mu,wheels[1].mu):0;
+  // Reserve front load for steering, progressively. A light throttle
+  // and straight-line acceleration pass through unmodified.
+  const corner=assist&&balance?balance*clamp(abs(c.steer)*1.18):0;
+  const drive=corner?min(throttle,1-corner*f.rider.rollOff):throttle;
+  const request=power*(parking||brake&&(!dual||assist||tipped)?0:reversing?-neg:drive);
   // Each side of the armoured carrier has one driven belt. The steering
   // transmission adds torque to the outer side and subtracts it from the
   // inner one, including in neutral. At speed the differential backs off
@@ -450,7 +535,7 @@ const Tyres=(()=>{
   // The tank running dry cuts drive, not momentum. Give the player time
   // to steer to the kerb and brake. Rolling resistance parks even on grades.
   const coast=!power&&c.grounded?(1-brake)*(1.35+.3*v+.009*v*v):0;
-  const damping=.137+(neutral&&power?(f.ev?1.78:.66):0)+coast+sail*(.0038*v*v+.062*v)+f.dragAtTop*(v/f.top)**2+drag*(1+.054*v);
+  const damping=.137+(neutral&&power?(f.ev?1.78:.66):0)+coast+sail*(.0038*v*v+.062*v)+f.dragAtTop*(v/f.top)**2+drag*(1+.054*v)+blade*.95*flow;
   const grade=c.grounded?9.81*sin(c.roadAngle):0;
   const resistance=clamp(c.sp*3,-damping,damping)+(power||grade*c.sp>0?grade:0);
   // Unloaded driven wheels can hit the limiter ahead of the car. Reduce
@@ -459,15 +544,25 @@ const Tyres=(()=>{
   const windup=clamp((rimSpeed-v)/max(6,f.top*f.ratios[d.gear-1]*.57));
   // Torque-limited launch, power-limited straight. Bound axle power
   // by the actual driven wheel speed, including slip on a wet launch.
-  const capacity=min(f.pull,f.specificPower/max(.1,v,rimSpeed))*(request<0?.63:1)*(1-windup*.77);
+  // A manual gearbox limits axle torque at low rpm in the taller gears.
+  const peakSpeed=f.manual?.86*f.top*f.ratios[d.gear-1]:.1;
+  const capacity=min(f.pull,f.specificPower/max(peakSpeed,v,rimSpeed))*(request<0?.63:1)*(1-windup*.77);
   // Torque rises with rpm up to the broad midrange. During a shift
   // the clutch unloads, then re-engages progressively.
   const torqueBand=f.gears===1||v<.1?1:1-.072*clamp((.57-d.rev)/.43)**2-.036*clamp((d.rev-.834)/.17)**2;
-  const clutch=d.shift<=0?1:1-(f.open?.2:f.motorbike?.31:.545)*clamp(2*d.shift/f.shiftTime);
+  const clutch=d.shift<=0?1:1-(f.manual||f.motorbike&&c.style>=41?1:f.open?.2:f.motorbike?.31:.545)*clamp(2*d.shift/f.shiftTime);
   const torque=f.kg*f.r*request*capacity*clamp((cut-v)/max(.126,min(capacity,6)*t*.75))*torqueBand*clutch;
   const n=ceil(t*180),h=t/n;
   let slipMax=0,lock=false,spin=false,push=false,slide=false,tc=false,absOn=false,rotation=0,mark=false;
   for(let k=0;k<n;k++){
+   if(f.rider)steer=rideTurn(c,d,f,h,brake,speed,curve,balance,manual);
+   const reserve=corner?f.rider.reserve*clamp(max(corner*1.38,abs(d.lean)*1.73)):0;
+   // Long straight parking-brake holds can also use part of the front
+   // service circuit. Never build this pressure during a flick or drift.
+   const straight=hand&&assist&&streetTyres&&!f.trike&&!brake&&c.grounded&&!d.tilt&&
+      c.sp>1&&abs(c.steer)<.10&&abs(raw)<.10&&abs(d.yaw)<.14&&abs(c.slip)<max(.3,c.sp*.065);
+   d.straightHold=straight?min(.52,d.straightHold+h):0;
+   d.frontHelp=.26*clamp((d.straightHold-.30)/.22);
    // The service pedal builds pressure over 155 ms. The parking cable
    // bites immediately, reaches full lock in 45 ms and releases on key-up.
    const gain=f.brakeGain||1;
@@ -550,7 +645,10 @@ const Tyres=(()=>{
       if(abs(motor)>cap*.973){tc=true;motor=Math.sign(motor)*cap*.973}
     }
     if(cable)stop=max(stop,f.kg*f.r*16*d.handPressure);
-    else if(!onSide&&antiLock&&stop>available*f.r*.986){absOn||=normal>20&&abs(longitudinal)>.8;stop=available*f.r*.986}
+    else if(d.frontHelp&&w.front)stop=available*f.r*d.frontHelp;
+    else if(!onSide&&antiLock&&stop>available*f.r*(.986-reserve)){
+      absOn||=normal>20&&abs(longitudinal)>.8;stop=available*f.r*(.986-reserve)
+    }
     w.drive=motor;w.brake=stop;
     // Implicit relaxation couples shaft inertia and the tyre patch, including
     // the reaction torque. Static braking cannot reverse a locked wheel.
@@ -564,12 +662,22 @@ const Tyres=(()=>{
     // friction circle and cannot bypass the weight transfer above.
     const loss=stop&&ratio*longitudinal<0?(asphalt?.116+.014*wetness:w.material==='grass'?.151:.196):.196;
     let kinetic=1-loss*clamp((abs(ratio)-.122)*2.3)-.091*clamp((abs(alpha)-.195)*2.46);
-    if(clamped){
+    // Once the calliper can hold a fully stopped rim, slide against the
+    // patch velocity for both kinds of lock. Keep each compound's loss.
+    const speedAtLock=clamped||stop>0&&abs(roll)<.02?hypot(longitudinal,lateral):0;
+    if(clamped||!antiLock&&speedAtLock>.44&&stop>=abs(torqueFree/ih+limit*kinetic*f.r*longitudinal/speedAtLock)){
        // A locked tyre slides opposite *patch* velocity, with no steering
        // stiffness or lateral grip left over for free. Blend near standstill.
-       kinetic=asphalt?.944-.034*wetness:w.kind==='dirt'?.849:w.kind==='gravel'?.81:.89-.034*wetness;
-       const drag=limit*kinetic/max(.44,hypot(longitudinal,lateral));
+       if(clamped)kinetic=asphalt?.944-.034*wetness:w.kind==='dirt'?.849:w.kind==='gravel'?.81:.89-.034*wetness;
+       const drag=limit*kinetic/max(.18,speedAtLock);
        req=-drag*longitudinal;side=-drag*lateral
+    }else if(speedAtLock>0&&speedAtLock<.9&&!request){
+       // The rolling slip denominator softens the patch at walking speed.
+       // A stopped rim can instead hold a grade, limited by both the
+       // calliper torque and the friction remaining after lateral force.
+       const hold=min(available,max(0,stop-abs(torqueFree)/ih)/f.r);
+       const target=-hold*clamp(longitudinal/.18,-1,1);
+       req+=(target-req)*clamp((.9-speedAtLock)/.48)
     }
     const correction=min(1,limit*kinetic/max(.00001,hypot(req,side)));
     const longitudinalForce=w.fx=req*correction;
@@ -639,7 +747,10 @@ const Tyres=(()=>{
   if((!request||hand)&&abs(c.sp)<.125&&c.grounded){c.sp=0;if(abs(c.slip)<.12)c.slip=0}
   // Include the ground snap above. Otherwise a frame ending at 0.10 m/s
   // can skip the dwell between braking and reverse under a held pedal.
-  if(!dual&&neg>.09&&prev>.095&&c.sp<=.095){c.sp=0;c.reverseHold=.16}
+  if(!dual&&neg>.09&&!d.reverse&&!stopped&&c.grounded&&hypot(c.sp,c.slip)<.125){
+    c.sp=c.slip=0;c.reverseHold=.16
+  }
+  c.turn=c.steerOut=-steer;
   c.a+=rotation;c.spinSteer=d.yaw;
   if(c===vehicle&&modeCam===1&&!director){driveCam+=rotation;player.a+=rotation}
   const pitch=d.pitchLoad*9.81*f.axle/max(.16,f.cg);
@@ -679,6 +790,10 @@ const Tyres=(()=>{
   stats.meters+=v*t;stats.maxSpeed=max(stats.maxSpeed,v);rush=damp(rush,throttle>.85&&v>13?1:0,4,t);
   return slide
  }
- return {solve,reset,park,bodyY,mirrorSpin,wheelPhase,tuned,mount,trip,cycle(){mode=(mode+1)%3},get mode(){return mode},label(){return ['自动','辅助','专业'][mode]}}
+ return {solve,reset,park,bodyY,mirrorSpin,wheelPhase,tuned,mount,trip,wingBrake,assisted,cycle(){mode=(mode+1)%3},get mode(){return mode},label(){return ['自动','辅助','专业'][mode]}}
 })();
-function drivePhysics(c,t,wet,pilot=null){return Tyres.solve(c,t,wet,pilot)}
+function drivePhysics(c,t,wet,pilot=null){
+ const result=Tyres.solve(c,t,wet,pilot);
+ if(!pilot&&typeof Tofu!=='undefined')Tofu.load(c,t);
+ return result
+}

@@ -55,12 +55,16 @@ function updateSites(){
  if(sim-atlasTime>.21||sim<atlasTime){
    atlasTime=sim;
    AtlasPlaces.sync();
+   const checkin=AtlasCheckins.visit(c);
    if(pin>=0){
      const p=AtlasPlaces.get(pin);
      if(!AtlasPlaces.live(p)){pin=-1;RouteLine.reset();toast('目的地已不可用')}
-     else if(p.d.local&&!p.d.driver&&hypot(c.x-p.d.a,c.z-p.d.b)<(vehicle?5:2.6)&&
-       (!Number.isFinite(p.d.feet)||abs(c.y-p.d.feet)<2.4)){pin=-1;toast('已抵达 · '+p.d.name);sfx('chime')}
+     else if(p.d.local&&!p.d.driver&&(p.d.checkin?AtlasCheckins.nearby(c,p.d)&&AtlasCheckins.has(pin):
+       hypot(c.x-p.d.a,c.z-p.d.b)<(vehicle?5:2.6)&&(!Number.isFinite(p.d.feet)||abs(c.y-p.d.feet)<2.4))){
+       pin=-1;if(!checkin){(p.d.checkin?AtlasCheckins.announce:toast)('已抵达 · '+p.d.name);sfx('chime')}
+     }
    }
+   if(checkin){AtlasCheckins.announce(checkin);sfx('chime')}
    const nearest=getNearest(c.x,c.z),d=districts[nearest];
    if(hypot(c.x-d.a,c.z-d.b)<12||hypot(c.x-d.x,c.z-d.z)<(nearest===15?39:16)){
      if(!atlasLog.has(nearest)){
@@ -68,7 +72,7 @@ function updateSites(){
        if(atlasLog.size===districts.length){toast('天府足迹已集齐 · '+stampBoard());sfx('chime')}
        else if(!guard&&nearest!==0&&now>=until){toast('已到访 '+d.short+'  ·  '+stampBoard(),1.75)}
      }
-     if(pin===nearest){pin=-1;toast('已抵达 · '+d.name);sfx('chime')}
+     if(pin===nearest){pin=-1;if(!checkin){toast('已抵达 · '+d.name);sfx('chime')}}
    }
  }
  const dst=getMapPin();
@@ -98,6 +102,10 @@ function updateSites(){
 /* @include ui/atlas/travel.js */
 /* @include ui/atlas/world-boss.js */
 /* @include ui/atlas/food.js */
+/* @include ui/atlas/sights.js */
+/* @include ui/atlas/check-ins.js */
+/* @include ui/atlas/areas.js */
+/* @include ui/atlas/quays.js */
 /* @include ui/atlas/places.js */
 /* @include ui/atlas/markers.js */
 /* @include ui/atlas/map-view.js */
@@ -132,14 +140,25 @@ function portAdvice(g,x){
  return touchUI?'南湾码头 · 越野车也能下水':'南湾码头 · G 调越野车也能下水'
 }
 function travelDelay(){return playing(guard)&&!guard.rushMode&&guard.tripCD>0?ceil(guard.tripCD):0}
-function warpDistrict(i){
+function warpDistrict(i,onArrival){
  const d=AtlasPlaces.site(i),g=guard;
  if(!d||d.blocked)return;
  if(typeof Online!=='undefined'&&Online.active)return MotorNet.destination(BossAtlas.taxi(d));
  if(travelDelay()){toast('移动冷却 · '+travelDelay()+' 秒');return}
+ if(typeof WorldStream!=='undefined'&&WorldStream.prepare?.(d.a,d.b,()=>warpDistrict(i,onArrival)))return;
+ // A pin can be placed before its block arrives. Re-check the original
+ // tap against the loaded walls before committing any gameplay changes.
+ let safe=null;
+ if(globalThis.parkDistricts&&d.custom&&!d.layer&&d.tapX!=null&&
+    !MapLanding.clear(d.a,d.b,d.feet-.046)){
+   safe=MapLanding.find(d.tapX,d.tapZ);
+   if(!safe){toast(window.parkLanguage.en?'No safe landing nearby':'附近没有可用落点');return}
+ }
+ const viewpoint=d.checkin&&AtlasCheckins.landing(d);
+ if(d.checkin&&!viewpoint){toast(window.parkLanguage.en?'Viewpoint blocked. Try again later.':'取景处暂时无法落脚，请稍后再试');return}
  if(race)endRace(false);standUp(true);
  if(vehicle?.rig)returnRig();else if(vehicle)board();
- cancelInput();let x=d.a,z=d.b;
+ cancelInput();let x=safe?safe.a:viewpoint?viewpoint.x:d.a,z=safe?safe.b:viewpoint?viewpoint.z:d.b;
  if(i===18){x=bayLanding();z=landingZ(x)}
  if(d.metro!=null&&!MetroMap.live(d.metro,0)){
    const st=MetroMap.stops[d.metro],e=st.exits.find((v,j)=>MetroMap.live(d.metro,j));
@@ -149,14 +168,14 @@ function warpDistrict(i){
  // using the shoreline fallback. A destroyed pier still needs dry land.
  const deck=d.pier?CDPlaces.floor(x,.25,z,.34):-Infinity;
  const pier=Number.isFinite(deck)&&deck>currentAt(x,z).h&&!obAt(x,deck+.05,z,.4,1.79);
- if(!pier&&!d.cityLandmark&&!d.custom&&!d.placed&&(overWater(x,z)&&bridgeTop(x,z)<=0||obAt(x,terrainDeck(x,z)+.05,z,.4,1.79)))[x,z]=clearSpot(x,z,.45);
- const feet=pier?deck+.046:(d.custom||d.placed||d.cityLandmark)&&d.feet!=null?d.feet:max(terrainDeck(x,z)+.046,currentAt(x,z).h-.21);
+ if(!viewpoint&&!pier&&!d.cityLandmark&&!d.custom&&!d.placed&&(overWater(x,z)&&bridgeTop(x,z)<=0||obAt(x,terrainDeck(x,z)+.05,z,.4,1.79)))[x,z]=clearSpot(x,z,.45);
+ const feet=safe?safe.y:viewpoint?viewpoint.feet:pier?deck+.046:(d.custom||d.placed||d.cityLandmark)&&d.feet!=null?d.feet:max(terrainDeck(x,z)+.046,currentAt(x,z).h-.21);
  for(let car of cars)if(!car.dead&&hypot(x-car.x,z-car.z)<4.2)car.stop=max(car.stop||0,1.2);
  const tx=i===7?-711:i===11?-866:d.x,tz=i===7?-974.4:i===11?-1658.25:d.z;
  const far=hypot(tx-x,tz-z),angle=atan2(tx-x,z-tz);
  Object.assign(player,{x,z,y:feet,a:i===0?courtStart.a:angle,p:i===0?courtStart.p:i===18?-.11:clamp(atan2(d.h-1.72-feet,far)*.83,-.23,.71),fly:false,swim:false,vx:0,vy:0,vz:0,ground:true});
  if(d.local){player.gait=null;player.speed=0;player.p=d.pitch??(d.custom?-.08:-.18);if(d.yaw!=null)player.a=d.yaw;
-   if(d.swim){player.swim=true;player.ground=false}
+   if(safe?safe.swim:d.swim){player.swim=true;player.ground=false}
  }
  if(d.metro!=null){const e=MetroMap.stops[d.metro].exits.find((v,j)=>MetroMap.live(d.metro,j));if(e){player.a=e.a;player.p=.13}}
  if(d.eastCourt)player.p=-.3;
@@ -168,27 +187,32 @@ function warpDistrict(i){
  if(g){g.safe=max(g.safe,2.36);g.tripCD=playing(g)&&!g.rushMode?8:0;if(g.phase==='alarm')g.bossPos=championSpot(g.activeChampion,vehicle||player)}
  if(pin===i){pin=-1;MapLanding.save(-1)}
  driveCam=player.a;restorePerspective(null);mutedUI=false;shaking=stun=0;if(!g)tool=0;reflectDirty=shadowDirty=true;cool=.1;atlasTime=-9;
- lastArrival=i;if(!d.local)atlasLog.add(i);RouteLine.reset();sfx('chime');toast(d.local?d.name:d.name+'　·　'+stampBoard(),2);
+ lastArrival=i;if(!d.local)atlasLog.add(i);RouteLine.reset();sfx('chime');
+ const checkin=d.checkin&&AtlasCheckins.visit(player);
+ if(d.checkin)AtlasCheckins.announce(checkin||d.name,2);
+ else toast(d.local?d.name:d.name+'　·　'+stampBoard(),2);
  // Let the landing frame find the same rack as a shopper approaching on foot.
  if(d.clothesId!=null)ClothesMarket.tick(player);
  closestActors();viewCamera(.06);syncUI();
  if(typeof WorldStream==='undefined'||capturing)display(.016);
- else WorldStream.travel(player)
+ else WorldStream.travel(player);
+  onArrival?.()
 }
 function previewDistrict(i){
  closeCityView();
  const d=AtlasPlaces.site(i),net=typeof Online!=='undefined'&&Online.active,cd=net?0:travelDelay();
  $('postVisit').disabled=!!(cd||d.blocked||net&&vehicle);
  $('postVisit').textContent=net?(window.parkLanguage.en?'Taxi here':'打车去这里'):cd?UI.text('移动冷却  '+cd+' s'):window.parkLanguage.en?'Travel here':'传送到这里';
- viewer={index:i,t:0,prev:viewer?.prev||[camera.fov,sim],pos:d.shot};
+ globalThis.parkDistricts?.target(d.a,d.b);
+ viewer={index:i,t:0,checkin:!!d.checkin,prev:viewer?.prev||[camera.fov,sim],pos:d.shot};
  gate='photo';paused=true;leaveLook(false);cancelInput();$('sheet').hidden=true;$('hud').hidden=true;$('marks').hidden=$('battle').hidden=true;
  $('postcard').hidden=false;put('postIndex',d.local?'CHENGDU  /  '+AtlasPlaces.label(AtlasPlaces.get(i).kind):'CHENGDU  /  '+String(i+1).padStart(2,'0')+'    ·    '+districts.length);put('postName',d.name);
  reflectDirty=shadowDirty=true;camera.fov=d.shot[6];updateSites();display(.015)
 }
 function lookAtPlace(){
  const [a,b,y,u,v,h,f]=viewer.pos,dx=a-u,dz=b-v;
- const d=hypot(dx,dz),k=sin(viewer.t*.164)*clamp(14/(d+.01),.033,d<80?.041:.11);
- camera.position.set(u+dx*cos(k)+dz*sin(k),y+sin(viewer.t*.21)*min(.8,d*.006),v+dz*cos(k)-dx*sin(k));
+ const d=hypot(dx,dz),k=viewer.checkin?0:sin(viewer.t*.164)*clamp(14/(d+.01),.033,d<80?.041:.11);
+ camera.position.set(u+dx*cos(k)+dz*sin(k),viewer.checkin?y:y+sin(viewer.t*.21)*min(.8,d*.006),v+dz*cos(k)-dx*sin(k));
  camera.lookAt(u,h,v);camera.fov=f;camera.updateProjectionMatrix();camera.updateMatrixWorld()
 }
 function exitPost(warp=false){
@@ -201,7 +225,7 @@ function tourNav(k){
  const left=k==='ArrowLeft'||k==='KeyA',right=k==='ArrowRight'||k==='KeyD';
  if(gate==='photo'){
    if(left||right){
-     const list=AtlasPlaces.all.filter(p=>AtlasPlaces.live(p)&&!p.d.blocked),i=list.findIndex(p=>p.d.id===viewer.index);
+     const list=AtlasPlaces.all.filter(p=>!!p.d.checkin===viewer.checkin&&AtlasPlaces.live(p)&&!p.d.blocked),i=list.findIndex(p=>p.d.id===viewer.index);
      previewDistrict(list[(i<0?(left?list.length-1:0):(i+(left?-1:1)+list.length)%list.length)].d.id)
    }
    else if(k==='KeyM'||k==='Tab'||k==='Escape')exitPost();

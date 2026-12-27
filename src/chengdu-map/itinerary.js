@@ -15,7 +15,7 @@ const CDTrip=(()=>{
    if(typeof Longquan!=='undefined'&&Longquan.route){
      const points=Longquan.route(true);
      if(points?.length&&hypot(points[0].x-CDTerrain.foot,points[0].z-CDTerrain.passZ)<=.12)
-       addPass(rows,points,{id:51999,name:'沪聂线 · 龙泉山',kind:'trunk',oneway:false,width:10,lanes:2})
+       addPass(rows,points,{id:51999,name:'沪聂线 · 龙泉山',kind:'trunk',oneway:false,width:7.6,lanes:2})
    }
    if(typeof Peak!=='undefined'&&Peak.road?.length)
      addPass(rows,Peak.road.map(([x,z,y])=>({x,z,y})),{id:63997,name:'西岭盘山路',kind:'tertiary',oneway:false,width:8.1,lanes:2});
@@ -50,6 +50,20 @@ const CDTrip=(()=>{
    }
    return hit
  }
+ // Link the Zongfu stairs to the Chunxi pedestrian precinct, Wangfujing
+ // and the two side streets without adding car lanes or a second deck.
+ // Reuse the actual ends after the bridge clearance pass.
+ function chunxiWalks(){
+   const s=CDRoads.segments;
+   if(s[150815]?.r.id!==22765||s[138094]?.r.id!==21087)return [];
+   const c=Math.cos(.505),t=Math.sin(.505),p=(u,v)=>[400+u*c-v*t,-12500+u*t+v*c,0];
+   const north=p(-297,-301);
+   return [[s[44844].a,p(-297,-234),north,s[150815].b],
+     [north,s[150816].a],
+     [s[138094].b,p(-233,-378)],
+     [s[150804].b,p(-173,-341),s[44717].b],
+     [s[150805].a,p(-386,-337),s[107253].a]]
+ }
  // The campus supplies surveyed grade-level walks and the bridge deck
  // elevations together. They are foot-only edges, outside the street
  // geometry and traffic wire index. Do not snap parked cars to stairs.
@@ -57,8 +71,10 @@ const CDTrip=(()=>{
  function campusPaths(){
    if(typeof CDPlaces==='undefined')return paths;
    let id=53000;
-   for(const area of [...(CDPlaces.extras||[]),CDPlaces.park])for(const points of area?.walkLinks?.()||[]){
+   const chunxi={walkLinks:chunxiWalks};
+   for(const area of [...(CDPlaces.extras||[]),CDPlaces.park,chunxi])for(const points of area?.walkLinks?.()||[]){
      const r={id:id++,name:points.name||'校园步道',width:3.2,kind:'pedestrian'};
+     if(area===chunxi){r.name='总府路人行天桥';r.apron=true}
      for(let i=1;i<points.length;i++){
        const a=points[i-1],b=points[i],dx=b[0]-a[0],dz=b[1]-a[1],len=hypot(dx,dz);
        if(len<.1)continue;
@@ -74,6 +90,7 @@ const CDTrip=(()=>{
      const t=clamp(((x-s.a[0])*s.co+(z-s.a[1])*s.si)/s.len);
      const X=s.a[0]+s.co*s.len*t,Z=s.a[1]+s.si*s.len*t,H=mix(s.a[2],s.b[2],t);
      const gap=(x-X)**2+(z-Z)**2,cost=gap+(H-y)**2*25;
+     if(s.r.apron&&(gap>16||abs(H-y)>.55))continue;
      if(cost<best){best=cost;hit={x:X,z:Z,y:H,d:sqrt(gap),s}}
    }
    return hit

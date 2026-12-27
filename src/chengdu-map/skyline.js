@@ -1,8 +1,8 @@
  // A read-only view of distant blocks. Never register a lot, owner or
  // collider here. Streamed streets immediately supersede the silhouette.
  const Vista=(()=>{
-   const cache=new Map(),active=[],waiting=[];
-   let x=1e9,z=x,dirty=false,revision=0,tier=-1,drawn=0,roads=0,radius=0;
+   const cache=new Map(),active=[],waiting=[],drawnTiles=new Set();
+   let x=1e9,z=x,dirty=false,revision=0,tier=-1,drawn=0,roads=0,radius=0,lastDistrict=0;
    function read(t){
      const shapes=[];
      function collect(b){
@@ -10,13 +10,21 @@
        const k=b.key??'l'+floor(b.x/32)+'.'+floor(b.z/32);
        const scale=b.rings?.78:.985;
        const m=trs(M(),b.x,b.h*.5,b.z,2*b.w*scale,b.h,2*b.d*scale,-b.a);
-       const c=b.c,home=!b.office;
+       const skin=InfillFronts.pick(b);
+       const c=skin?skin.paints[(b.seed??b.c)%3]:b.c,home=!b.office;
        // Existing facades have mipmaps. Keep their mean tone, window
        // density and night lights as the visible frontage gets smaller.
        shapes.push({k,h:b.h,close:b.campusView,pidu:b.pidu,e:m.elements,c:[(c>>16)/255,(c>>8&255)/255,(c&255)/255],
          t:home?436:184,u:2*b.w/(home?14:16),v:b.h/(home?12.64:15.4),m:1})
      }
-     if(t.footprints)Survey.decode(t.footprints,collect);
+     if(t.footprints){
+       // The bridge/road silhouette is resident even on a slow link.
+       // Replace this entry once the outline arrives, not on each frame.
+       const pages=globalThis.parkDistricts;
+       if(pages&&!pages.loaded(t.i,t.j)){
+         shapes.coarse=true;pages.skyline(t.i,t.j,collect)
+       }else Survey.decode(t.footprints,collect)
+     }
      if(t.replaced!==1&&t.lines.length>15)seedLots(t,collect);
      // Low, narrow strips join the streamed avenues to the next district.
      // Never extrude a tube or a retired alignment onto the surface.
@@ -35,7 +43,10 @@
    function update(X,Z,managed=false){
      const view=typeof MobileScene==='undefined'?null:MobileScene?.view;
      const r=view?.radius??(quality===0?16:18);
-     if(abs(X-x)+abs(Z-z)>154||quality!==tier||radius!==r){
+     const version=globalThis.parkDistricts?.revision||0;
+     const changed=version!==lastDistrict;
+     if(changed)lastDistrict=version;
+     if(abs(X-x)+abs(Z-z)>154||quality!==tier||radius!==r||changed){
        x=X;z=Z;tier=quality;
        radius=r;
        if(view)for(const t of cache.keys()){
@@ -48,10 +59,13 @@
          const t=tiles.get(id(u,v));
          if(!t||!t.footprints&&!t.lines.length)continue;
          const dx=t.x-x,dz=t.z-z,d=dx*dx+dz*dz;
-         if(d>(r*tileSpan)**2||d<1290**2)continue;
+         // Keep the coarse road and tower in the drawing list until
+         // the whole replacement mesh is visible, even on a cold jump.
+         if(d>(r*tileSpan)**2||d<1290**2&&(!globalThis.parkDistricts||t.level||d<520**2))continue;
          const rank=d+(dx*m[8]+dz*m[10])*2240;
          active.push({t,d,rank});
-         if(cache.has(t)){const a=cache.get(t);cache.delete(t);cache.set(t,a)}
+         if(cache.get(t)?.coarse&&globalThis.parkDistricts?.loaded(t.i,t.j))waiting.push({t,rank});
+         else if(cache.has(t)){const a=cache.get(t);cache.delete(t);cache.set(t,a)}
          else waiting.push({t,rank})
        }
        waiting.sort((a,b)=>b.rank-a.rank);active.sort((a,b)=>a.d-b.d);dirty=true;
@@ -71,7 +85,7 @@
      if(!waiting.length||revision>=6){dirty=true;revision=0}
    }
    function draw(push,room){
-     drawn=roads=0;dirty=false;
+     drawn=roads=0;dirty=false;drawnTiles.clear();
      for(const {t,d} of active){
        if(t.level)continue;
        const a=cache.get(t);if(!a)continue;
@@ -81,7 +95,7 @@
        const west=d<6000**2?9+d*(tier===0?5.8e-7:3.25e-7):Infinity;
        for(const r of a)if((r.h>=height||r.close&&d<3160**2&&r.h>=7+d*3.3e-7||r.pidu&&r.h>=west)&&!RubbleNet.lotDown(r.k)){
          if(drawn>=room)return;
-         push(r);drawn++
+         drawnTiles.add(t);push(r);drawn++
        }
      }
      for(const {t,d} of active){
@@ -90,10 +104,13 @@
        const a=cache.get(t);if(!a)continue;
        for(const r of a.routes){
          if(drawn+roads>=room)return;
-         push(r);roads++
+         drawnTiles.add(t);push(r);roads++
        }
      }
    }
-   return {update,draw,pump,get pending(){return waiting.length},get dirty(){return dirty},invalidate(){dirty=true},
+   // Do not leave overlapping silhouettes until the last distant job
+   // finishes. Only redraw a batch that actually included this street.
+   function installed(t){if(drawnTiles.delete(t))dirty=true}
+   return {update,draw,pump,installed,get pending(){return waiting.length},get dirty(){return dirty},invalidate(){dirty=true},
      stats:()=>({drawn,roads,tiles:cache.size,pending:waiting.length})}
  })();

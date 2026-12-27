@@ -182,7 +182,7 @@ function fleetTick(t){
      if(!edge)wound(n,26+g.level*4,'rig',true);
     }
    }
-   if(boat&&!c.parkId&&c.jinjiang!=='kayak'&&abs(c.sp)>3&&rnd()<t*25){
+   if(boat&&!c.parkId&&!c.rowing&&c.jinjiang!=='kayak'&&abs(c.sp)>3&&rnd()<t*25){
      for(let a of [-1,1])spark(V(c.x-s*1.69+b*a,c.y+.36,c.z+b*1.69+s*a),2.9,0x7efbff)
    }
  }

@@ -30,7 +30,7 @@ function parkPeerWire({self,post,clock,receive,closed,opened,RTC}){
  }
  function channel(o,id){
    const pc=o.pc=new RTC({iceServers:o.ice?[{urls:o.stun}]:[],bundlePolicy:'max-bundle'});
-   o.id=id;o.request=clock();
+   o.id=id;o.request=clock();o.gatherWan=!!o.ice;
    // With no other streams, a negotiated channel also avoids a separate
    // in-band open handshake. Snapshots supersede one another.
    const pipe=o.pipe=pc.createDataChannel('park.v1',{negotiated:true,id:0,ordered:false,maxRetransmits:0});
@@ -140,6 +140,11 @@ function parkPeerWire({self,post,clock,receive,closed,opened,RTC}){
    if(o.pipe?.readyState==='open'){
      if(t-(o.statsAt||0)>6500)inspect(o);
      return
+   }
+   // Consent arriving after the initial LAN gather cannot add STUN to
+   // that description. Retry once with the grant, respecting offerAt.
+   if(o.pc&&self<o.slot&&o.ice&&!o.gatherWan&&t-o.request>3000){
+     stop(o);o.retry=t
    }
    if(o.pc&&t-o.request>5200)stop(o,true);
    if(!o.pc&&t>=o.retry&&!(t<o.grantUntil)){

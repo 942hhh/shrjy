@@ -22,7 +22,7 @@
    }
    yield* wenmiaoShops()
  }
- function drawMap(g,x,z,rx,rz,alpha){
+ function drawMap(g,x,z,rx,rz,alpha,shellTone){
    if(alpha<=0)return;
    for(const s of campuses){
      if(abs(x-s.x)>rx+s.rx||abs(z-s.z)>rz+s.rz)continue;
@@ -30,10 +30,10 @@
      g.save();g.globalAlpha*=alpha;g.translate(s.x,s.z);g.rotate(s.angle);
      g.beginPath();
      for(const [u,v] of border)g.lineTo(u,v);
-     g.closePath();g.lineWidth=.96;g.strokeStyle='#86c4a4';g.stroke();
-     g.fillStyle='rgba(64,132,90,.43)';g.fill();
-     g.fillStyle='#9bb3bf';
+     g.closePath();g.lineWidth=.65;g.strokeStyle='#86c4a468';g.stroke();
+     g.fillStyle='rgba(64,132,90,.27)';g.fill();
      for(const o of ink)if(!o.parcel.down){
+       g.fillStyle=o.parcel.fence||o===s.school.bridge?'#9bb3bf':shellTone||'#9bb3bf';
        g.save();g.translate(o.x,o.z);g.rotate(atan2(o.t,o.c));
        g.fillRect(-o.w,-o.d,2*o.w,2*o.d);g.restore()
      }

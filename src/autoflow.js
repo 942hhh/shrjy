@@ -117,5 +117,15 @@ const AutoFlow=(()=>{
    if(dist(c,q.x,q.z)>49){c.autoFlow=null;return false}
    c.bot=true;live.push(c);return true
  }
- return {reset,tick,owns,bump,report,visible,draw,restore,untrack,enterAvenue,clearGrid(c){if(!retire(c))return false;untrack(c);return true}}
+ // Sample the announced lane and committed turn. Never roll a new
+ // decision or register a traffic participant on an observer.
+ function predict(r,d){
+   const l=lanes[r[18]];
+   if(!l||r[19]<0||r[19]>l.len+190)return;
+   const f={l,s:r[19],link:l.gates[r[20]]||null};
+   const b=future(f,0,{}),p=future(f,d,{});
+   if(hypot(b.x-r[1],b.z-r[3])>8)return;
+   return {x:p.x-b.x,y:p.y-b.y,z:p.z-b.z,a:atan2(p.dx,-p.dz)}
+ }
+ return {reset,tick,owns,bump,report,visible,draw,restore,untrack,predict,enterAvenue,clearGrid(c){if(!retire(c))return false;untrack(c);return true}}
 })();

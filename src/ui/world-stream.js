@@ -5,7 +5,44 @@ const WorldStream=(()=>{
  let focus=null,trip=null,mask=null,settled=false,lastFrame=0,lastCpu=0;
  let px=0,pz=0,velocity=0,triangles=0,queue=0;
  let healthy=0,limited=0,firstStep=true,detailTurn=0;
- const roadDelay=220,mobile=!!window.parkMobileDevice;
+ const roadDelay=220,mobile=!!window.parkMobileDevice,pages=window.parkDistricts;
+ let request=null,buttons=null,handingOff=false,handoffFrom=null;
+ // Report a foreground wait only. Speculative downloads from map previews
+ // and traffic are unrelated to a player's interrupted transfer.
+ function blocked(state,wasBlocked=false){
+   if(!wasBlocked)window.parkStep?.('districtWait',true);
+   if(state.failed||state.offline)window.parkStep?.('districtFail',true)
+ }
+ function coverage(o){
+   const vx=o.vx||Math.sin(o.a||0)*(o.sp||0),vz=o.vz||-Math.cos(o.a||0)*(o.sp||0);
+   const tier=typeof budget==='undefined'?2:budget?.tier??2;
+   const radius=typeof MobileScene!=='undefined'&&MobileScene?.view?.radius;
+   return pages.focus(o.x,o.z,radius?448*radius:tier>=3?8064:tier?5376:3584,vx,vz)
+ }
+ // Boot, cold respawns and re-entry all use the same foreground ring.
+ // Leave the outer ring on the idle queue; keep the loader responsive.
+ async function prime(o){
+   if(!pages)return;
+   let started=performance.now(),waitingForPages=false;
+   for(;;){
+     const state=coverage(o);
+     if(state.ready){
+       if(waitingForPages)window.parkStep?.('districtDone',true);
+       return
+     }
+     blocked(state,waitingForPages);waitingForPages=true;
+     const label=pageLabel(state)+' '+state.done+' / '+state.total;
+     StreetStart.checkpoint(11,label);window.siegeBoot(95.8,label);
+     if(state.failed&&performance.now()-started>40000){
+       window.siegeFail(en()?'District unavailable. Check the connection and reload.':'街区暂时无法下载，请检查网络后重新加载。');
+       throw Error('District unavailable')
+     }
+     await new Promise(resolve=>setTimeout(resolve,65))
+   }
+ }
+ const apple=mobile&&!!window.parkAppleMobile;
+ const stagger=apple&&!!window.parkMemorySaver;
+ let landingAt=-Infinity,nextScenery=0;
  const places=typeof CDPlaces!=='undefined'?CDPlaces:null;
  // A spectator or an elevated camera can be kilometres from the avatar.
  // Prepare visible landmark pages around the same point that retires them.
@@ -17,13 +54,36 @@ const WorldStream=(()=>{
    return min(20,2+Math.hypot(o.vx||0,o.vz||0)*.14)
  }
  const en=()=>!!window.parkLanguage?.en;
- function hide(){
-   if(mask)mask.hidden=true;
+ // During a landing there are no idle grants. Both queues have already
+ // been filtered at the committed destination by plan() and arrival().
+ // Give WebKit a turn after disposal before allocating the next mesh.
+ function retireForJump(x,z){
+   if(!apple||!(CDRoads.retiring||places?.retiring))return false;
+   const until=performance.now()+3;
+   if(CDRoads.retiring)CDRoads.recycle(until);
+   if(places?.retiring)places.recycle(x,z,until);
+   return true
+ }
+ function hide(received=false){
+   if(trip?.pages)window.parkStep?.(received?'districtDone':'districtCancel',true);
+   if(settled&&trip?.trace&&stagger)paceScenery();
+   if(trip?.trace)window.parkTripStep?.(settled?'ready':'cancel');
+   if(mask){
+     mask.hidden=true;mask.style.pointerEvents='none';
+     if(trip?.cursor&&typeof canvas!=='undefined'&&!gate&&!paused&&!padActive&&!touchUI){
+       canvas.focus?.({preventScroll:true});
+       if(mouseMode&&guard&&!guard.awaitStart&&!director&&!viewer&&!document.hidden){
+         if(desktopHost||navigator.userActivation?.isActive||guard.compatibleLook)playMouse(true);
+         else showCursorPanel()
+       }
+     }
+   }
+   if(buttons)buttons.hidden=true;
    trip=null;settled=false
  }
  function show(done){
    const {total}=trip;
-   trip.done=done;
+   done=trip.done=min(total,max(0,done,trip.done||0));
    // Keep the old street visible across a brief landing. Do not bring up
    // a completed progress card solely for shadow and reflection passes.
    if(trip.noticeAt){
@@ -38,19 +98,108 @@ const WorldStream=(()=>{
    }
    mask.hidden=false;
    const [line,bar]=mask.firstChild.children;
-   const label=en()?'Preparing destination':'正在准备落点';
-   line.textContent=label+'　'+done+' / '+total;
-   bar.setAttribute('aria-label',label);bar.setAttribute('aria-valuemax',total);
-   bar.setAttribute('aria-valuenow',done);bar.firstChild.style.transform='scaleX('+(done/total)+')'
+   const label=trip.pages?pageLabel(trip.pages):en()?'Preparing destination':'正在准备落点';
+   const value=label+'　'+done+' / '+total;
+   if(trip.label===value)return;
+   trip.label=line.textContent=value;
+   // Download and local assembly have different units. Keep the actual
+   // count for each step and give them separate halves of one visual bar.
+   const end=trip.pages||trip.downloaded?2*total:total;
+   const count=trip.downloaded?total+done:done;
+   bar.setAttribute('aria-label',label);bar.setAttribute('aria-valuemax',end);
+   bar.setAttribute('aria-valuenow',count);bar.setAttribute('aria-valuetext',value);
+   bar.firstChild.style.transform='scaleX('+(count/end)+')'
+ }
+ function pageLabel(state){
+   if(state.offline)return en()?'Offline · waiting for district':'网络已断开，正在等待街区数据';
+   if(state.failed)return en()?'Retrying district download':'街区下载中断，正在重试';
+   return en()?'Loading district':'正在加载街区'
+ }
+ function handoff(apply){
+   // Only join the two stages when the player actually saw a download.
+   // A cancelled order, a deferred taxi reply or another trip cannot
+   // donate progress to the next landing.
+   handingOff=!!mask&&!mask.hidden;
+   // Keep the last stable focus for distance and recovery telemetry.
+   // The destination is still replanned even when only a tile was missing.
+   const previous=focus;
+   hide(true);focus=null;handoffFrom=previous;
+   try{return apply()}finally{handingOff=false;handoffFrom=null}
+ }
+ function cancelTrip(){
+   if(!request)return;
+   request=null;pages.cancel();hide();focus=null;firstStep=true
+ }
+ // Swallow gameplay input during an uncommitted move. An unavailable
+ // neighbouring tile still permits the menu when there is no trip to cancel.
+ function control(code){
+   if(!trip?.pages||!mask||mask.hidden||gate||paused)return false;
+   if(code==='Escape'){
+     if(request)cancelTrip();
+     else if(typeof pauseOnHud==='function')pauseOnHud(false,false);
+     return true
+   }
+   if(code==='Enter'&&(trip.pages.failed||trip.pages.offline)){pages.retry();return true}
+   return true
+ }
+ function hold(o,state,driving=false){
+   const {x,z,y=0}=o;
+   blocked(state,!!trip?.pages);
+   if(!trip?.pages){
+     if(trip)hide();
+     firstStep=true;grant=null;lastFrame=healthy=limited=0;
+     trip={x,z,y,contact:true,noticeAt:driving?performance.now()+130:0}
+   }
+   trip.total=state.total;trip.pages=state;show(state.done);
+   if(!mask||mask.hidden)return true;
+   if(!buttons){
+     buttons=document.createElement('div');
+     buttons.style.cssText='margin-top:1em;pointer-events:auto;text-align:center';
+     for(const click of [()=>pages.retry(),()=>request?cancelTrip():pauseOnHud(false,false)]){
+       const b=document.createElement('button');b.type='button';b.onclick=click;
+       b.style.cssText='display:inline-block;cursor:pointer;margin:.28em;padding:.5em 1em;border:1px solid #a6f2d5;border-radius:1.2em;background:#123c49;color:white;font:inherit';
+       buttons.appendChild(b)
+     }
+     mask.firstChild.appendChild(buttons)
+   }
+   const [retry,cancel]=buttons.children;
+   const r=en()?'Retry':'重试',c=request?(en()?'Cancel trip':'取消传送'):(en()?'Menu':'菜单');
+   if(retry.textContent!==r)retry.textContent=r;
+   if(cancel.textContent!==c)cancel.textContent=c;
+   retry.hidden=!state.failed&&!state.offline;cancel.hidden=!request&&(retry.hidden||!!gate||paused);
+   buttons.hidden=retry.hidden&&cancel.hidden;
+   if(!buttons.hidden)mask.style.pointerEvents='auto';
+   if(!buttons.hidden&&!trip.cursor){
+     trip.cursor=true;
+     if(!mobile&&typeof leaveLook==='function'&&!padActive&&!touchUI)leaveLook()
+   }
+   return true
+ }
+ // A solo jump may be cancelled while the old scene is intact. Do not
+ // consume a cooldown, leave a vehicle or pay for a failed destination.
+ function prepare(x,z,apply){
+   if(!pages||capturing||!StreetStart.ready)return false;
+   const state=pages.target(x,z);
+   if(!state||state.ready)return false;
+   request={x,z,apply,actor:player};return hold(request,state)
  }
  function travel(o,driving=false){
    if(!o||capturing||!StreetStart.ready||Subway.active()||director||viewer)return false;
    const {x,z,y}=o;
    if(!CDTerrain.inBounds(x,z))return false;
+   if(pages){
+     const state=coverage(o);
+     if(!state.ready)return hold(o,state,driving);
+     if(trip?.pages)return handoff(()=>travel(o,driving))
+   }
    if(trip&&abs(trip.x-x)+abs(trip.z-z)<32&&abs(trip.y-y)<120){
      if(!mobile&&!driving&&trip.noticeAt&&!settled){trip.noticeAt=0;show(trip.done)}
      return true
    }
+   const origin=focus||handoffFrom;
+   const distance=origin?abs(origin.x-x)+abs(origin.z-z):0;
+   const trace=!!origin&&gate!=='auth'&&!guard?.awaitStart&&(distance>=32||abs(origin.y-y)>=120);
+   const retire=apple&&(!focus||distance>610||!!trip?.retire);
    if(trip)hide();
    if(mobile)grant=null;
    focus={x,z,y};
@@ -59,9 +208,14 @@ const WorldStream=(()=>{
    // distant mountains use the same background path as normal movement.
    const work=(mobile?CDRoads.frontier(x,z,38):roads+(Horizon.needed?.(x,z)||0))+
      (Longquan.arrival?.(x,z,0,mobile)||0)+(places?.arrival(x,z,0,mobile)||0);
-   if(!work)return false;
+   // A warm landing (for example D4) can have no missing contacts while
+   // the previous campus still owns its meshes. Count that drain as one
+   // step before the three draw passes, even on the download handoff.
+   const pending=work||(retire&&(CDRoads.retiring||places?.retiring)?1:0);
+   if(!pending)return false;
    firstStep=true;lastFrame=healthy=limited=0;
-   trip={x,z,y,total:work+3,pass:0,noticeAt:mobile?performance.now()+320:driving?performance.now()+roadDelay:0};
+   trip={x,z,y,trace,retire,total:pending+3,pass:0,downloaded:handingOff,noticeAt:handingOff?0:mobile?performance.now()+320:driving?performance.now()+roadDelay:0};
+   if(trace)window.parkTripStep?.('begin');
    show(0);
    return true
  }
@@ -85,6 +239,33 @@ const WorldStream=(()=>{
    }
    const o=vehicle||player;
    if(!o)return false;
+   if(request){
+     if(request.actor!==player||gate||paused){cancelTrip();return false}
+     const state=pages.target(request.x,request.z);
+     if(!state.ready)return hold(request,state);
+     const apply=request.apply;request=null;handoff(apply);return true
+   }
+   if(pages){
+     const state=coverage(o);
+     if(entering&&StreetArrival.network){
+       if(!state.ready){
+         if(trip)hide();
+         focus=null;firstStep=true;
+         return StreetArrival.network(state,pageLabel(state),pages.retry)
+       }
+       StreetArrival.network(null)
+     }
+     if(!state.ready){
+       // A driver who loses the link may still open the menu or return
+       // to the title. The old scene remains frozen under that menu.
+       if(!entering&&(gate||paused)){
+         if(trip?.pages&&mask){mask.hidden=true;mask.style.pointerEvents='none'}
+         return true
+       }
+       return hold(o,state,true)
+     }
+     if(trip?.pages)handoff(()=>travel(o))
+   }
    const {x,z,y}=o;
    const moved=trip&&(abs(trip.x-x)+abs(trip.z-z)>=32||abs(trip.y-y)>=120);
    if(!focus||moved||abs(focus.x-x)+abs(focus.z-z)>160||abs(focus.y-y)>290)travel(o);
@@ -113,6 +294,15 @@ const WorldStream=(()=>{
    const saved=seed,end=max(start+10,performance.now()+3);
    try{
      if(!trip.pass){
+       if(trip.retire){
+         if(!trip.retiring&&(CDRoads.retiring||places?.retiring)){
+           trip.retiring=true;
+           if(trip.trace)window.parkTripStep?.('retire')
+         }
+         if(retireForJump(x,z)){show(0);return true}
+         trip.retire=false
+       }
+       if(trip.trace&&!trip.building){trip.building=true;window.parkTripStep?.('build')}
        const remaining=mobile?CDRoads.frontier(x,z,38,end):CDRoads.pump(end,true);
        if(!mobile&&!remaining&&Horizon.needed(x,z))Horizon.pump(end,x,z);
        const east=Longquan.arrival?.(x,z,remaining?0:end,mobile)||0;
@@ -161,8 +351,13 @@ const WorldStream=(()=>{
  // At most one callback can be outstanding. A missed frame, a new player,
  // a trip or queued input revokes its allowance before any optional work.
  let posted=false,grant=null,quietUntil=0,turn=0,phoneTurn=0;
+ function paceScenery(){
+   grant=null;landingAt=performance.now();
+   nextScenery=landingAt+(window.parkRecoveryMode?300:125)
+ }
  function defer(ms=850){
    grant=null;healthy=limited=0;
+   if(stagger)paceScenery();
    quietUntil=performance.now()+ms
  }
  // Retire and prepare in small alternating slices. Even a slow handset
@@ -176,6 +371,7 @@ const WorldStream=(()=>{
      if(places?.retiring&&(!CDRoads.retiring||phase===1))places.recycle(p.x,p.z,until);
      else CDRoads.recycle(until)
    }
+   if(q.contactOnly)return;
    // A slow display can spend every frame above the normal CPU budget.
    // Keep the middle ring and skyline moving even at that cadence.
    if(q.limited&&phase===2&&CDRoads.queued&&performance.now()<end)CDRoads.pump(end);
@@ -259,8 +455,16 @@ const WorldStream=(()=>{
      const slack=free-performance.now(),limited=slack<.3;
      if(limited&&!urgent&&!close&&!horizon&&!places?.retiring&&!CDRoads.retiring&&
         !CDRoads.vista?.pending&&(!CDRoads.queued||now<quietUntil))return;
-     const more=limited&&now>=quietUntil?min(6,Math.floor(raw/24)):0;
-     grant={o,horizon,close,limited,more,slack:limited ? .9 : slack,latest:now+min(120,max(8,raw-1.5))};
+     // Near meshes and collision are ready before the curtain lifts. Pace
+     // optional uploads across presents instead of immediately spending a
+     // slow frame on a burst of six more work slices. Keep driving priority.
+     const easing=stagger&&now-landingAt<(window.parkRecoveryMode?2200:1400)&&
+       !vehicle&&Math.hypot(o.vx||0,o.vz||0)<12;
+     const contactOnly=easing&&now<nextScenery;
+     if(contactOnly&&!urgent&&!places?.retiring&&!CDRoads.retiring)return;
+     if(easing&&!contactOnly)nextScenery=now+(window.parkRecoveryMode?75:42);
+     const more=!easing&&limited&&now>=quietUntil?min(6,Math.floor(raw/24)):0;
+     grant={o,horizon,close,contactOnly,limited:easing||limited,more,slack:easing?.7:limited?.9:slack,latest:now+min(120,max(8,raw-1.5))};
      post();return
    }
    const end=urgent||horizon||close?max(now+.65,free):free;
@@ -310,5 +514,5 @@ const WorldStream=(()=>{
    lastFrame=0;
    if(suspend&&trip?.noticeAt)trip.noticeAt=performance.now()+(mobile?320:roadDelay)
  }
- return {travel,waiting,spare,stepTime,mark,sample,defer,get moving(){return !!trip},pause,reset(){focus=null;hide();grant=null;quietUntil=0;firstStep=true;lastFrame=healthy=limited=0;budget.drivingPeak=null}}
+ return {travel,waiting,prime,prepare,control,spare,stepTime,mark,sample,defer,retireForJump,get cursor(){return !!trip?.cursor},get moving(){return !!trip},pause,reset(){pages?.reset();request=null;focus=null;hide();grant=null;quietUntil=0;landingAt=-Infinity;firstStep=true;lastFrame=healthy=limited=0;budget.drivingPeak=null}}
 })();

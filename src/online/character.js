@@ -85,7 +85,7 @@
    const id=me.id;
    StreetArrival.begin(()=>{
      authPage(localName('正在进入街区','Entering the neighbourhood'),
-       '<section id="onArrival" translate="no"><span role="status"></span><progress max="5" value="0"></progress></section>');
+       '<section id="onArrival" translate="no"><span role="status"></span><progress max="5" value="0"></progress><button class="onBtn primary" type="button" id="onRetryDistrict" hidden></button></section>');
      return {card:$('onArrival'),preview:previewPhone()}
    },()=>{
      if(me?.id===id&&connected&&!inArena&&gate==='auth'&&!fitting)enterStreet(id)

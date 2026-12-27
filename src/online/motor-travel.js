@@ -55,7 +55,7 @@
    if(Circuits.inLegou(player.x,player.z)&&(player.swim||RaceProtection.inside(player)||
       !Circuits.onLegou(player.x,player.y,player.z)&&
       (overWater(player.x,player.z)||deckBrowser(player.x,player.z,Circuits.legou.level+.04)>0)))return null;
-   const small=[15,16,20,21].includes(style);
+   const small=[15,16,20,21,41,42,43,44,45,46].includes(style);
    const a=road?.a??player.a,si=sin(a),co=cos(a);
    const carrier=style===11;
    const length=carrier?2.84:small?.86:2.02,side=carrier?1.58:small?.45:1.1;
@@ -244,6 +244,7 @@
    if(!street&&booked()){if(ticket)problem('已有车辆在等你');else showTaxi();return}
    const origin=valet||ticket?.park?vehicle:street?mine()?.data||street:player;
    const goal={x:d.a,z:d.b},distance=blip(goal,origin);
+   globalThis.parkDistricts?.target(goal.x,goal.z);
    const otherLevel=Number.isFinite(d.feet)&&abs(origin.y-d.feet)>2.4;
    if(distance<25&&!otherLevel&&(!valet||onMap)){problem('就在附近，步行更方便');return}
    const line=!onMap&&RouteLine.cab(origin,d);

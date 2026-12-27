@@ -2,10 +2,12 @@
 // The timing chart and bot pace are identical on the room and the client.
 const Regatta=(()=>{
  const tracks=[];
- let rules,pace,entry=null;
+ let rules,pace,entry=null,practice=null;
+ const soloPractice=()=>practice&&Online.solo&&!Online.active&&!Online.arena;
  const en=()=>window.parkLanguage.en;
  const say=(cn,us)=>en()?us:cn;
  function landing(q){
+   if(q.practice)return say('练习结束，确认后在丝管路江岸下船。','Confirm to disembark on Siguan Road.');
    const next=tracks[tracks.indexOf(q)+1];
    return next?say('在终点上岸，前方可报名下一段 · '+next.name,'Disembark by the next registration kiosk.'):
      say('本段已完赛，确认后在终点上岸。','Confirm to disembark at the finish.')
@@ -17,7 +19,7 @@ const Regatta=(()=>{
    if(typeof regattaTracks!=='function')return;
    if(!rules){
      rules=regattaRules();pace=racePace();
-     for(const q of regattaTracks()){
+     function prepare(q){
        const [x,y,z,r]=q.zones[0],a=q.booth??atan2(q.grid[0][0]-x,z-q.grid[0][2]);
        q.origin={x,y,z,a,r};q.width=q.w;q.gates=q.stations.map(point);
        q.at=s=>{
@@ -25,8 +27,10 @@ const Regatta=(()=>{
          const [x,y,z,a]=q.line[i];
          return {x,y,z,a,s:i*q.length/(q.line.length-1),w:q.w}
        };
-       q.limit=pace.raceLimits(q)[0];tracks.push(q)
+       q.limit=pace.raceLimits(q)[0];return q
      }
+     tracks.push(...regattaTracks().map(prepare));
+     if(typeof jiuyanRegatta==='function')practice=prepare(jiuyanRegatta())
    }
    for(const [i,q] of tracks.entries()){
      if(districts[q.pin]?.regatta===q.id)continue;
@@ -35,13 +39,14 @@ const Regatta=(()=>{
      districts.push({id:q.pin,activity:true,regatta:q.id,venue:q.id,name:q.name,short:'锦江快艇 '+(i+1),
        x,z,a:x-sin(a)*2.2,b:z+cos(a)*2.2,u:invU(x),v:invV(z),h:1.42,side:1,local:true,yaw:a,pitch:-.08,
        shot:[x-sin(a)*12,z+cos(a)*12,6,x,z,y+1,49],
-       hint:q.caption+' · 下车后到岸边报名，顺序穿过水门，发船时扣 ¥'+rules.fee})
+       hint:q.caption+' · 下车后到岸边报名，顺序穿过水门，发船时扣 '+rules.fee+' 蓉币'})
    }
  }
  function near(){
    if(!player||vehicle||!guard||guard.ended||guard.awaitStart||race||player.swim||player.fly||player.stool||
       typeof Online!=='undefined'&&(Online.arena||!Online.active&&!Online.solo))return;
-   return tracks.find(q=>abs(player.y-q.origin.y)<1.4&&blip(player,q.origin)<q.origin.r)
+   const at=q=>abs(player.y-q.origin.y)<1.4&&blip(player,q.origin)<q.origin.r;
+   return soloPractice()&&at(practice)?practice:tracks.find(at)
  }
  const button=(id,label,main=false)=>'<button type="button" data-wakecup="'+id+'" class="'+(main?'cupGo uiAction':'')+'">'+label+'</button>';
  function menu(q){
@@ -50,25 +55,29 @@ const Regatta=(()=>{
    if(!r)GameTips.reset();
    entry=q||r.course;
    const {fee,entry:cost,rental,prizes}=rules,done=r?.finished,wallet=Online.solo?.cash||0;
+   const free=entry.practice;
    const title=!done?entry.name:r.me.finish==null?say('超时未完赛','Time up'):say('完赛 · 第 '+r.place+' 名','Finished · #'+r.place);
    const clock=CupView.resultTime;
    let body='<div class="cupSub">'+entry.caption+'　·　'+round(entry.length)+' m　·　'+entry.gates.length+say(' 门',' gates')+'</div>';
    if(r){
      const list=[...r.riders].sort((a,b)=>a.rank-b.rank);
      body+='<div class="cupTime">'+clock(r.time)+' <small>'+say('已过 ','Passed ')+r.me.marker+'/'+entry.gates.length+
-       (done?say('　奖金 ','　Prize ')+'¥'+r.me.gain:'')+'</small></div><div class="cupRows">'+list.map(p=>
+       (done&&!free?say('　奖金 ','　Prize ')+Online.money(r.me.gain):'')+'</small></div><div class="cupRows">'+list.map(p=>
        '<div class="'+(p.me?'mine':'')+'"><b>0'+p.rank+'</b><strong>'+(p.me?say('你','You'):p.name)+'</strong><span>'+p.marker+'/'+r.stations+'</span><em>'+
        (p.finish!=null?clock(p.finish):round(p.progress)+' m')+'</em></div>').join('')+'</div>'+
-       '<p class="cupHint">'+(done&&r.me.finish!=null?landing(entry):say('退赛不返还报名费和租艇费。','Fees are not refundable after launch.'))+'</p>'
+       '<p class="cupHint">'+(done&&r.me.finish!=null?landing(entry):free?say('退出练习后回到报名处。','Leave practice to return to the kiosk.'):say('退赛不返还报名费和租艇费。','Fees are not refundable after launch.'))+'</p>'
    }else{
-     body+='<div class="cupSub">'+say('报名 ','Entry ')+'¥'+cost+say('　租艇 ','　Boat ')+'¥'+rental+say('　合计 ','　Total ')+'¥'+fee+say('　余额 ','　Balance ')+'¥'+wallet+'</div>'+
-       '<div class="cupSub">'+say('前三名奖金 ','Podium prizes ')+prizes.map(n=>'¥'+n).join(' / ')+'　·　'+say('限时 ','Time limit ')+clock(entry.limit/1000)+'</div>'+
+     const offer=free?say('单人免费练习 · 无奖金','Free solo practice · No prizes'):
+       say('报名 ','Entry ')+Online.money(cost)+say('　租艇 ','　Boat ')+Online.money(rental)+say('　合计 ','　Total ')+Online.money(fee)+say('　余额 ','　Balance ')+Online.money(wallet)+'</div>'+
+       '<div class="cupSub">'+say('前三名奖金 ','Podium prizes ')+prizes.join(' / ')+say(' 蓉币',' Rongbi');
+     body+='<div class="cupSub">'+offer+'　·　'+say('限时 ','Time limit ')+clock(entry.limit/1000)+'</div>'+
        '<div class="cupHint">'+say('与 4 名电脑对手同场。正向穿过亮起的两杆，漏门须折返重过，终点旗门也要穿过。','Race 4 rivals. Cross each lit gate forward, including the finish. Turn back for missed gates.')+
        '<br>'+(touchUI?say('转盘转向，按住刹车可倒航，复位回上道门。','Steer with the wheel. Hold brake to reverse. Reset returns to the last gate.'):
        padActive?say('左摇杆转向，扳机前进或倒航。','Steer with the left stick and use the triggers to move.'):'W / S　'+say('前进或倒航','Forward / reverse')+'　A / D　'+say('转向','Steer')+'　R　'+say('复位','Reset'))+
-       '<br>'+say('出发扣费，退赛不退。','Charged at launch. No refund on withdrawal.')+(wallet<fee?say(' 还差 ',' Short by ')+'¥'+(fee-wallet):'')+'</div>'
+       '<br>'+(free?say('先直穿九眼桥中孔，出桥后跟着水面箭头转弯。','Go straight through the centre arch, then follow the arrows.'):
+         say('出发扣费，退赛不退。','Charged at launch. No refund on withdrawal.')+(wallet<fee?say(' 还差 ',' Short by ')+Online.money(fee-wallet):''))+'</div>'
    }
-   const actions=(!r&&wallet>=fee?button('start',say('报名并出发 ','Enter race ')+'¥'+fee,true):r&&!done?button('resume',say('继续比赛','Resume'),true):'')+
+   const actions=(!r&&(free||wallet>=fee)?button('start',free?say('免费出发','Start practice'):say('报名并出发 ','Enter race ')+Online.money(fee),true):r&&!done?button('resume',say('继续比赛','Resume'),true):'')+
      button('leave',!r?say('取消','Cancel'):done?say('确定','Confirm'):say('确认退赛','Withdraw'),done);
    openSheet('cup','<div class="window cupPage" translate="no"><div class="cupKicker">JINJIANG　 /　 SPEEDBOAT</div><h2>'+title+'</h2>'+body+
      '<div class="cupButtons">'+actions+'</div></div>');
@@ -78,7 +87,7 @@ const Regatta=(()=>{
    if(!entry||gate!=='cup'||Online.active)return;
    const q=entry;entry=null;
    if(k==='start'&&!race&&near()===q){
-     if(Online.spendSolo(rules.fee,'锦江快艇报名费及租艇费'))return start(q);
+     if(q.practice||Online.spendSolo(rules.fee,'锦江快艇报名费及租艇费'))return start(q);
      toast('报名余额不足')
    }
    if(k==='leave'&&race?.course?.water)GrandPrix.quit(false);
@@ -182,9 +191,12 @@ const Regatta=(()=>{
    if(r.me.finish==null&&r.left>0)return;
    r.finished=true;
    if(r.me.finish!=null){
-     const gain=pace.prize(rules.prizes,r.place);
-     if(gain&&Online.spendSolo(-gain,r.course.name+' · 第 '+r.place+' 名'))r.me.gain=gain;
-     stats.races++;sfx('chime')
+     if(!r.course.practice){
+       const gain=pace.prize(rules.prizes,r.place);
+       if(gain&&Online.spendSolo(-gain,r.course.name+' · 第 '+r.place+' 名'))r.me.gain=gain;
+       stats.races++
+     }
+     sfx('chime')
    }
    menu()
  }
@@ -197,9 +209,9 @@ const Regatta=(()=>{
    nearCar=null;driveCam=a;lookFree=0
  }
  function draw(r){
-   RegattaArt.draw(tracks,r);
+   RegattaArt.draw(tracks,r,soloPractice()?practice:null);
    if(!r?.course?.water)return;
    for(const p of r.riders)if(!p.me&&!p.out&&blip(p.car,r.car)<155)JinjiangShapes.draw(p.car)
  }
- return {courses:tracks,get,near,park,draw,menu,key,stage,standings,drive,tick,recover,leave,landing}
+ return {courses:tracks,get practice(){return practice},get,near,park,draw,menu,key,stage,standings,drive,tick,recover,leave,landing}
 })();

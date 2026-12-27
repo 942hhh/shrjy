@@ -239,7 +239,7 @@
      lastX=x;lastZ=z;lastY=y;version=served;next=now+1250;
      const list=[];
      if(y<range+10)nearLots(x,z,range+10,b=>{
-       if(b.down||b.hall||!(b.survey&&b.variant<=2||OldHomes.select(b)))return;
+       if(b.down||b.hall||!(b.survey&&OldShops.shopRow(b)||OldHomes.select(b)))return;
        const t=tiles.get(id(floor(b.x/tileSpan),floor(b.z/tileSpan)));
        if(t?.level!==3||!t.mesh)return;
        const p=OldShops.frontage(b);

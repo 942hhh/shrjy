@@ -1,5 +1,6 @@
 function flank(g,p,level){
  if(level===2)return;
+ if(p.id===40)return summitDoors(g,p,level);
  const {id,axle,aw,race,rise,field,H,roof,cabin}=p;
  const [a,b,c,d,w]=cabin,close=!level;
  const z0=-axle*.5+aw+.041;

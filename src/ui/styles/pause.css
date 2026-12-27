@@ -35,7 +35,21 @@ body:has(#sheet.pause:not(.quickCursor):not([hidden])) :is(#hud,#battle,#marks){
 .pausePanel .lockTip button{display:block;font-size:13px;margin:6px auto;color:#95e7f5;background:none;min-height:30px;padding:4px 11px}
 .pauseGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
 .pauseGrid button{justify-content:flex-start}
-.pausePanel[data-page=settings] [data-go=antiAlias]{grid-column:1/-1}
+#sheet .pauseGrid .pictureChoice{justify-content:space-between;align-items:center;flex-wrap:wrap;text-align:left;gap:4px 8px}
+.pictureChoice>span{display:grid;gap:3px;min-width:0}
+.pictureChoice small{font-size:12px;font-weight:500;color:#c1d7e8;line-height:1.35}
+.pictureChoice b{margin-left:auto;color:#94efda;font-weight:620;white-space:nowrap}
+.pictureChoice b::after{content:"↻";margin-left:6px;font:normal 1.12em/1 system-ui}
+#sheet .pauseGrid .pictureChoice[data-state=done]{border-color:#83dec9;background:#164d51}
+#sheet .pauseGrid .pictureChoice[data-state=limit]{border-color:#e9c381;background:#48413b}
+.pictureChoice[data-state=limit] :is(small,b),#sheet #pictureResult[data-state=limit]{color:#ffe0a3}
+#sheet #pictureResult{margin:10px 0 0;text-align:left;color:#c8dfec;line-height:1.45}
+#sheet #pictureResult:is([data-state=done],[data-state=limit]){padding:8px 10px;background:#112539;border-radius:9px;font-weight:600}
+#sheet #pictureResult[data-state=done]{color:#96f2d8}
+#sheet #pictureSetup,#sheet #pixelReadout{line-height:1.44;text-align:left}
+#sheet #pictureSetup{color:#ffe0a3}
+.pausePanel[data-page=settings] :is([data-go=antiAlias],#pcDisplay){grid-column:1/-1}
+.pcUpgrade a{color:#94e5ff;display:block;padding:5px 0}
 .pausePanel[data-page=main] .pauseGrid{margin-top:19px}
 .pausePanel[data-page=main] .pauseGrid button{padding-left:clamp(14px,2.4vw,30px);min-height:51px;gap:12px}
 .pausePanel :is(.pauseIdea,.boostMode){width:100%;margin-top:10px;background:#1c827417;border-color:#65d2bf41;color:#9ce5da}

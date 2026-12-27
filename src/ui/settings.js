@@ -214,50 +214,199 @@ const PhoneClock=(()=>{
  }
  return {markup,bind}
 })();
-function pauseSettings(inPhone=false){
+function pauseSettings(inPhone=false,page=''){
  const grid=body=>'<div class="pauseGrid">'+body+'</div>';
- const displayOptions=pauseOption('quality','场景细节 · '+budgetTitle())+pauseOption('renderScale','分辨率 · '+renderMode())+
-   pauseOption('antiAlias','抗锯齿 · '+antiAliasLabel()+(budget.aa<0?' · 目标 60 帧':''));
- const readout='<div id="pixelReadout" role="status" class="lockTip">'+renderReadout()+'</div>';
+ if(inPhone&&!page)return settingsDirectory();
+ if(page==='navigation'){
+   const rows=[['atlas','大地图路线'],['mini','小地图路线'],['road','路面引导光']];
+   return '<section>'+grid(rows.map(([id,label])=>{
+     const on=StreetNav.visible(id);
+     return '<button type="button" role="switch" aria-checked="'+on+'" id="route-'+id+'" data-route="'+id+'">'+
+       '<span>'+label+'</span><small aria-hidden="true">'+(on?'开':'关')+'</small><i aria-hidden="true"></i></button>'
+   }).join(''))+'<p class="lockTip">隐藏路线后，目的地和转弯提示仍会保留。</p></section>'
+ }
+ const mode=window.parkDesktop?
+   '<button type="button" id="pcDisplay" title="切换全屏与窗口" aria-keyshortcuts="F11 Alt+Enter"><span></span><kbd>F11</kbd></button>':'';
+ const upgrade=window.parkOnline?.pcUpgrade||'';
+ const option=(key,name)=>'<button type="button" data-go="'+key+'" class="pictureChoice">'+
+   '<span><span>'+name+'</span><small></small></span><b></b></button>';
+ const displayOptions=option('quality','场景细节')+option('renderScale','分辨率')+option('antiAlias','抗锯齿')+mode;
+ const readout='<div id="pictureResult" class="lockTip" role="status" aria-live="polite" aria-atomic="true"></div>'+
+   '<div id="pixelReadout" class="lockTip">'+renderReadout()+'</div><div id="pictureSetup" class="lockTip" hidden></div>'+upgrade;
  const rain=pauseOption('rain',BasinRain.title()),sound=pauseOption('sound','声音 · '+(soundOn?'开':'关'),'O');
  const camera=pauseOption('cam','切换视角','X')+pauseOption('aids','驾驶辅助 · '+Tyres.label());
  const boost=Online.hosted&&!Online.active&&!Online.arena?
    '<button type="button" data-go="solo-boost" aria-pressed="'+(guard.awaitStart?soloBoostEnabled():!!guard.rushMode)+'">单人火力全开 · '+((guard.awaitStart?soloBoostEnabled():guard.rushMode)?'开':'关')+'</button>':'';
- const sun='<div class="lockTip">昼夜一轮 6 分钟 · 05:00 日出，21:00 日落</div>'+(Online.active?'':'<div class="sunChoices">'+
+ const sun='<div class="lockTip">昼夜一轮 10 分钟 · 05:00 日出，21:00 日落</div>'+(Online.active?'':'<div class="sunChoices">'+
    hourNames.map((v,i)=>'<button data-go="sun'+i+'" aria-pressed="'+(i===skyPart())+'">'+v+'</button>').join('')+
    '<button data-go="sun4">'+(skyTime.frozen?'恢复昼夜':'固定时间')+'</button></div>');
  const sensitivityControl='<label class="sensitivity"><span>鼠标 / 触屏转向　<b id="sValue">'+sensitivity.toFixed(1)+' ×</b></span><input id="ssRange" type="range" min=".4" max="2.1" step=".1" value="'+sensitivity+'"></label>';
  const leave=Online.hosted&&guard.awaitStart||Online.active?'':'<div class="pauseGrid leaveRun">'+pauseOption('restart','重开本局')+pauseOption('quit','返回主菜单')+'</div>';
  if(!inPhone)return grid(displayOptions+sound+rain+camera+boost)+readout+sun+ParkRadio.panel()+sensitivityControl+padOptions()+leave;
  const group=(name,body)=>'<section><h3>'+name+'</h3>'+body+'</section>';
- return group('画面质量',grid(displayOptions)+readout)+group('音效',grid(sound)+ParkRadio.panel())+
-   group('视角与操作',grid(camera)+sensitivityControl+padOptions())+group('天气',grid(rain)+PhoneClock.markup()+sun)+
-   group('切换语言',document.querySelector('#splash [data-language]').outerHTML)+
+ if(page==='display')return group('画面质量',grid(displayOptions)+readout);
+ if(page==='sound')return group('音效',grid(sound)+ParkRadio.panel());
+ if(page==='controls')return group('视角与操作',grid(camera)+sensitivityControl+padOptions());
+ if(page==='weather')return group('天气',grid(rain)+PhoneClock.markup()+sun);
+ return group('切换语言',document.querySelector('#splash [data-language]').outerHTML)+
    (boost||leave?group('本局游戏',boost+leave):'')
 }
-function bindSettings(){
- ParkRadio.connect();bindPadOptions();
- $('ssRange').oninput=e=>{sensitivity=Number(e.target.value);$('sense').value=sensitivity;$('sValue').textContent=sensitivity.toFixed(1)+' ×'}
+const settingPages={
+ general:['通用','#516983','<path d="M3 6h7m5 0h6M3 12h2m5 0h11M3 18h10m5 0h3"/><circle cx="12.5" cy="6" r="2.4"/><circle cx="7.5" cy="12" r="2.4"/><circle cx="15.5" cy="18" r="2.4"/>'],
+ display:['画面','#336bb2','<rect x="2" y="4" width="20" height="14" rx="2.5"/><path d="M9 21h6m-3-3v3M3 15l6-6 4 4 3-3 5 5"/>'],
+ navigation:['导航','#007d71','<path d="m3 10 18-7-7 18-3-8z"/>'],
+ controls:['操控','#7056b6','<path d="M8 6h8q4 0 5 5l1 5q0 5-4 2l-3-3H9l-3 3q-4 3-4-2l1-5q1-5 5-5Z"/><path d="M6 11h4M8 9v4m7-1h.2m2-2h.2"/>'],
+ sound:['声音','#b24065','<path d="M3 9h4l5-4v14l-5-4H3zm13 0q2 3 0 6m3-9q5 6 0 12"/>'],
+ weather:['时间与天气','#a35b1b','<circle cx="12" cy="12" r="4.5"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>']
+};
+function settingsDirectory(){
+ const list=keys=>'<section class="pauseGrid settingsList">'+keys.map(key=>{
+   const [name,color,path]=settingPages[key];
+   return '<button type="button" id="settings-'+key+'" data-settings="'+key+'">'+
+     '<svg viewBox="0 0 24 24" aria-hidden="true" style="background:'+color+'">'+path+'</svg><span>'+name+'</span></button>'
+ }).join('')+'</section>';
+ return list(['general','display','navigation'])+list(['controls','sound','weather'])
 }
-function openPhoneSettings(fromMenu=false,focus=''){
- // A settings update is local to this app. Keep the caller's original Back
- // destination, current scroll, expanded controller section and focused row.
- const current=gate==='phone'&&$('phoneSettings');
- const scroll=current?$('onContent').scrollTop:0,padOpen=current&&!$('padOptions').hidden;
- if(current){
-   current.innerHTML=pauseSettings(true);
-   if(window.parkLanguage.en)UI.refresh(current);
-   $('padOptions').hidden=!padOpen;
-   $('padConfig').setAttribute('aria-expanded',String(padOpen))
+function bindRouteSwitch(button){
+ const id=button.dataset.route;
+ let press=null,dragged=false;
+ function set(on){
+   if(!button.isConnected||StreetNav.visible(id)===on)return;
+   StreetNav.setVisible(id,on);
+   button.setAttribute('aria-checked',on);
+   UI.write(button.querySelector('small'),on?'开':'关');
+   sfx('click')
+ }
+ button.onpointerdown=e=>{
+   if(e.button!==0||e.isPrimary===false)return;
+   dragged=false;
+   press={id:e.pointerId,x:e.clientX,y:e.clientY};
+   try{button.setPointerCapture(e.pointerId)}catch{}
+ };
+ button.onpointercancel=button.onlostpointercapture=e=>{
+   if(press?.id===e.pointerId)press=null
+ };
+ button.onpointerup=e=>{
+   if(!press||press.id!==e.pointerId)return;
+   const dx=e.clientX-press.x,dy=e.clientY-press.y;press=null;
+   dragged=Math.max(Math.abs(dx),Math.abs(dy))>=8;
+   if(dragged&&Math.abs(dx)>Math.abs(dy)*1.5)set(dx>0)
+ };
+ button.onclick=e=>{
+   // A swipe can emit a click as well. Keyboard and gamepad clicks have
+   // detail zero and should still work after a gesture without a click.
+   if(!dragged||!e.detail)set(!StreetNav.visible(id));
+   dragged=false
+ }
+}
+function syncDisplayMode(){
+ const button=$('pcDisplay');
+ if(!button||!window.parkDesktop)return;
+ const full=window.parkDesktop.fullscreen;
+ button.setAttribute('aria-pressed',full);
+ UI.write(button.firstElementChild,full?'显示模式 · 全屏':'显示模式 · 窗口')
+}
+if(window.parkDesktop)addEventListener('park-display',syncDisplayMode);
+function syncPicture(changed='',before=null){
+ const result=$('pictureResult');
+ if(!result)return;
+ const state=pictureReading(),en=window.parkLanguage.en;
+ for(const key of ['quality','renderScale','antiAlias']){
+   const b=$('sheet').querySelector('.pictureChoice[data-go="'+key+'"]'),row=state[key];
+   UI.write(b.querySelector('b'),row.choice);
+   const detail=b.querySelector('small');
+   const actual=row.actual==='关'?'关闭':row.actual;
+   UI.write(detail,'实际 '+actual+(row.limited?' · 受限':key==='antiAlias'&&budget.aa<0?' · 目标 60 帧':''));
+   b.dataset.state=changed===key?(row.limited?'limit':'done'):''
+ }
+ const setup=$('pictureSetup');
+ setup.hidden=!state.light;
+ if(state.light)UI.write(setup,state.canSwitch?
+   '轻量模式已开启。如需调整，请重新打开游戏，在模式选择页进入「游戏设置」。':'轻量模式已开启，部分画质选项受限。');
+ if(!changed){
+   result.dataset.state='';
+   UI.write(result,'点按切换，立即生效，无需重启。');
+   return
+ }
+ const row=state[changed],b=$('sheet').querySelector('.pictureChoice[data-go="'+changed+'"]');
+ const label=b.querySelector('span span').textContent,choice=b.querySelector('b').textContent;
+ const actual=row.actual==='关'?(en?'Off':'关闭'):row.actual;
+ result.dataset.state=b.dataset.state;
+ if(row.limited){
+   const reason=state.light?(en?'Lightweight mode':'轻量模式'):(en?'Device protection':'设备保护');
+   result.textContent=en?label+' set to '+choice+'. '+reason+' keeps it at '+actual+'.':
+     label+'已选「'+choice+'」。受'+reason+'限制，实际为 '+actual+'。'
  }else{
-   const back=fromMenu?()=>openMenu('main','page-settings'):null;
-   Online.phone('游戏设置','<div id="phoneSettings">'+pauseSettings(true)+'</div>',back)
+   const same=before.actual===row.actual;
+   result.textContent=en?'✓ '+label+' · '+choice+' applied. '+(same?'Still '+actual+'. ':'')+'No restart needed.':
+     '✓ '+label+'「'+choice+'」已生效'+(same?'，当前仍为 '+actual:'')+'，无需重启。'
+ }
+}
+function changePicture(key){
+ const result=$('pictureResult'),before=pictureReading()[key];
+ if(key==='quality')menuBudget();
+ else if(key==='renderScale')menuRenderScale();
+ else menuAntiAlias();
+ // Keep the focused button and live region mounted for touch, gamepad and
+ // assistive technology. Wait for the frame that actually used the choice.
+ if(!result)return;
+ result.dataset.state='';
+ UI.write(result,'正在应用…');
+ const row=$('sheet').querySelector('.pictureChoice[data-go="'+key+'"]');
+ UI.write(row.querySelector('b'),pictureReading()[key].choice);
+ row.dataset.state='pending';
+ pictureApplied=()=>{if(result===$('pictureResult'))syncPicture(key,before);else syncPicture()}
+}
+function bindSettings(){
+ syncPicture();
+ if($('musicRange'))ParkRadio.connect();
+ if($('padConfig'))bindPadOptions();
+ if($('pcDisplay')){
+   syncDisplayMode();
+   $('pcDisplay').onclick=()=>window.parkDesktop.display(!window.parkDesktop.fullscreen)
+ }
+ if($('ssRange'))$('ssRange').oninput=e=>{sensitivity=Number(e.target.value);$('sense').value=sensitivity;$('sValue').textContent=sensitivity.toFixed(1)+' ×'}
+}
+function renderPhoneSettings(panel,page,scroll=0,focus=''){
+ const content=panel.parentElement,back=$('onHome');
+ const padOpen=page==='controls'&&$('padOptions')?.hidden===false;
+ panel.dataset.page=page;
+ panel.innerHTML=pauseSettings(true,page);
+ UI.write(back.nextElementSibling,page?settingPages[page][0]:'游戏设置');
+ back.setAttribute('aria-label',page?'返回游戏设置':'返回');
+ if(window.parkLanguage.en)UI.refresh(panel);
+ if(padOpen){
+   $('padOptions').hidden=false;
+   $('padConfig').setAttribute('aria-expanded','true')
  }
  bindSettings();PhoneClock.bind();
- const content=$('onContent');
+ for(const button of panel.querySelectorAll('[data-route]'))bindRouteSwitch(button);
  content.scrollTop=scroll;
- if(!touchUI&&!padActive){
-   const row=focus?content.querySelector('[data-go="'+focus+'"]'):null;
-   (row||content.querySelector('button')).focus({preventScroll:true})
+ if(!touchUI||padActive){
+   const row=focus&&panel.querySelector(focus);
+   (row||panel.querySelector('button'))?.focus({preventScroll:true})
  }
+}
+function openPhoneSettings(fromMenu=false,focus=''){
+ // Changes to quality, weather and other rows repaint just the current
+ // category. The Back target still belongs to whoever opened the app.
+ const current=gate==='phone'&&$('phoneSettings');
+ if(current){
+   return renderPhoneSettings(current,current.dataset.page,current.parentElement.scrollTop,focus?'[data-go="'+focus+'"]':'')
+ }
+ let listScroll=0;
+ const content=Online.phone('游戏设置','<div id="phoneSettings"></div>',()=>{
+   const page=panel.dataset.page;
+   if(page)return renderPhoneSettings(panel,'',listScroll,'#settings-'+page);
+   if(fromMenu)openMenu('main','page-settings');else Online.home()
+ });
+ if(!content)return;
+ const panel=$('phoneSettings');
+ panel.onclick=e=>{
+   const row=e.target.closest('[data-settings]');
+   if(!row||!panel.contains(row))return;
+   listScroll=content.scrollTop;
+   renderPhoneSettings(panel,row.dataset.settings)
+ }
+ renderPhoneSettings(panel,'')
 }

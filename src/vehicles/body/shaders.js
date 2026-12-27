@@ -5,7 +5,7 @@ uniform float clock;
 varying vec3 N,wp,pig;
 varying vec4 info;
 varying vec3 p0,ding;
-varying vec2 zones;
+varying vec4 zones;
 void main(){
  vec3 p=position;vec2 latch=hinge*8.;float type=floor(lacquer.a*15.+.5);
  bool scrap=detail.x<-.5;
@@ -28,14 +28,15 @@ void main(){
     roofCode=floor(encoded);
     swing=fract(encoded)>.81?5.:-2.*fract(encoded);
  }
- if(latch.x>6. && swing<0.){
-    vec2 pin=6.-latch,delta=p.xz-pin;
-    float c=cos(swing),s=sin(swing);
-    mat2 turn=mat2(c,-s,s,c);
-    p.xz=pin+turn*delta;pn.xz=turn*pn.xz;
+ float pointCode=roofCode>=20480.?roofCode-20480.:-1.;
+ if(pointCode>=0.)roofCode=0.;
+ bool hinged=latch.x>6.;
+ vec2 pin=6.-latch;
+ if(hinged){
+    vec2 bits=mod(floor(hinge*65535.+.5),8.);
+    latch=vec2(1.7+.02*dot(bits,vec2(1.,8.)),0.);
  }
- if(latch.x>6.)latch=vec2(2.48,0.);
- zones=vec2(directHit,max(.45,latch.x));
+ zones=vec4(directHit,max(.45,latch.x),0.,0.);
  if(directHit>0.){
    float z=position.z/zones.y;
    float seam=directHit>131071.5?.215:.096;
@@ -53,56 +54,67 @@ void main(){
    ding=vec3(amount,position.x>0.?1.:-1.,z>0.?-1.:1.);
  }
  if(latch.x>0. && wear>0.){
-  // Six quantized zones share the integer part of one instance value.
-  // Keep panel state identical across opening doors, main shell and glazing.
-  float side=clamp(.54+.47*p.x,.14,1.);
-  float along=abs(p.z)/latch.x,end=smoothstep(.57,1.,along);
-  float frontWeight=1.-smoothstep(-.821,-.24,position.z/latch.x);
-  float rearWeight=smoothstep(.24,.821,position.z/latch.x);
-  float localWear=side;
-  float frontHit=1.;
-  if(code>.5){
-     float l=mod(floor(code),4.),r=mod(floor(code*.25),4.);
-     float m=mod(floor(code*.0625),4.),n=mod(floor(code*.015625),4.);
-     float a=mod(floor(code*.00390625),4.),b=mod(floor(code*.0009765625),4.);
-     float lateral=smoothstep(-.636,.636,position.x);
-     frontHit=max(l,r)/3.;
-     float rearHit=max(a,b)/3.;
-     float fore=mix(l,r,lateral),aft=mix(a,b,lateral),mid=mix(m,n,lateral);
-     localWear=clamp((mix(mid,fore,frontWeight)+(aft-mid)*rearWeight)/3.,0.,1.);
-     // Under the sloped windscreen the whole bonnet is a single moving part.
-     if(type==7.)localWear=max(localWear,position.z<-.32?frontHit*.853:position.z>.571?rearHit*.742:0.);
-     ding=vec3(localWear,code>=4096.?-1.:1.,max(frontHit,rearHit)<.01?0.:frontHit>=rearHit?1.:-1.);
-     side=.062+.938*localWear;
+  // Coordinates are on the unbent body. Window frames, brake lamps and
+  // painted panels must undergo the same smooth map at identical positions.
+  // A hinge rotates *after* pressing, so an open door keeps its own ding.
+  float L=latch.x;
+  float width=clamp(.41*L,.65,1.24);
+  float height=clamp(L*.28,.43,.91);
+  float face=-1.,centre=0.;
+  if(pointCode>=0.){
+     face=floor(pointCode/2048.);
+     width=.65+.1*mod(floor(pointCode/256.),8.);
+     height=.35+.1*mod(floor(pointCode/32.),8.);
+     centre=(mod(pointCode,32.)-15.)/15.;
   }
-  float force=wear*side;
-  float dent=force*end;
-  float ripple=sin(position.x*16.3+position.z*7.7)*sin(position.y*14.4);
-  float flare=(.163+(.086+.041*ripple)*step(p.y,.46));
-  p.z-=sign(p.z)*dent*flare;
-  p.x-=p.x*dent*(.061+.026*ripple);
-  p.y+=dent*(.063-.169*step(p.y,.46)+.042*sin(p.x*7.9)+.034*ripple);
-  float door=(1.-end)*smoothstep(.56,.89,abs(p.x))*force;
-  p.x-=sign(p.x)*door*(.083+.025*sin(13.*p.y+3.7*p.z));
-  p.y-=door*.041;
-  p.x+=smoothstep(1.1,1.63,p.y)*wear*wear*.049*ding.y;
-  p.y-=smoothstep(1.,1.83,p.y)*side*wear*wear*.061;
-  if(buckled&&!scrap){
-    // Fold only the struck end. Keep its axle and the passenger cell
-    // in place, and ease the fold out as the vehicle is repaired.
-    float severe=.44*smoothstep(.056,.38,wear)+.56*smoothstep(.34,.98,wear);
-    float atEnd=smoothstep(.49,.973,along);
-    float seam=sin(8.4*position.z+2.3*position.y+.8*sin(6.*position.x));
-    float spread=position.z*ding.z<0. ? .45:0.;
-    float crush=severe*atEnd*max(spread,smoothstep(.05,.67,side));
-    float high=smoothstep(.32,.93,position.y);
-    p.z-=sign(position.z)*crush*(.511+.088*seam+.059*ripple);
-    p.y+=crush*(high*.56-.134+.072*seam+.062*sin(position.x*8.));
-    p.x-=crush*(position.x*.134+.054*ding.y);
-    float sideBend=severe*door*(1.-atEnd);
-    p.x-=sign(position.x)*sideBend*(.287+.077*seam);
-    p.y-=sideBend*.129;
-    zones.x=-max(.04,max(crush,sideBend));
+  float ax=abs(position.x)/width,along=abs(position.z)/L;
+  bool fore=position.z<0.;
+  float left=mod(code,4.),right=mod(floor(code*.25),4.);
+  float m=mod(floor(code*.0625),4.),n=mod(floor(code*.015625),4.);
+  float a=mod(floor(code*.00390625),4.),b=mod(floor(code*.0009765625),4.);
+  float frontHit=max(left,right)/3.,rearHit=max(a,b)/3.;
+  float endHit=fore?frontHit:rearHit,sideHit=(position.x<0.?m:n)/3.;
+  float endX=fore?(right-left)/max(left+right,1.):(b-a)/max(a+b,1.);
+  endX*=.61;
+  float sideZ=0.;
+  if(face==(fore?0.:1.))endX=clamp(centre,-.87,.87);
+  if(face==(position.x<0.?2.:3.))sideZ=clamp(centre,-.861,.861);
+  if(code<.5){
+     endHit=.74;sideHit=position.x>0.?.54:.12;endX=.29;frontHit=1.;
+  }
+  float severe=buckled&&!scrap?.44*smoothstep(.056,.38,wear)+.56*smoothstep(.34,.98,wear):0.;
+  float strength=wear*.246+severe*.268;
+  // A broad dish at the contact surrounded by a shoulder. Both the
+  // pressure and its derivative fall to zero at the undamaged chassis.
+  // Monotone longitudinal compression keeps stacked trim in depth order.
+  vec2 radius=vec2(.87*width,.43+.39*height);
+  vec2 u=(position.xy-vec2(endX*width,height))/radius;
+  float f=1./(1.+dot(u,u));
+  float cap=smoothstep(.414,.953,along);
+  float dent=strength*endHit*min(1.,L*.491)*cap*f*f;
+  vec2 sideRadius=vec2(.55*L,.43+.39*height);
+  vec2 v=(position.zy-vec2(sideZ*L,height))/sideRadius;
+  float g=1./(1.+dot(v,v));
+  // An offset scrape follows the quarter panel around the wheel well.
+   float reach=abs(sideZ);
+   float arch=smoothstep(.38,.58,along)*(1.-smoothstep(.59,.91,along))*(1.-smoothstep(.52,.89,position.y));
+   float doorGate=smoothstep(.29,.986,ax)*(1.-smoothstep(.38+.61*reach,.701+.34*reach,along))*(1.-.71*arch);
+  float door=strength*sideHit*min(.52,.42*width)*doorGate*g*g;
+  vec2 pressed=sign(position.zx)*vec2(dent,door);
+  p.zx-=pressed;
+  // Transform the authored normals by the local slopes. Keeping the
+  // curvature analytic preserves the rolled edges between sparse strips.
+  vec2 ds=-4.*f*pressed.x*u/radius;
+  vec2 dt=-4.*g*pressed.y*v/sideRadius;
+  pn+=vec3(ds.x*normal.z,ds.y*normal.z+dt.y*normal.x,dt.x*normal.x);
+  float strain=max(dent,1.65*door);
+  if(code>.5){
+     ding=vec3(clamp(strain/max(.001,strength)*1.55,0.,1.),code>=4096.?-1.:1.,
+               max(frontHit,rearHit)<.01?0.:frontHit>=rearHit?1.:-1.);
+     if(!scrap){
+        zones.x=-strain;
+        if(pointCode>=0.)zones.zw=face<2.?vec2(endX*width,height):vec2(sideZ*L,-height);
+     }
   }
   if(latch.y>0.){
     float k=clamp((wear*frontHit-.161)*1.441,0.,1.)*(.323+.064*sin(clock*18.3));
@@ -114,6 +126,11 @@ void main(){
      p.y*=.954-.261*high;
      p.x+=high*(.118-.061*sin(p.z*4.73));p.z-=high*.143;
   }
+ }
+ if(hinged&&swing<0.){
+    float c=cos(swing),s=sin(swing);
+    mat2 turn=mat2(c,-s,s,c);
+    p.xz=pin+turn*(p.xz-pin);pn.xz=turn*pn.xz;
  }
  if(roofCode>0.){
     float nose=mod(roofCode,16.)/15.;
@@ -143,7 +160,7 @@ void main(){
 }`;
 const finish=sampleShadow+`
 varying vec3 N,wp,pig,p0,ding;
-varying vec2 zones;
+varying vec4 zones;
 varying vec4 info;
 uniform float clock;
 uniform vec4 fire,blue;
@@ -299,6 +316,10 @@ void main(){
       float x=mix(p0.z,p0.x*ding.y,end);
       float u=x-mix(.092,.404,end);
       float y=p0.y-mix(.655,.438,end)+u*mix(.131,-.096,end);
+      if(abs(zones.w)>.01){
+         u=(zones.w>0.?p0.x:p0.z)-zones.z;
+         y=p0.y-abs(zones.w)+.047+.127*u;
+      }
       vec2 lattice=floor(vec2((p0.z+p0.x)*94.,p0.y*153.));
       float chip=hashC(lattice.x+142.*lattice.y);
       float d=abs(y+.006*sin(23.*u)+.008*chip);
@@ -316,17 +337,22 @@ void main(){
       col=mix(col,vec3(.579,.627,.653),smoothstep(.23,.63,stain));
       col=mix(col,vec3(.086,.108,.122),smoothstep(.571,.84,stain));
       if(dark>.265){
-         col=mix(col,vec3(.266,.199,.181),step(.773,chip)*streakMask*.731);
+         col=mix(col,vec3(.266,.199,.181),step(.773,chip)*streakMask*.397);
       }
    }else if(ding.x<0.)col=mix(col,vec3(.158,.176,.206),stain);
    if(zones.x<.5)col=mix(col,vec3(.19,.163,.142),dark*dark*.354);
-   if(zones.x<-.095){
-     vec2 at=vec2(p0.x+p0.z*.79,p0.y);
-     float grit=hashC(dot(floor(at*vec2(33.,54.)),vec2(1.,69.)));
-     float fold=abs(sin(12.7*at.x+28.4*at.y+sin(8.2*at.x)+.5*grit));
-     float torn=smoothstep(.09,.55,-zones.x)*(.57+.43*grit);
-     vec3 metal=mix(vec3(.074,.071,.09),vec3(.47,.52,.57),smoothstep(.81,.96,fold));
-     col=mix(col,metal,torn*(.44+.56*step(fold,.62)));
+   if(zones.x<-.026&&dist<46.){
+     // A single worn shoulder around the bowl, with no periodic bands.
+     // Let sub-pixel paint chips fade into the surrounding lacquer.
+     float strain=-zones.x;
+     vec2 uv=vec2(p0.x+.71*p0.z,p0.y);
+     float grit=hashC(dot(floor(uv*vec2(27.,31.)),vec2(1.,69.)));
+     float falloff=1.-smoothstep(8.,28.,dist);
+     float edge=smoothstep(.073,.157,strain)*(1.-smoothstep(.173,.259,strain));
+     float core=smoothstep(.087,.338,strain);
+     float chip=falloff*edge*smoothstep(.68,.96,grit);
+     col*=1.-.27*core;
+     col=mix(col,vec3(.58,.619,.651),chip*.316);
    }
  }
  float gloss=(k==1.||k==13.)?1.:k==2.?1.08:k==3.?.09:k==14.?.18:.297;
@@ -377,7 +403,9 @@ void main(){
  if(k==7.)c=.152*col+.456*env+.269*glint+.057*fres;
  if(k==10.)c=vec3(.02,.034,.046)+env*.263+.037*fres;
  if(info.w>=0.&&(k==4.||k==5.||k==6.||k==9.||k==11.||k==12.||k==15.)){
-    float packLamp=floor(info.w+.005),code=floor(packLamp/256.);
+    // Interpolation of large lamp masks can drift by several ulps.
+    // Preserve the .88 sweep gap and keep the same code across a triangle.
+    float packLamp=floor(info.w+.044),code=floor(packLamp/256.);
     float request=packLamp-code*256.,beacon=mod(request,2.),test=floor(request*.125);
     float blink=1.-mod(floor(clock*4.12),2.);
     bool broken=life<.001;
@@ -413,10 +441,18 @@ void main(){
     }
     c=broken?vec3(.038,.046,.056):c*power;
     if((broken||power<.9)&&dist<34.&&abs(p0.z)>.78){
-       vec2 uv=vec2(p0.x+.25*p0.z,p0.y);
-       float crack=abs(sin(uv.x*37.+uv.y*19.+sin(41.*uv.y)));
-       float rim=(1.-smoothstep(.04,.167,crack))*(1.-smoothstep(16.,34.,dist));
-       c=mix(c,vec3(.43,.49,.52),rim*.72);
+       // Short, branching fractures in lens space. The feather grows with
+       // distance so a thin bright crack cannot strobe across the lens.
+       vec2 uv=vec2(p0.x+.13*p0.z,p0.y-.09*abs(p0.x))*vec2(3.93,5.34);
+       float seed=hashC(dot(floor(uv),vec2(1.,37.)));
+       vec2 q=fract(uv)-vec2(.36+.28*seed,.56-.18*seed);
+       float branch=abs(q.x+q.y*(seed-.51)*1.8+.081*abs(q.y+.06));
+       float fork=abs(q.x*.47+q.y+.083*seed)+max(.0,-q.x);
+       float radius=length(q);
+       float aa=.009+.0038*dist;
+       float rim=(1.-smoothstep(.002,aa+.006,min(branch,fork)))*(.018/aa);
+       rim*=1.-smoothstep(.22,.39,radius);
+       c=mix(c,vec3(.46,.51,.56),rim*(1.-smoothstep(9.,27.,dist))*.75);
     }
  }
  c*=1.-dark*dark*.125;

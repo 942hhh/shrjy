@@ -30,6 +30,10 @@ function lifeMessage(m){
     if(gate==='cake')CakeCart.confirm(m);
     if(m.action!=='init')return
   }
+  if(m.action==='quay'||op==='quay'&&(m.action==='error'||m.action==='init')){
+    if(gate==='quayJobs')QuayJobs.confirm(m);
+    if(m.action!=='init')return
+  }
   if(m.action==='init'){
     cityMail.restore(m);syncSales();
     if(gate==='phone'&&title==='我的房子')homeList(marketOpen);
@@ -206,7 +210,7 @@ function viewHouse(r){
 }
 function commute(){
  phone('游戏开发','<div class="life-job">'+face('dev')+'<small>乐狗 · 研发部　/　D4</small><b>AI 写代码，你开会。</b>'+
-  '<strong>¥100 / 班</strong><p>直达三楼工位，坐下就能操作电脑。AI 工作时可以离座，回来接着做。</p></div><div id="lifeRide" class="onCard life-card"></div>');
+  '<strong>100 蓉币 / 班</strong><p>直达三楼工位，坐下就能操作电脑。AI 工作时可以离座，回来接着做。</p></div><div id="lifeRide" class="onCard life-card"></div>');
  if(!me)return commuteQuote(soloRideQuote());
  $('lifeRide').innerHTML='<small>正在计算通勤费用…</small>';
  if(!lifeSend('quote'))$('lifeRide').textContent='请稍后再打开估价'
@@ -263,7 +267,7 @@ function salesList(){
  const {order,done,slot,next,full}=callBatch();
  // Keep the ten ticks in batch order. Only the contact rows move when paid.
  const rows=order.map((i,s)=>({i,s,paid:!!(life.called&(1<<s))})).sort((a,b)=>a.paid-b.paid);
- const el=phone('电话销售','<div class="life-callhead"><small>蓉城营销 · 公司专线</small><strong>¥5 / 通</strong>'+
+ const el=phone('电话销售','<div class="life-callhead"><small>蓉城营销 · 公司专线</small><strong>5 蓉币 / 通</strong>'+
    '<span id="lifeBatchProgress">已完成 '+done+' / 10</span>'+
    '<div class="life-callsteps" aria-hidden="true">'+order.map((_,s)=>life.called&(1<<s)?'<i class="done">✓</i>':
      '<i'+(s===slot?' class="next"':'')+'>'+(s+1)+'</i>').join('')+'</div></div>'+
@@ -364,7 +368,7 @@ function salesPaid(m){
  const {next,full}=callBatch();
  $('lifeTimer').textContent='通话已结束';
  const paid=document.createElement('div');paid.id='lifePaid';paid.setAttribute('role','status');
- paid.innerHTML='<span>✓　完成一次骚扰电话</span><strong>+5 元</strong>';
+ paid.innerHTML='<span>✓　完成一次骚扰电话</span><strong>+5 蓉币</strong>';
  $('lifeActions').before(paid);
  $('lifeActions').innerHTML='<button type="button" class="onBtn" id="lifeHang">回名单</button>'+
    '<button type="button" class="onBtn primary" id="lifeNext">'+(full?'下一批':'下一通')+'</button>';

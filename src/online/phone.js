@@ -1,4 +1,4 @@
- let title='',phoneWatch,drawer='',backHome=null,toastClock=0,previousTip=null,parked=null;
+ let title='',phoneWatch,cancelPhonePress,drawer='',backHome=null,toastClock=0,previousTip=null,parked=null;
  const history=[];
  const closeHint=()=>padActive?'Menu 关闭':touchUI?'向下收起':'P 关闭';
  const phoneHint=()=>padActive?'方向键 ←':touchUI?'右下角手机':'P';
@@ -63,12 +63,71 @@
    if(out)anim.onfinish=anim.oncancel=()=>settlePhone(item)
  }
  function phoneMarkup(title,main,body){
+   const hint=padActive?'按 Menu 或点击手机外收起':title==='相机'?
+     (touchUI?'滑动手机外的画面取景 · 轻点收起':'在手机外拖动取景 · 点击收起'):
+     touchUI?'轻点手机外任意区域收起':'点击手机外任意区域收起　·　P';
    return '<section class="onPhone'+(main?' ds-desktop':'')+'" role="dialog" aria-label="'+esc(title)+'">'+
     (main?'<div class="ds-wallpaper" aria-hidden="true">'+wallpaper+'</div>':'')+deviceBar()+
     '<header'+(main?' hidden':'')+'><button type="button" id="onHome" aria-label="返回">'+pauseIcon('back')+'</button><strong>'+esc(title)+'</strong><button type="button" id="onHang" aria-label="关闭手机">×</button></header><div id="onContent">'+body+'</div>'+
     '<footer'+(main?' hidden':'')+'><span>成都</span><span><span id="onPing">'+(me?round(ping)+' ms':window.parkLanguage.en?'Solo':'单人')+'</span>　<span id="onCloseHint">'+closeHint()+'</span></span></footer>'+
     '<button class="ios-homebar" type="button" aria-label="'+(main?'收起手机':'手机桌面')+'"></button><div id="onAlert" role="status" hidden></div></section>'+
-    '<div class="ios-dismiss">'+(padActive?'按 Menu 或点击手机外收起':touchUI?'轻点手机外任意区域收起':'点击手机外任意区域收起　·　P')+'</div>'
+    '<div class="ios-dismiss">'+hint+'</div>'
+ }
+ // Tapping the backdrop dismisses the phone. In Camera, one drag can
+ // cross the entire handset and back without activating its controls.
+ function bindPhoneSurface(sheet){
+   let press=null,tap=false;
+   const release=()=>{
+     const p=press;press=null;
+     if(p?.capture?.hasPointerCapture(p.id))p.capture.releasePointerCapture(p.id)
+   };
+   const cancel=()=>{tap=false;release()};
+   sheet.addEventListener('pointerdown',e=>{
+     if(gate!=='phone')return;
+     tap=false;
+     if(!e.isPrimary||e.button!==0||press&&press.kind!==e.pointerType)return;
+     release();
+     const finder=$('iosFinder'),outside=e.target===sheet;
+     if(!outside&&!finder?.parentElement.contains(e.target))return;
+     tap=outside;
+     press={id:e.pointerId,kind:e.pointerType,x:e.clientX,y:e.clientY,finder};
+     if(finder){
+       const capture=outside?sheet:finder.parentElement;
+       try{capture.setPointerCapture(press.id);press.capture=capture}catch{}
+     }
+   },true);
+   const track=e=>{
+     const p=press;
+     if(!p||p.id!==e.pointerId)return;
+     if(gate!=='phone'||p.finder&&!p.finder.isConnected)return cancel();
+     const dx=e.clientX-p.x,dy=e.clientY-p.y,d=hypot(dx,dy);
+     if(!Number.isFinite(d))return cancel();
+     if(!p.drag&&d<=7)return;
+     tap=false;
+     if(!p.finder||!d)return;
+     const k=p.drag?1:1-7/d;
+     p.drag=true;p.x=e.clientX;p.y=e.clientY;
+     panPhoto(p.finder,dx*k,dy*k,p.kind!=='mouse')
+   };
+   sheet.addEventListener('pointermove',track,true);
+   sheet.addEventListener('pointerup',e=>{
+     if(press?.id===e.pointerId){track(e);release()}
+   },true);
+   for(const name of ['pointercancel','lostpointercapture'])sheet.addEventListener(name,e=>{
+     if(press?.id===e.pointerId)cancel()
+   },true);
+   sheet.addEventListener('pointerleave',e=>{
+     if(press?.id===e.pointerId&&!press.capture)cancel()
+   });
+   for(const name of ['blur','resize','pagehide'])addEventListener(name,cancel);
+   document.addEventListener('visibilitychange',cancel);
+   sheet.addEventListener('click',e=>{
+     if(gate!=='phone'||e.target!==sheet)return;
+     e.preventDefault();e.stopPropagation();
+     if(tap||!e.detail&&!press)close();
+     tap=false
+   });
+   return cancel
  }
  function phone(page,body,back=null){
    if(!me&&!soloUser())return;
@@ -91,25 +150,7 @@
      phoneWatch=new MutationObserver(phoneNotice);
      phoneWatch.observe($('onLink'),{attributes:true,attributeFilter:['hidden'],childList:true});
      phoneWatch.observe($('onToasts'),{childList:true});
-     const sheet=$('sheet');
-     let start=null,moved=false;
-     sheet.addEventListener('pointerdown',e=>{
-       if(gate!=='phone')return;
-       moved=e.target!==sheet||!e.isPrimary||e.button!==0;
-       start=moved?null:{x:e.clientX,y:e.clientY,id:e.pointerId}
-     },true);
-     const track=e=>{
-       if(start&&e.pointerId===start.id&&hypot(e.clientX-start.x,e.clientY-start.y)>7)moved=true
-     };
-     sheet.addEventListener('pointermove',track,true);
-     sheet.addEventListener('pointerup',track,true);
-     sheet.addEventListener('pointercancel',()=>{moved=true;start=null},true);
-     sheet.addEventListener('click',e=>{
-       if(gate!=='phone'||e.target!==sheet)return;
-       e.preventDefault();e.stopPropagation();
-       if(!moved&&(start||!e.detail))close();
-       start=null;moved=false
-     })
+     cancelPhonePress=bindPhoneSurface($('sheet'))
    }
    if(opening)liftPhone(panel);
    $('onMobile').hidden=true;
@@ -117,6 +158,7 @@
    return $('onContent')
  }
  function phoneLeaving(){
+   cancelPhonePress?.();
    disposePages?.();disposePages=null;
    if(typeof PhoneTower!=='undefined')PhoneTower.leave();
    clearTimeout(toastClock);endLens();leaveSales()
@@ -129,7 +171,7 @@
  function homeMarkup(u){
    return '<div class="ios-home">'+
     '<div class="ios-feed"><button class="ios-card" type="button" data-app="wallet" data-quick="wallet">'+avatar(u.avatar)+'<span><b translate="no">'+esc(u.name)+'</b><small>天府通 · 我的钱包</small></span><strong id="onWallet">'+money(u.cash)+'</strong></button>'+
-    pageLayout(phoneShelf().grid)+'<div class="ios-extra">'+(me?FieldNet.summary().replaceAll('data-app=','data-quick='):'')+'</div></div>'+
+    pageLayout(phoneShelf().grid)+'<div class="ios-extra">'+(me?FieldNet.summary().replace(/data-app=/g,'data-quick='):'')+'</div></div>'+
     '<div class="ios-pages"></div><div class="ds-dock">'+phoneShelf().dock.map(k=>tile(k,true)).join('')+'</div></div>'
  }
  // Let the compositor rasterise the actual first desktop, wallpaper and
@@ -178,19 +220,35 @@
  }
  function cakeShop(){
    const booth=phone('卖蛋烘糕','<div class="life-job cake-listing">'+face('cake')+
-     '<small>街头小吃 · 自己当老板</small><b>今天，锅归你了。</b><strong>¥5 / 个</strong>'+
+     '<small>街头小吃 · 自己当老板</small><b>今天，锅归你了。</b><strong>5 蓉币 / 个</strong>'+
      '<p>等客人点单，倒蛋液，看火候。加好馅，用夹子合起来，递到手才收钱。</p></div>'+
      '<div class="onCard life-card"><button type="button" id="cakeStart" class="onBtn primary">在附近摆摊</button>'+
      '<small>不用交摊位费，没烤好可以重新做。</small></div>');
-   booth.querySelector('#cakeStart').onclick=()=>{
-     if(pendingLife||me&&!life.key)return phoneToast('正在同步，稍后再试');
-     if(vehicle||player.stool||player.fly||player.swim||abs(player.y)>1.12||!player.ground||life.call||
-        me?.activity||Subway.active()||race||shootout)return phoneToast('请在街边下车，结束通话和订单再摆摊');
-     const site=CityLife.stallSite(player);
-     if(!site)return phoneToast('这里摆不开，去街边空地试试');
-     phoneLeaving();title=drawer='';backHome=null;pauseParent='';hudPause=false;
-     CakeCart.open(site)
-   }
+   booth.querySelector('#cakeStart').onclick=()=>streetShift('cake')
+ }
+ function quayListing(kind){
+   const jelly=kind==='jelly';
+   const intro=jelly?
+     '<small>街头小吃 · 自己当老板</small><b>来碗手搓冰粉。</b><strong>7 蓉币 / 碗</strong>'+
+     '<p>搓好冰粉籽，浇上红糖水。按客人点的两样配料装碗，递到手里收钱。</p>':
+     '<small>串串摊 · 临时工</small><b>帮忙数一桌签签。</b><strong>8 蓉币 / 桌，数准再奖 2</strong>'+
+     '<p>把签签一根根抛到右盘，记住总数，按小键盘报数。差 1 根不扣，差 2 到 3 根扣 3 蓉币，差 4 根及以上这桌没工资。</p>';
+   const listing=phone(apps[kind][0],'<div class="life-job quay-listing">'+face(kind)+intro+'</div>'+
+     '<div class="onCard life-card"><button type="button" id="quayStart" data-kind="'+kind+'" class="onBtn primary">'+
+     (jelly?'在附近摆摊':'去附近帮工')+'</button><small>'+
+     (jelly?'不用交摊位费，加错料可以重选。':'可以重数。只扣当桌工钱，不动钱包余额。')+'</small></div>');
+   listing.querySelector('#quayStart').onclick=()=>streetShift(kind)
+ }
+ function streetShift(kind){
+   if(pendingLife||me&&!life.key)return phoneToast('正在同步，稍后再试');
+   if(!me&&!civilianStreet())return phoneToast('先结束本轮挑战，再来街边开工');
+   if(vehicle||player.stool||player.fly||player.swim||abs(player.y)>1.12||!player.ground||life.call||
+      me?.activity||Subway.active()||race||shootout)return phoneToast('请在街边下车，结束通话和订单再摆摊');
+   const site=CityLife.stallSite(player);
+   if(!site)return phoneToast('这里摆不开，去街边空地试试');
+   phoneLeaving();title=drawer='';backHome=null;pauseParent='';hudPause=false;
+   if(kind==='cake')CakeCart.open(site);
+   else QuayJobs.open(site,kind)
  }
  function arrears(){
    const el=phone('电话','<div class="ios-arrears">'+face('dialer')+'<small>成都移动 · 个人号码</small><strong>您已欠费</strong><p>个人业务已暂停。<br>公司专线坚持认为你还可以上班。</p><button class="onBtn primary" id="onDebt">知道了</button></div>');
@@ -285,9 +343,17 @@
      notice(tracking?'已标记街坊方向 · 手机中可取消':'已取消标记')
    }
  }
+ function walletEntry(reason){
+   // Older ledgers retain the original server text. Only relabel known receipts.
+   if(reason==='倒下掉落现金'||reason==='拾取掉落现金')return reason.slice(0,-2)+'蓉币';
+   return String(reason??'').replace(/^(道路救援 · (?:加油|充电)至 100%（含救援费 )¥(\d+)）$/,'$1$2 蓉币）')
+ }
+ function walletHeader(cash){
+   return '<div class="onCard rongBalance"><div class="onRow"><b>'+ItemPrice.note+'可用余额</b><strong id="onWallet">'+money(cash)+'</strong></div></div>'
+ }
  function wallet(){
-   phone('我的钱包','<div class="onCard"><div class="onRow"><b>游戏币余额</b><strong id="onWallet">'+money(me.cash)+'</strong></div></div><p class="onNote">仅在 Online 游戏内使用。这里显示近 30 天内最新的 12 笔收支。</p>'+
-    (history.map(([v,k,t])=>'<div class="onRow onCard"><span>'+esc(k)+(t?'<small class="onNote" style="display:block">'+new Date(t).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})+'</small>':'')+'</span><b style="color:'+(v>0?'#8bf3ca':'#ffb597')+'">'+(v>0?'+':'−')+money(abs(v))+'</b></div>').join('')||'<div class="onCard">还没有收支记录</div>'))
+   phone('我的钱包',walletHeader(me.cash)+'<p class="onNote">仅在 Online 游戏内使用。这里显示近 30 天内最新的 12 笔收支。</p>'+
+    (history.map(([v,k,t])=>'<div class="onRow onCard rongEntry"><span>'+esc(walletEntry(k))+(t?'<small class="onNote" style="display:block">'+new Date(t).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})+'</small>':'')+'</span><b style="color:'+(v>0?'#8bf3ca':'#ffb597')+'">'+(v>0?'+':'−')+money(abs(v))+'</b></div>').join('')||'<div class="onCard">还没有收支记录</div>'))
  }
  // Controller commands use the same priority as keyboard shortcuts.
  // A consumed command must never continue on to a free-mode handler.
@@ -304,6 +370,11 @@
    return used
  }
  function captureKey(e){
+   // Keep an uncommitted journey in control of the phone shortcuts.
+   if(!gate&&!e.isComposing&&window.parkDistricts&&typeof WorldStream!=='undefined'&&
+      WorldStream.control?.(e.repeat?'':e.code)){
+     e.preventDefault();e.stopImmediatePropagation();return
+   }
    if(typeof repeatUnlockEscape==='function'&&repeatUnlockEscape(e)){
      e.preventDefault();e.stopImmediatePropagation();return
    }
@@ -348,7 +419,11 @@
      if(title==='游戏设置'){
        if(k==='KeyH'){stop();if(!e.repeat)(backHome||home)();return}
        if(k==='KeyO'||k==='KeyX'){
-         stop();if(!e.repeat)$('phoneSettings')?.querySelector(k==='KeyO'?'[data-go=sound]':'[data-go=cam]')?.click();
+         stop();if(e.repeat)return;
+         const row=$('phoneSettings')?.querySelector(k==='KeyO'?'[data-go=sound]':'[data-go=cam]');
+         if(row)row.click();
+         else if(k==='KeyO')audioToggle();
+         else if(StreetStart.ready){cycleCamera();display(.001)}
          return
        }
      }

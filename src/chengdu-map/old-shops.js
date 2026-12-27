@@ -151,8 +151,15 @@
        abs(b.ux*x+b.uz*z)<w+c*a.w+s*a.depth*.5+.18&&
        abs(b.ux*z-b.uz*x)<b.depth*.5+s*a.w+c*a.depth*.5+.18
    }
+   // Retail units use the same street clearance, solid shelves, doorway
+   // and damage cuts as the shops below flats. Preserve authored lobbies.
+   function shopRow(b){
+     return b.survey&&!b.office&&!b.factory&&!b.cottage&&(
+       b.variant<=2&&b.levels>=2||b.variant===6&&b.levels>=1&&!b.pidu&&
+       !b.campusView&&!b.residence&&!b.hall&&!b.wangjiang&&!b.timesMall)
+   }
    function expand(b,base,fronts){
-     if(b.hall||!base&&(!b.survey||b.variant>2||b.levels<2||b.office||b.factory||b.cottage))return base;
+     if(b.hall||!base&&!shopRow(b))return base;
      const h=b.h/OldHomes.levelsOf(b);
      if(h<2.73||h>4.25)return base;
      // A ray may touch the plot before its tile exists. Follow the same
@@ -422,5 +429,5 @@
      flat(-.83,.83,h-.083,.98,1.155,0xffefba,-3);
      wall(-.86,.86,h-.084,h-.03,.977,0xffe6b2,-3)
    }
-   return {plan,entrance,frontage,units,clear,point,ray,room}
+   return {plan,entrance,frontage,units,clear,point,ray,room,shopRow}
  })();

@@ -1,3 +1,4 @@
+/* @include vehicles/traffic/closed-route.js */
 // G318 west ascent. The two race directions, navigation and guardrails
 // share this metre frame. Y is relief above the Longquanyi approach, not MSL.
 const Longquan=(()=>{
@@ -35,13 +36,18 @@ const Longquan=(()=>{
  }
  // Leave braking and staging space beyond the two timing lines. Route
  // planning also needs the west seam with the street grid at s = 0.
- const route=(full=false)=>full?layout():layout().slice(21,-21);
+ const inset=21,rails=new Map();
+ const route=(full=false)=>full?layout():layout().slice(inset,-inset);
  function hashes(x,z){
    let k=Math.imul(x,19990303)^Math.imul(z,9781781);
    k=Math.imul(k^(k>>>16),0x7feb352d);k=Math.imul(k^(k>>>15),0x846ca68b);
    return ((k^(k>>>16))>>>0)/4294967295
  }
  const vista={x:21888,z:-1434,y:148};
+ /* @include city/mountain/longquan-pass.js */
+ /* @include city/mountain/longquan-woodland.js */
+ /* @include city/mountain/longquan-parking.js */
+ /* @include city/mountain/longquan-traffic.js */
  /* @include city/mountain/longquan-relief.js */
  /* @include city/mountain/grade-pass.js */
  function locate(x,z){
@@ -49,22 +55,47 @@ const Longquan=(()=>{
  }
  function value(g,x,z,field=g.height){
    const a=(x-g.x0)/stride,b=(z-g.z0)/stride,i=min(g.W-2,floor(a)),j=min(g.H-2,floor(b));
-   const k=i+j*g.W,u=a-i,v=b-j,h=field[k],y=field[k+1+g.W];
-   return u>v?h+(field[k+1]-h)*u+(y-field[k+1])*v:h+(field[k+g.W]-h)*v+(y-field[k+g.W])*u
+   const k=i+j*g.W,u=a-i,v=b-j,pages=field===g.height?null:g.pages;
+   const h=field[passSlot(pages,k)],y=field[passSlot(pages,k+1+g.W)];
+   const mid=field[passSlot(pages,k+(u>v?1:g.W))];
+   return u>v?h+(mid-h)*u+(y-mid)*v:h+(mid-h)*v+(y-mid)*u
  }
  function ground(x,z){
    const g=locate(x,z);
    return g?value(g,x,z):null
  }
  function land(x,z){return !!locate(x,z)}
+ // The verge follows the same triangle, signed lateral coordinate and
+ // widening as the road shader. Leave the drain and gravel shoulder clear.
+ function lawn(x,z,r,out){
+   const g=locate(x,z);
+   if(!g||x+r>=crestX||z+r>=g.z1||x-r<foot||z-r<g.z0)return null;
+   const {height:h,W}=g,i=floor((x-g.x0)/stride),j=floor((z-g.z0)/stride);
+   const a=i+j*W,b=a+W+1;
+   const top=x-g.x0-i*stride>z-g.z0-j*stride,c=top?a+1:a+W;
+   const dx=(top?h[c]-h[a]:h[b]-h[c])/stride,dz=(top?h[b]-h[c]:h[c]-h[a])/stride;
+   if(dx*dx+dz*dz>.48*.48||exposure(a)||exposure(b)||exposure(c))return null;
+   const d=value(g,x,z,g.dist);
+   if(d<16){
+     const s=value(g,x,z,g.arc);
+     const edge=s<.1||s>drive.at(-1).s-.1?d:max(abs(value(g,x,z,g.signed)),d-.95);
+     if(edge<halfRoad(s)+1.12+r)return null
+   }
+   if(yardAt(x,z,r))return null;
+   const u=x-vista.x,v=z-vista.z;
+   if(abs(u)<6.8+r&&abs(v)<5.2+r||abs(.835*u+.55*v-6)<6.2+r&&abs(.835*v-.55*u)<1.22+r)return null;
+   if(out){out.dx=dx;out.dz=dz}
+   return value(g,x,z)
+ }
  function roadAt(x,z){
    const g=locate(x,z);if(!g)return false;
    const s=value(g,x,z,g.arc);
-   const pad=7+8*max(1-smooth(94,123,s),smooth(length-127,length-98,s));
-   return value(g,x,z,g.dist)<mix(4,pad,smooth(1,37,s))+.25
+   return value(g,x,z,g.dist)<halfRoad(s)+.25
  }
  /* @include city/mountain/longquan-surface.js */
  /* @include city/mountain/longquan-stream.js */
+ /* @include city/mountain/longquan-earth.js */
+ const turf=heights=>max(...heights)-min(...heights)<stride*.84;
  const excavations=new Map();
  function dig(p,r,send){
    const g=locate(p.x,p.z);if(!g)return 0;
@@ -76,7 +107,7 @@ const Longquan=(()=>{
    const old=new Map();
    for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){
       const x=g.x0+i*stride,z=g.z0+j*stride,k=i+j*g.W,dist=hypot(x-p.x,z-p.z);
-      if(dist>=range||g.height[k]<.7)continue;
+      if(dist>=range||g.height[k]<.7||earth.shield(x,z))continue;
       const bottom=max(.135,g.height[k]-min(r*1.24,6.87)*(1-(dist/range)**2));
       const low=min(g.height[k],bottom);
       if(g.height[k]-low<.01)continue;
@@ -88,26 +119,33 @@ const Longquan=(()=>{
      const k=j*g.W+i,list=[k,k+g.W,k+g.W+1,k+1];
      if(!list.some(i=>old.has(i)))continue;
      const x=g.x0+i*stride,z=g.z0+j*stride;
-     send(x,z,stride,list.map(i=>old.get(i)??g.height[i]),list.map(i=>g.height[i]),true,roadAt(x,z))
+     const top=list.map(i=>old.get(i)??g.height[i]);
+     send(x,z,stride,top,list.map(i=>g.height[i]),turf(top),roadAt(x,z))
    }
    refresh(g,p.x,p.z,range+stride);
-   region(p.x,p.z,range+stride,o=>{
-     if(o.b||o.dead||!['tree','pole','guardrail'].includes(o.type))return;
+   if(typeof RubbleNet!=='undefined'&&RubbleNet.any)RubbleNet.underlay?.();
+   dropUnsupported(p,range+stride);
+   return changed
+ }
+ function dropUnsupported(p,range){
+   region(p.x,p.z,range,o=>{
+     if(o.b||o.dead||!['tree','shrub','pole','guardrail'].includes(o.type))return;
      const y=ground(o.x,o.z);
      if(y!==null&&o.y-o.h*.5>y+.44)explodePiece(o,p,4.5,false,true)
    });
-   return changed
  }
  function restore(){
+   earth.reset();
    if(!excavations.size)return;
    const edited=new Set();for(const [g,k,h] of excavations.values()){g.height[k]=h;edited.add(g)}
    for(const g of edited)refresh(g,0,0,Infinity);
    excavations.clear()
  }
  function face(){
-   layout();
+   layout();passLane();
    if(material.fragmentShader.includes('roadLength'))
-     material.fragmentShader=material.fragmentShader.replaceAll('roadLength',length.toFixed(3));
+     material.fragmentShader=material.fragmentShader.replace(/roadLength/g,length.toFixed(3))
+       .replace(/passLength/g,drive.at(-1).s.toFixed(3));
    return material
  }
  function reset(){for(const _ of resetSteps()){}}
@@ -163,7 +201,7 @@ const Longquan=(()=>{
      if(!gr.thumbnail)gr.thumbnail=relief(gr);
      g.drawImage(gr.thumbnail,gr.x0,gr.z0,gr.x1-gr.x0,gr.z1-gr.z0)
    }
-   if(!trackInk){trackInk=new Path2D();for(const p of path)trackInk.lineTo(p.x,p.z)}
+   if(!trackInk){trackInk=new Path2D();for(const p of drive)trackInk.lineTo(p.x,p.z)}
    g.save();g.strokeStyle='#243944';g.lineWidth=19;g.stroke(trackInk);
    g.lineWidth=10;g.strokeStyle='#ffcf74';g.stroke(trackInk);g.restore()
  }
@@ -190,44 +228,61 @@ const Longquan=(()=>{
      [x+34,z+16,y+17,x,z,y+2,59],'沿盘山公路到木栈台，向西南远眺山谷').longquanView=true
  }
  function* furnishSteps(){
-   // Keep the same deterministic sequence without exposing the mountain's
-   // private random stream to the character editor between construction slices.
-   const saved=seed;
-   function* pause(){
-     const local=seed;seed=saved;
-     yield;
-     seed=local
-   }
-   function rail(a,b,c,d,side,pedestrian=false){
+   rails.clear();
+   function rail(a,b,c,d,side,pedestrian=false,timed=true,station=0){
      const y=ground(a,b),Y=ground(c,d),len=hypot(c-a,d-b),angle=atan2(c-a,d-b);
      if(len<.35)return;
      const o=anchor(null,'guardrail',(a+c)*.5,(y+Y)*.5+.48,(b+d)*.5,abs(c-a)+.2,.98+abs(y-Y),abs(d-b)+.2,0xb1c5c6);
-     o.ow=.21;o.od=len+.19;o.oc=cos(angle);o.os=sin(angle);o.fracture='metal';o.raceRail=true;o.via='longquan';
-     form(o,o.x,o.y+.24,o.z,.142,.28,hypot(len,y-Y)+.078,0xa4babd,5,angle,atan2(y-Y,len));
+     o.ow=.21;o.od=len+.19;o.oc=cos(angle);o.os=sin(angle);o.fracture='metal';o.raceRail=timed;o.via='longquan';
+     // Full spans share a signed midpoint station on both race directions.
+     // The shorter pedestrian and driveway ends keep their reinforced posts.
+     if(station){
+       o.passRail=side*station;
+       rails.set(o.passRail,o)
+     }
+     for(const j of [-1,1])form(o,o.x,o.y+.23+j*.078,o.z,.134,.168,hypot(len,y-Y)+.071,
+       j>0?0xbbc9c7:0x93a6a7,5,angle,atan2(y-Y,len));
+     form(o,o.x,o.y-.073,o.z,.128,.85,.17,0x708587,4,angle);
      form(o,c,Y+.414,d,.14,.84,.14,0x596776,4,angle);
-     form(o,c,Y+.928,d,.19,.132,.19,side>0?0xffad39:0xeafaff,7,angle);
+     form(o,c,Y+.89,d,.146,.089,.173,side>0?0xffad39:0xeafaff,7,angle);
      if(pedestrian){
        form(o,c,Y+.57,d,.19,1.14,.19,0xd69222,5,angle);
        for(const h of [.38,.69,1])form(o,c,Y+h,d,.20,.14,.20,0x272d2c,4,angle)
      }
    }
-   seed=495382;
    let prev=null;
    for(let i=0;i<path.length;i+=4){
-     if(i%120===0)yield* pause();
+     if(i%120===0)yield;
      const p=path[i],co=cos(p.a),si=sin(p.a),sign=i%24?1:-1;
      if(p.s<133||p.s>length-136){prev=null;continue}
      if(prev){
        for(const s of [-1,1]){
-         const a=prev.x+cos(prev.a)*8.23*s,b=prev.z+sin(prev.a)*8.23*s;
-         const c=p.x+co*8.23*s,d=p.z+si*8.23*s;
+         const w=railOffset(prev.s)*s,nextOffset=railOffset(p.s)*s;
+         const a=prev.x+cos(prev.a)*w,b=prev.z+sin(prev.a)*w;
+         const c=p.x+co*nextOffset,d=p.z+si*nextOffset;
          // A marked pedestrian exit at the timber terrace. The posts leave
          // 1.50 m on foot and stay inside both online protection volumes.
          if(s<0&&prev.s<3780&&p.s>=3780){
            const f=.5-.845/hypot(c-a,d-b);
            rail(a,b,mix(a,c,f),mix(b,d,f),s,true);
            rail(c,d,mix(c,a,f),mix(d,b,f),s,true);
-         }else rail(a,b,c,d,s)
+           continue
+         }
+         // Project both endpoints onto the frontage. A driveway may
+         // cross a joint in the barrier, or lie on a tight bend.
+         const gate=gates.find(g=>s===g.side&&prev.s<g.s+5&&p.s>g.s-5);
+         if(!gate){rail(a,b,c,d,s,false,true,i-2-inset);continue}
+         const u=(a-gate.x)*gate.c+(b-gate.z)*gate.t,v=(c-gate.x)*gate.c+(d-gate.z)*gate.t;
+         const margin=2.16;
+         if(min(u,v)>=margin||max(u,v)<=-margin){rail(a,b,c,d,s,false,true,i-2-inset);continue}
+         if(abs(u)>margin){
+           const f=(Math.sign(u)*margin-u)/(v-u);
+           rail(a,b,mix(a,c,f),mix(b,d,f),s,true)
+         }
+         if(abs(v)>margin){
+           const f=(Math.sign(v)*margin-v)/(u-v);
+           rail(c,d,mix(c,a,f),mix(d,b,f),s,true)
+         }
        }
      }
      prev=p;
@@ -239,70 +294,29 @@ const Longquan=(()=>{
        const indications=[curve(p.a,prior.a),curve(p.a,next.a)];
        for(let side of indications.some(Boolean)?[-1,1]:[sign]){
          if(side<0&&abs(p.s-3780)<61)continue;
-         const x=p.x+co*8.76*side,z=p.z+si*8.76*side,y=ground(x,z);
+         if(gates.some(g=>g.side===side&&abs(p.s-g.s)<5.46))continue;
+         const w=(railOffset(p.s)+.48)*side;
+         const x=p.x+co*w,z=p.z+si*w,y=ground(x,z);
+         if(!indications.some(Boolean)){
+           const o=anchor(null,'pole',x,y+.57,z,.2,1.14,.2,0xbcc1bc);
+           o.fracture='metal';o.chevrons=indications;
+           form(o,x,y+.55,z,.135,1.12,.161,0xdddbcd,4,-p.a);
+           form(o,x,y+.92,z,.141,.3,.176,0x242e2a,4,-p.a);
+           form(o,x,y+.954,z,.152,.12,.185,side>0?0xff9b2d:0xf9ffea,7,-p.a);
+           continue
+         }
          const o=anchor(null,'pole',x,y+1.27,z,.32,2.54,.32,0x33475b);o.fracture='metal';o.chevrons=indications;
          form(o,x,y+1.13,z,.11,2.26,.11,0x616c70,5);
          form(o,x,y+2.24,z,1.14,.82,.12,0x1a303a,4,-p.a);
          for(const j of [-1,1]){
            const turn=indications[j>0?1:0];
-           for(const t of [-1,1])form(o,x-si*.082*j,y+2.24+t*.144,z+co*.082*j,turn?.61:.83,.142,.037,turn?0xffce3b:0xd6effa,7,-p.a,0,-t*j*turn*.57)
+           if(!turn)continue;
+           for(const t of [-1,1])form(o,x-si*.082*j,y+2.24+t*.144,z+co*.082*j,.61,.142,.037,0xffce3b,7,-p.a,0,-t*j*turn*.57)
          }
        }
      }
    }
-   function pine(x,z,h,H){
-     // Intersperse low, spreading peach orchards with the taller woodland.
-     // Vary whole plots rather than tinting random individual leaves.
-     const orchard=hashes(floor(x/94),floor(z/82))<.135;
-     if(orchard)H=3.7+H*.19;
-     const t=anchor(null,'tree',x,h+H*.45,z,.35,H*.9,.35,0x685636);
-     form(t,x,h+H*.31,z,.32,H*.71,.32,0x73553a,51,0,0,0,1,2,1,pillars);
-     const leaf=pick(orchard?[0xc68886,0xdf9c98,0xedb5ac,0xba7978]:[0x416c42,0x446333,0x679148,0x487a58,0x538449,0x355d3d]);
-     // A low fan of blossoms in the orchards, a narrower crown higher up.
-     // Keep the original three meshes and widths (the LOD thresholds use
-     // width), and leave the placement RNG and each solid trunk unchanged.
-     const turn=hashes(round(x*5),round(z*5))*2*PI;
-     const spread=orchard?min(1.29,H*.217):.72;
-     for(let i=0;i<3;i++){
-       const r=hashes(round(x*3)+i,round(z*3)-i),a=turn+2.1*i;
-       const reach=spread*(i===2?.47:.76+.24*r);
-       const high=(orchard?.595+.067*i:.572+.116*i)+.026*(r-.5);
-       const tall=orchard?.389-.032*i:.513-.042*i;
-       const tone=i===2?leaf+(orchard?0x091315:0x0e1206):leaf;
-       form(t,x+reach*sin(a),h+H*high,z+reach*cos(a),H*.52,H*tall,H*(.421+.099*r),
-         tone,52,a,.16*(r-.5),.24*(r-.5),1,1,.82+i*.085,greens)
-     }
-   }
-   // All roadside actors use a private deterministic stream. Collisions are
-   // present before teleporting and keep the same IDs across world rebuilds.
-   const clear=(x,z,d)=>{
-      if(x<foot+20||x>crestX-10||z<grid.z0+10||z>grid.z1-10)return false;
-      if(abs(x-vista.x)<60&&abs(z-vista.z)<64)return false;
-      if(value(grid,x,z,grid.dist)<d)return false;
-      const h=ground(x,z);
-      return h>4&&abs(h-ground(x+3,z))<2.84&&abs(h-ground(x,z+3))<2.84
-   };
-   for(let j=0;j<2600;j++){
-     if(j%128===0)yield* pause();
-     const x=rr(foot+24,crestX-8),z=rr(CDTerrain.ridgeNorth+24,CDTerrain.ridgeSouth-24);
-     if(clear(x,z,26))pine(x,z,ground(x,z),rr(4.6,11))
-   }
-   // Grouped woodland and orchard trees follow the G318 banks. A generous
-   // setback keeps both start aprons and the two directions of travel clear.
-   seed=843233;
-   for(let j=0;j<224;j++){
-     if(j%12===0)yield* pause();
-     const q=path[floor(rr(4,path.length-5))],s=j%2?1:-1;
-     const a=q.a,w=s*rr(30,144),dx=cos(a),dz=sin(a);
-     const x0=q.x+dx*w,z0=q.z+dz*w;
-     for(let k=0;k<10;k++){
-       const phi=2.4*k+j*.43,r=sqrt(k)*7;
-       const u=sin(phi)*r*1.69,v=cos(phi)*r*.82;
-       const x=x0+dx*v-dz*u,z=z0+dz*v+dx*u;
-       if(!clear(x,z,21))continue;
-       pine(x,z,ground(x,z),rr(7.3,14.8))
-     }
-   }
+   yield* vergeGroves();
    // Original timber rest shelter. The central walking surface is terrain,
    // so arriving on foot and approaching across the shoulder meet at grade.
    const {x,z,y}=vista;
@@ -331,7 +345,14 @@ const Longquan=(()=>{
      for(const v of [-.94,.94])form(o,o.x,y+.54,o.z+v,.15,1.08,.15,0x593925);
      for(const h of [.5,1.02])form(o,o.x,y+h,o.z,.16,.1,2.04,0x8e5b37)
    }
-   seed=saved
+   for(let i=path.length+10;i<drive.length;i+=4){
+     const p=drive[i-4],q=drive[i];
+     for(const s of [-1,1]){
+       const a=(halfRoad(p.s)+1.34)*s,b=(halfRoad(q.s)+1.34)*s;
+       rail(p.x+a*cos(p.a),p.z+a*sin(p.a),q.x+b*cos(q.a),q.z+b*sin(q.a),s,false,false)
+     }
+   }
  }
- return {route,land,ground,roadAt,reset,resetSteps,prepare,pump,arrival,stats,ray,draw,radar,index,dig,face,get ready(){return built},get length(){return length}}
+ return {route,land,ground,lawn,roadAt,halfRoad,reset,resetSteps,prepare,pump,arrival,stats,ray,draw,radar,index,dig,earth,face,park,summitParking,traffic,
+   railAt:id=>rails.get(id),get summitGuests(){return CDPlaces.passGuests},get ready(){return built},get length(){return length}}
 })();

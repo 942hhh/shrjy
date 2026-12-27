@@ -14,8 +14,22 @@ const Angling=(()=>{
   ['青豆潜艇','船长，下一站是碗里。',18,0x91bd46,'sub'],
   ['晚霞水母','它收集了最后一片晚霞。',24,0xff7e7b,'jelly'],
   ['泡泡鳐','一拍翅，水泡就排着队替你冲锋。',18,0x43d7e7,'fish1'],
-  ['灯笼团子','带一盏暖灯在头顶，喜欢找人结伴。',22,0xffa64b,'fish2']
+  ['灯笼团子','带一盏暖灯在头顶，喜欢找人结伴。',22,0xffa64b,'fish2'],
+  ['车钥匙','按了下寻车，桥墩底下嘀嘀响了两声。',0,0x63d2df,'carKey',
+   'Car keys','Two beeps from under the bridge. Found the car.'],
+  ['红高跟鞋','这只先走了，另一只还在蹦迪。',0,0xe83956,'heel',
+   'Red heel','This one left early. Its twin is still dancing.']
  ];
+ // Keep the original fourteen entries and their draw order outside the
+ // quays. The two extra journal pages first appear with a Jiuyan find.
+ const firstFind=14;
+ const journalSize=()=>guard.creel.has(firstFind)||guard.creel.has(firstFind+1)?catalog.length:firstFind;
+ const atQuay=p=>p.x>=950&&p.x<=1390&&p.z>=-11225&&p.z<=-10880;
+ const findLabel=()=>globalThis.parkLanguage?.en?'Jiuyan find · Journal only':'九眼桥失物 · 记入图鉴，不占背包';
+ function details(id){
+  const [name,story,hp,,,enName,enStory]=catalog[id];
+  return globalThis.parkLanguage?.en&&enName?[enName,enStory,hp]:[name,story,hp]
+ }
  let game=null,memo=null;
  /* @include gameplay/stone-flight.js */
  /* @include gameplay/stone-view.js */
@@ -93,7 +107,8 @@ const Angling=(()=>{
    if(!clear)continue;
    const westView=hypot(x-144.416,z-350.285)<10.8&&X<-.68&&y>3.44;
    return {kind:'fish',x:u,y:surface(u,v),z:v,d,X,Z,reach:27,westView,
-    title:westView?'马蹄莲桥 · 西望欧洲中心':z>=seaStart?'海岸抛竿':h===pondY?'水池垂钓':'临水抛竿'}
+    title:westView?'马蹄莲桥 · 西望欧洲中心':atQuay({x:u,z:v})?
+      (globalThis.parkLanguage?.en?'Jiuyan Bridge · Cast':'九眼桥 · 临水抛竿'):z>=seaStart?'海岸抛竿':h===pondY?'水池垂钓':'临水抛竿'}
   }
   return null
  }
@@ -172,8 +187,9 @@ const Angling=(()=>{
     cool=.23;
     return Online.send({t:'field.table',action:'place',rev:g.fishRev,x:a.x,y:a.y,z:a.z,rot:g.rot})
   }
-  install(a);
-  g.mahjong--;g.planPick=0;g.placements++;beltPick(0,true);cool=.23;cityFeat('tableSet');syncUI();
+  const o=install(a);
+  if(g.rushMode)o.sandbox=true;else g.mahjong--;
+  g.planPick=0;g.placements++;beltPick(0,true);cool=.23;cityFeat('tableSet');syncUI();
   sfx('chime');toast(touchUI?'麻将桌已摆好 · 靠近点入座或收回':'麻将桌已摆好 · 靠近后按提示入座或收回',2.85)
  }
  function retrieve(p){
@@ -184,15 +200,29 @@ const Angling=(()=>{
     if(o.tableId)Online.send({t:'field.table',action:'retrieve',rev:guard.fishRev,id:o.tableId});
     return
   }
-  setHidden(o);tables.splice(i,1);guard.mahjong++;Pack.gained(guard,'plan-2');
+  setHidden(o);tables.splice(i,1);
+  if(!o.sandbox){guard.mahjong++;Pack.gained(guard,'plan-2')}
   sfx('chime');syncUI();toast('麻将桌已收回背包',1.85)
+ }
+ function clearSandbox(){
+  if(Online.active)return;
+  for(let i=tables.length-1;i>=0;i--){
+   const o=tables[i];if(!o.sandbox)continue;
+   if(!o.dead)setHidden(o);
+   tables.splice(i,1)
+  }
  }
  function next(g,p){
   const found=g.creel||(g.creel=new Set());
   if(p.westView&&!found.has(0))return 0;
+  if(atQuay(p)&&found.has(0)&&found.size>1){
+   const key=found.has(firstFind),heel=found.has(firstFind+1);
+   if(Math.random()<(key&&heel?1/12:1/4))return firstFind+(key!==heel?+key:floor(Math.random()*2))
+  }
   let deck=g.fishDeck;
   if(!deck?.length){
-   deck=g.fishDeck=catalog.map((_,i)=>i).filter(i=>found.size===catalog.length||!found.has(i));
+   const normal=Array.from({length:firstFind},(_,i)=>i),missing=normal.filter(i=>!found.has(i));
+   deck=g.fishDeck=missing.length?missing:normal;
    for(let j=deck.length-1;j>0;j--){
     const k=floor(Math.random()*(j+1));[deck[j],deck[k]]=[deck[k],deck[j]]
    }
@@ -212,7 +242,7 @@ const Angling=(()=>{
     if(!Online.send({t:'field.caught',seq:s.seq,inputs:s.inputs}))fail(s,'正在重连，请重新抛竿');
     return
   }
-  if(!receipt&&!hp&&!Pack.canGain(g,'plan-2'))return fail(s,'背包已满，整理后再试');
+  if(!receipt&&id===0&&!Pack.canGain(g,'plan-2'))return fail(s,'背包已满，整理后再试');
   const key=catalog[id][4],partner=key==='fish1'||key==='fish2';
   if(!receipt&&hp&&g.hp>=g.maxHP&&!(partner&&Pack.roomFor(g))&&!Pack.canGain(g,'meal-0'))return fail(s,'背包已满，整理后再试');
   s.awarded=true;
@@ -221,11 +251,11 @@ const Angling=(()=>{
   const hpUp=receipt?receipt.heal:hp?plusLife(g,hp,name):0;
   const reserve=receipt?receipt.stored:hp&&!hpUp&&(!partner||g.fishMeals||Pack.roomFor(g,2))?addSnacks(1,g):0;
   const joined=receipt?receipt.joined:partner&&OrbTeam.fish(key,catalog[id][3]);
-  if(!hp&&!receipt){g.mahjong++;Pack.gained(g,'plan-2')}
+  if(id===0&&!receipt){g.mahjong++;Pack.gained(g,'plan-2')}
   g.anglingScore=(g.anglingScore||0)+1;
   cityFeat('angler');cityFeat('species',caught.size);
-  if(!hp)cityFeat('tableFind');
-  s.label=hpUp?'生命 +'+hpUp:reserve?'鱼干 +1':hp?'生命和鱼干已满':'已收入背包 · 可自由摆放';
+  if(id===0)cityFeat('tableFind');
+  s.label=id>=firstFind?findLabel():hpUp?'生命 +'+hpUp:reserve?'鱼干 +1':hp?'生命和鱼干已满':'已收入背包 · 可自由摆放';
   if(partner){
     if(!hpUp&&!reserve)s.label=g.fishMeals>=9?'鱼干已满':'背包已满，未存鱼干';
     s.label=(joined?'新伙伴入队':'伙伴未入队')+' · '+s.label
@@ -354,22 +384,22 @@ const Angling=(()=>{
   const ids=Array.from(guard.creel).sort((a,b)=>a-b);
   const at=(ids.indexOf(s.book??s.id)+dir+ids.length)%ids.length;
   s.book=ids[at];
-  const [name,story,hp]=catalog[s.book];
+  const [name,story,hp]=details(s.book);
   $('fishTitle').textContent=name;
   $('fishStory').textContent=story;
-  $('fishReward').textContent=/^fish/.test(catalog[s.book][4])?'水生伙伴 · 可放出助战 · 恢复 '+hp+' 点生命':hp?'恢复 '+hp+' 点生命 · 满血时做成鱼干':'家具 · 靠近可入座打牌或收回';
-  $('fishTag').textContent='锦江图鉴　'+ids.length+' / '+catalog.length+'　·　返回收获';
+  $('fishReward').textContent=s.book>=firstFind?findLabel():/^fish/.test(catalog[s.book][4])?'水生伙伴 · 可放出助战 · 恢复 '+hp+' 点生命':hp?'恢复 '+hp+' 点生命 · 满血时做成鱼干':'家具 · 靠近可入座打牌或收回';
+  $('fishTag').textContent='锦江图鉴　'+ids.length+' / '+journalSize()+'　·　返回收获';
   $('fishTag').setAttribute('aria-expanded','true');
   $('fishActions').hidden=true;$('fishPages').hidden=false;
   $('fishPages').querySelectorAll('button[data-page]').forEach(v=>v.disabled=ids.length===1);
-  $('fishPins').innerHTML=catalog.map((c,i)=>'<i class="'+(i===s.book?'pick':guard.creel.has(i)?'seen':'')+'" style="--catch:#'+c[3].toString(16).padStart(6,'0')+'"></i>').join('');
+  $('fishPins').innerHTML=catalog.slice(0,journalSize()).map((c,i)=>'<i class="'+(i===s.book?'pick':guard.creel.has(i)?'seen':'')+'" style="--catch:#'+c[3].toString(16).padStart(6,'0')+'"></i>').join('');
   $('fishPageNo').textContent='No. '+String(s.book+1).padStart(2,'0');display(.016)
  }
  function result(s){
-  const [name,story]=catalog[s.id];s.phase='landed';s.time=0;
-  $('fishTag').textContent=(s.fresh?'新发现':'本次收获')+'　·　图鉴 '+guard.creel.size+' / '+catalog.length+'　›';
+  const [name,story]=details(s.id);s.phase='landed';s.time=0;
+  $('fishTag').textContent=(s.fresh?'新发现':'本次收获')+'　·　图鉴 '+guard.creel.size+' / '+journalSize()+'　›';
   $('fishTag').setAttribute('aria-expanded','false');
-  $('fishTitle').textContent=(s.id?'钓到了':'恭喜获得')+name;
+  $('fishTitle').textContent=(s.id>=firstFind&&globalThis.parkLanguage?.en?'Found ':s.id?'钓到了':'恭喜获得')+name;
   $('fishStory').textContent=story;$('fishReward').textContent=s.label;
   $('fishLeave').textContent=s.id?'收竿':'拿去摆放';
   $('fishActions').hidden=$('fishResult').hidden=false
@@ -392,7 +422,9 @@ const Angling=(()=>{
    if(s.score>=1||s.score<=0||s.time>=29)complete(s,s.score>=1)
   }else if(s.phase==='reeling'&&!s.settling&&s.time>.96){
     result(s);
-    CityLife.cheer('fish',player,catalog[s.id][4])
+    const key=catalog[s.id][4];
+    if(key==='carKey')for(const delay of [0,.17])tone(1450,1460,.086,.042,'triangle',delay);
+    CityLife.cheer(s.id>=firstFind?key:'fish',player,key)
   }
  }
  function step(t){
@@ -432,6 +464,6 @@ const Angling=(()=>{
    const t=shore();if(t)AnglingArt.ring(t.x,t.y+.085,t.z,1.02+.093*sin(sim*3.86),0xffdc74,27,true)
   }
  }
- return {response,syncNet,reset,pond,pondY,pondLevel,near,click,start,step,draw,eye,release,key,up,retrieve,placement,place,install,tables,syncTables,
+ return {response,syncNet,reset,pond,pondY,pondLevel,near,click,start,step,draw,eye,release,key,up,retrieve,placement,place,install,tables,syncTables,clearSandbox,
   stones:Skipping,ghost(a){AnglingArt.table(a.x,a.y+.008,a.z,a.theta,1,true,a.err)}}
 })();

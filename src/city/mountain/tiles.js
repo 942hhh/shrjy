@@ -138,8 +138,8 @@
     y+=upper===bedCap(k)?corner(k,p):floorY+upper;
     n++;if(upper===bedCap(k)&&ramp[k])capH++
   }
-  const q=i+(mx+1)*j;
-  return {y:y/max(1,n),s:urban?0:distances[q],d:urban?80:offsets[q],grade:capH}
+  const q=i+(mx+1)*j-roadBase;
+  return {y:y/max(1,n),s:urban?0:distances[q]??0,d:urban?80:offsets[q]??0,grade:capH}
  }
  function roughTile(g,key,alter=false){
   const i=key%nx*sz,j=floor(key/nx)*sz,t=g.ids.length;

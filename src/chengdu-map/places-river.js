@@ -1,5 +1,5 @@
  // Hipped roofs have separate curved eaves, ridge and swept corner ribs.
- function eave(x,z,w,d,y,rise,a=0){
+ function eave(x,z,w,d,y,rise,a=0,finish=shingle){
    const s=Math.sin(a),c=Math.cos(a),tile=0x3a4147;
    const at=(u,v,h)=>[x+c*u-s*v,y+h,z+s*u+c*v];
    const ridge=Math.max(.18,d*.5-w*.366),pitch=w*.5,tip=d*.5;
@@ -14,7 +14,7 @@
          if(i>-5){
            const b=row[i+4];
            if(band===3)rod(b,p,.118,0xe7b773,light);
-           if(prior)quad(prior[i+4],b,p,prior[i+5],tile,shingle)
+           if(prior)quad(prior[i+4],b,p,prior[i+5],tile,finish)
          }
          if(prior&&Math.abs(i)===5)rod(prior[i+5],p,.146,0xe4b472,light)
        }
@@ -25,7 +25,7 @@
      const end=at(0,side*(tip-.16),rise*.015);
      for(const f of [-1,1]){
        const corner=k=>at(f*pitch*k,side*(ridge+(tip-ridge)*k),rise*((1-k)**1.53+.16+.32*k**4));
-       for(let k=0;k<3;k++)quad(corner(k/3),end,corner((k+1)/3),null,0x4d4c4c,shingle);
+       for(let k=0;k<3;k++)quad(corner(k/3),end,corner((k+1)/3),null,0x4d4c4c,finish);
        const p=at(f*pitch,side*tip,rise*.48);
        rod(p,end,.1,0xe6bc70,light);
        rod(p,at(f*(pitch+.45),side*(tip+.33),rise*.765),.128,gold,light)
@@ -33,14 +33,36 @@
    }
  }
  function gallery(z,len,w,lo,hi){
-   block(0,z,w,len,lo,hi,0x56382d);
+   // A shot from the promenade opens onto the restaurant. The two
+   // stepped public passages remain outside this wall on both banks.
+   const core=0x56382d,skin=.32;
+   block(0,z,w-.018,len-.024,lo-.052,lo+.244,0x785642);
+   block(0,z,w+.028,len+.028,hi-.285,hi,core);
    for(const s of [-1,1]){
      const x=(w*.5+.06)*s;
-     box(x,z,.11,len-.42,lo+.74,hi-.43,0x637782,15);
+     block(0,z+s*(len-skin)*.5,w-2*skin,skin,lo+.244,hi-.285,core);
+     block(s*(w-skin)*.5,z,skin,len,lo+.244,lo+.74,core);
+     block(s*(w-skin)*.5,z,skin,len,lo+.74,hi-.285,0x526676,15);
+     fine(()=>{
+       const X=x+s*.069;
+       box(X,z,.087,len-.12,lo+.759,lo+.86,0x633928);
+       box(X,z,.102,len-.17,hi-.755,hi-.654,0xcb8a50,bronze)
+     });
      box(x,z,.34,len+.19,hi-.3,hi,gold,light);
      for(let j=0;j<=Math.round(len/3);j++){
        const q=z-len*.5+j*len/Math.round(len/3);
-       box(x,q,.41,.28,lo,hi,red);
+       block(x,q,.47,.425,lo,hi,red);
+       fine(()=>{
+         if(j===Math.round(len/3))return;
+         const X=x+s*.081,step=len/Math.round(len/3);
+         for(let t=1;t<=3;t++){
+           const v=q+t*step/4;
+           box(X,v,.075,.054,lo+.81,hi-.58,0x663427);
+           box(X,v,.094,.061,hi-.74,hi-.27,0xc8a466,bronze)
+         }
+         box(s*2.28,q+step*.5,1.53,.87,lo+1,lo+1.105,0xa6663f);
+         box(s*2.28,q+step*.5,.146,.133,lo+.24,lo+1,0x33251c)
+       });
        fine(()=>{
          box(x+s*.22,q,.16,.16,hi-.92,hi+.03,0xcc5742);
          drum(x+s*.74,q,hi-1.28,hi-.63,.224,.251,0xff8c40,light,6);
@@ -56,8 +78,8 @@
    const level=z=>Math.min(6.2,Math.max(.04,Math.min((46-Math.abs(z))*.33,4.02)+Math.max(0,27-Math.abs(z))*.29));
    const face=(z,y,s)=>[8.42*s,y,z];
    function span(a,b,loA,loB,hiA,hiB){
-     for(const s of [-1,1])quad(face(a,loA,s),face(a,hiA,s),face(b,hiB,s),face(b,loB,s),bridge);
-     quad(face(a,loA,-1),face(a,loA,1),face(b,loB,1),face(b,loB,-1),edge);
+     for(const s of [-1,1])quad(face(a,loA,s),face(a,hiA,s),face(b,hiB,s),face(b,loB,s),bridge,253);
+     quad(face(a,loA,-1),face(a,loA,1),face(b,loB,1),face(b,loB,-1),edge,254);
      hit(0,(a+b)*.5,16.8,b-a,Math.min(loA,loB),Math.max(hiA,hiB))
    }
    // The deck collider is stepped separately from the stone arch surfaces.
@@ -80,11 +102,12 @@
        const a=center-R*Math.cos(u),b=center-R*Math.cos(v),h=R*Math.sin(u),k=R*Math.sin(v);
        span(a,b,H+h,H+k,5.95,5.95);span(a,b,-2.45,-2.45,H-h,H-k);
        for(const f of [-1,1])for(const j of [-1,1]){
-         rod(face(a,H+h*j,f),face(b,H+k*j,f),.114,arch)
+         rod(face(a,H+h*j,f),face(b,H+k*j,f),.152,arch);
+         fine(()=>rod(face(a,H+h*j,f*1.011),face(b,H+k*j,f*1.011),.083,lamp,light))
        }
      }
-     for(const d of [-1,1])block(0,center+2.84*d,16.83,.835,-2.46,5.93,bridge);
-     block(0,41.23*s,16.72,3.08,-2.6,.92,bridge);
+     for(const d of [-1,1])block(0,center+2.84*d,16.83,.835,-2.46,5.93,bridge,253);
+     block(0,41.23*s,16.72,3.08,-2.6,.92,bridge,253);
      block(0,48.95*s,16.88,6.32,-2.12,.085,stone,paver);
      for(let j=0;j<56;j++){
        const z=(j+.5)*46/56*s,top=level(z);
@@ -107,9 +130,9 @@
      }
      Avenue.segment(s<0?'a15203':'a15204',()=>{
        gallery(25.2*s,12,8.12,4,10.62);
-       eave(0,25.2*s,11.2,14.3,10.57,3.1);
+       eave(0,25.2*s,11.2,14.3,10.57,3.1,0,252);
        gallery(35.63*s,8.68,7,2.23,7.86);
-       eave(0,35.7*s,10.4,10.56,7.82,2.73)
+       eave(0,35.7*s,10.4,10.56,7.82,2.73,0,252)
        fine(()=>{
          box(0,s*40.02,5.28,.22,2.64,6.07,0x415361,15);
          for(let j=-3;j<=3;j++)box(j*.83,s*40.16,.112,.18,2.5,6.18,red);
@@ -124,9 +147,9 @@
    }
    Avenue.segment('a15201',()=>{
      gallery(0,38.6,9,6.18,11.33);
-     eave(0,0,12.74,41.2,11.29,3.84);
+     eave(0,0,12.74,41.2,11.29,3.84,0,252);
      gallery(0,30.73,8,12.57,16.28);
-     eave(0,0,11.36,34.3,16.19,3.27);
+     eave(0,0,11.36,34.3,16.19,3.27,0,252);
      for(const s of [-1,1]){
        box(4.23*s,0,1.22,32,12.92,13.18,cream);
        box(4.89*s,0,.16,31.5,13.97,14.12,cream);

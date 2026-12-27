@@ -92,10 +92,22 @@ D 区出发|Start in Zone D
 按键说明|Controls
 街区与装备|City & gear
 游戏设置|Settings
+返回游戏设置|Back to settings
+通用|General
+画面|Graphics
+操控|Controls
+导航|Navigation
+时间与天气|Time & weather
+大地图路线|Map route
+小地图路线|Minimap route
+路面引导光|Road guidance
+隐藏路线后，目的地和转弯提示仍会保留。|Your destination and turn prompts stay active when routes are hidden.
 更多游戏设置|More settings
 贡献者名单|Contributors
 返回模式选择|Back to modes
 降低画面清晰度，减少内存占用。本次启动生效。|Lower image quality to save memory for this session.
+已开启。本次进入游戏时降低画质，减少内存占用。|On for this session. Reduces image quality to save memory.
+已关闭。本次进入游戏时按设备性能调整画质。|Off for this session. Quality will adapt to device performance.
 返回|Back
 移动冷却|Travel cooldown
 秒|s
@@ -197,7 +209,7 @@ D 区 / 龙泉山 / 外港|Zone D / Longquan Mountain / Harbor
 性能|Quality
 声音|Sound
 恢复昼夜|Resume cycle
-昼夜一轮 6 分钟 · 05:00 日出，21:00 日落|6-minute cycle · Sunrise 05:00, sunset 21:00
+昼夜一轮 10 分钟 · 05:00 日出，21:00 日落|10-minute cycle · Sunrise 05:00, sunset 21:00
 固定时间|Freeze time
 鼠标 / 触屏转向|Mouse / touch sensitivity
 重开本局|Restart
@@ -232,9 +244,9 @@ D 区 / 龙泉山 / 外港|Zone D / Longquan Mountain / Harbor
 每2秒恢复6生命|+6 HP every 2s
 E 或移动起身|E or move to stand
 E 离开|E to exit
-捡起空瓶，回收换金币|Pick up the bottle for recycling
+捡起空瓶，回收换蓉币|Pick up the bottle for recycling
 转/分|rpm
-饮用水 · 2 金币|Water · 2 coins
+饮用水 · 2 蓉币|Water · 2 Rongbi
 按住 空格 加速|Hold Space to go faster
 健身房|Gym
 动感单车|Spin bike

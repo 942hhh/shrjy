@@ -96,7 +96,8 @@
    }
    if(hit!==null)return earth.floorY(x,z,hit);
    if(old)return null;
-   return (q.water.length||SouthLakes.has(x,z))&&water(x,z)?-3.65:earth.floorY(x,z,0)
+   if((q.water.length||SouthLakes.has(x,z))&&water(x,z))return -3.65;
+   return earth.floorY(x,z,q.water.length&&limit>=.17?JinjiangBanks.coping(q,x,z):0)
  }
  function onRoad(x,z,y){
    if(!ready)return false;
@@ -135,6 +136,7 @@
      if(s.r.kind==='pedestrian'){
        if(nearCurve(s,x,z,.04))walk='stone';
      }else if(nearCurve(s,x,z,.04))return 'asphalt';
+     else if(courtLane(s,x,z,.05))return 'asphalt';
      else if(!walk&&nearCurve(s,x,z,footWidth(s)))walk=s.laneWalk?'stone':'concrete';
    }
    return walk
@@ -143,6 +145,9 @@
    // Offset the pier through a short range when the nominal position
    // would land in a lower carriageway. No posts in through lanes.
    if(s.k<0||max(s.y,s.y+s.dy)<3.65)return;
+   // The crossing has two full-width piers at the springings, not
+   // separate columns in the middle of the channel for each road strip.
+   if(s.r.jiuyan||s.r.stoneCrossing)return;
    const spacing=s.r.link?27:34;
    for(let u=spacing*.5+ceil((s.off-spacing*.5)/spacing)*spacing-s.off;u<s.len;u+=spacing){
      const w=min(1.5,s.half*.21);
@@ -152,7 +157,10 @@
        const h=s.y+s.dy*f/s.len-1.17;
        if(h<2.5)continue;
        const x=s.a[0]+f*s.co,z=s.a[1]+f*s.si,q=fine.get(cell(x,z));
-       if(q.ways.some(b=>b!==s&&nearCurve(b,x,z,w+.9)&&height(b,x,z)<h+.42&&height(b,x,z)>-1.96))continue;
+       // The approach remains open down to the covered tunnel. A pier
+       // planted at grade would otherwise clip trucks in a shallow cut.
+       if(q.ways.some(b=>b!==s&&nearCurve(b,x,z,w+.9)&&height(b,x,z)<h+.42&&
+         height(b,x,z)>(s.r.outer||b.r.outer?cover:-1.96)))continue;
        if(q.piers.some(b=>(b.x-x)**2+(b.z-z)**2<11**2))continue;
        const p={x,z,h,w,s};(s.piers??=[]).push(p);
        visit(x,z,w+4,w+4,v=>cellList(v,'piers').push(p));break
@@ -168,14 +176,28 @@
  }
  function blocked(x,y,z,r,h,step,contact=false){
    if(!ready)return false;
-   if(!CDTerrain.plain(x,z)&&!embedded(x,z))return false;
+   if(!CDTerrain.plain(x,z)){
+     const bank=JinjiangBanks.hit(null,x,y,z,r,h,contact===2);
+     if(bank)return bank;
+     if(CDTerrain.mountain?.(x,z)){
+       ensureLots(x,z);
+       const q=fine.get(cell(x,z));
+       return q?lotHit(q,x,y,z,r,h,step,false,contact===2):false
+     }
+     if(!embedded(x,z))return false
+   }
    if(earth.blocked(x,y,z,r,h,step))return true;
    ensureLots(x,z);
    const q=fine.get(cell(x,z));if(!q)return false;
    for(const p of q.piers)if(y+h>-.05&&y+step<p.h&&(x-p.x)**2+(z-p.z)**2<(p.w+r)**2&&!p.prop?.dead)return contact&&p.prop||true;
+   if(q.water.length){
+     const bank=JinjiangBanks.hit(q.water,x,y,z,r,h,contact===2);
+     if(bank)return bank
+   }
    const lot=lotHit(q,x,y,z,r,h,step,false,contact===2);
    if(lot)return lot;
    for(const s of q.ways){
+     if(s.outerStop){const stop=outerStopHit(s,x,y,z,r,h,step,contact===2);if(stop)return stop}
      if(!s.y&&!s.dy)continue;
      const raised=max(s.y,s.y+s.dy)>.07&&s.r.kind!=='pedestrian';
      const u=along(s,x,z);

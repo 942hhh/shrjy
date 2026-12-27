@@ -2,7 +2,7 @@
 // Keep small, destructible points in their own namespace so those IDs never move.
 const AtlasPlaces=(()=>{
  const all=[],byId=new Map(),portable=new WeakMap();
- let bountyList,session,buildRef,pinCount,tableCount,lastTable,hospitalSites,motorSites,nextId=2000,permanent=0;
+ let bountyList,session,language,chessSeed,buildRef,pinCount,tableCount,lastTable,hospitalSites,motorSites,nextId=2000,permanent=0;
  let clothesStart=0,clothesVersion,clothesEnglish;
  const clinics=()=>Online.active?HospitalNet.sites:HospitalNet.local;
  const services=()=>Online.active||Online.solo&&MotorNet.sites.length?MotorNet.sites:AvenueServices.bays;
@@ -17,6 +17,7 @@ const AtlasPlaces=(()=>{
    ['兴隆湖 · 西岸栈桥','兴隆湖',-17,15319,2]
  ];
  const types={
+   checkin:['打卡点','Photo spots','#ffb77e',98],
    avenue:['天府大道','Avenue','#68dfcf',71],
    hospital:['医院','Hospitals','#64e7db',97],
    shop:['改装店','Tuning','#ffb672',92],
@@ -39,6 +40,7 @@ const AtlasPlaces=(()=>{
    dance:['舞厅','Dance hall','#ff87ce',92],
    pool:['台球','Pool','#c5a1ff',94],
    tiles:['麻将','Mahjong','#ffd569',83],
+   xiangqi:['中国象棋','Xiangqi','#ffb867',86],
    tennis:['网球','Tennis','#d7f569',86],
    beach:['沙滩排球','Beach volley','#ffd16d',78],
    basket:['篮球','Hoops','#ffad62',76],
@@ -116,7 +118,7 @@ const AtlasPlaces=(()=>{
    // Reconnecting a service or loading a court can change the permanent
    // catalogue mid-trip. Keep the user's live food pin in this same run.
    const counters=session===guard?all.slice(permanent).filter(p=>p.d.counter&&live(p)):[];
-   all.length=0;byId.clear();session=guard;buildRef=courts[0];pinCount=districts.length;
+   all.length=0;byId.clear();session=guard;language=window.parkLanguage.en;buildRef=courts[0];pinCount=districts.length;
    const raceIds=new Set([GrandPrix.pinId,...RouteCup.courses.map(q=>q.pin),...Circuits.venues.map(q=>q.pin)]);
    for(const d of districts){
      if(d.regatta||raceIds.has(d.id)||d.highland&&d.activity)add(d,'race',d.a,d.b);
@@ -134,6 +136,8 @@ const AtlasPlaces=(()=>{
    bountyList=BossAtlas.sites;
    BossAtlas.mount(extra);
    D4Access.parkingPins(extra);
+   if(typeof AtlasCheckins!=='undefined')AtlasCheckins.mount(extra);
+   if(typeof AtlasQuays!=='undefined')AtlasQuays.mount(extra);
    for(let i=0;i<fish.length;i++){
      const [place,short,a,b,k]=fish[i],yaw=k*PI/4;
      const d=extra(1000+i,'fish',place+' · 推荐钓点',short+'钓点',a+sin(yaw)*12,b-cos(yaw)*12,a,b,
@@ -158,6 +162,8 @@ const AtlasPlaces=(()=>{
    if(typeof DanceHall!=='undefined')DanceHall.mount(extra);
    if(typeof Hotpot!=='undefined')Hotpot.mount(extra);
    if(typeof MaltCandy!=='undefined')MaltCandy.mount(extra);
+   if(typeof Christmas!=='undefined')Christmas.mount(extra);
+   if(typeof Xiangqi!=='undefined'){chessSeed=Xiangqi.stallSeed();Xiangqi.mount(extra)}
    if(typeof EarCare!=='undefined')EarCare.mount(extra);
    if(typeof EnglandQuarter!=='undefined')EnglandQuarter.mount(extra);
    Tennis.courts.forEach((c,i)=>{
@@ -231,7 +237,7 @@ const AtlasPlaces=(()=>{
    refreshClothes()
  }
  function sync(){
-   if(bountyList!==BossAtlas.sites||session!==guard||buildRef!==courts[0]||pinCount!==districts.length||!all.length||motorSites!==services()||hospitalSites!==clinics())rebuild();
+   if(typeof Xiangqi!=='undefined'&&chessSeed!==Xiangqi.stallSeed()||bountyList!==BossAtlas.sites||session!==guard||language!==window.parkLanguage.en||buildRef!==courts[0]||pinCount!==districts.length||!all.length||motorSites!==services()||hospitalSites!==clinics())rebuild();
    else if(typeof ClothesMarket!=='undefined'&&(clothesVersion!==ClothesMarket.revision||clothesEnglish!==window.parkLanguage.en)){
      while(all.length>clothesStart)byId.delete(all.pop().d.id);
      refreshClothes()
@@ -243,7 +249,7 @@ const AtlasPlaces=(()=>{
  function near(x,z){
    let best=Infinity,id=-1;
    for(const p of all){
-     if(!p.d.local||!live(p))continue;
+     if(!p.d.local||p.d.checkin||!live(p))continue;
      const r=hypot(p.d.a-x,p.d.b-z);
      if(r<(p.kind==='basket'?5:2.6)&&r<best){best=r;id=p.d.id}
    }

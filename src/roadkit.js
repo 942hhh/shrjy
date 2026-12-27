@@ -385,7 +385,7 @@ function specialFleet(){
  const [x,z]=openParking(76.98,-3375.96,PI,39);
  if(Number.isFinite(x))addCar(x,z,PI,drivingProfiles[39].color,39,false,false)
 }
-function openParking(cx,cz,a,id){
+function openParking(cx,cz,a,id,rack=false){
  const f=drivingProfiles[id],s=sin(a),c=cos(a);
  for(let i=0;i<248;i++){
     const ang=i*2.39996,d=1.29*sqrt(i);
@@ -401,7 +401,14 @@ function openParking(cx,cz,a,id){
     }
     if(buried)continue;
     if(obAt(x,y,z,f.w*.55,f.h)||obAt(x+s*f.d*.32,y,z-c*f.d*.32,f.w*.51,f.h)||obAt(x-s*f.d*.32,y,z+c*f.d*.32,f.w*.51,f.h))continue;
-    if(cars.some(m=>!m.dead&&hypot(m.x-x,m.z-z)<(f.d+m.def.d)*.5+.64))continue;
+    if(cars.some(m=>{
+       if(m.dead)return false;
+       if(rack&&m.def.motorbike&&m.a===a){
+          const dx=m.x-x,dz=m.z-z;
+          return abs(dx*c+dz*s)<(f.w+m.def.w)*.5+.58&&abs(dx*s-dz*c)<(f.d+m.def.d)*.5+.52
+       }
+       return hypot(m.x-x,m.z-z)<(f.d+m.def.d)*.5+.64
+    }))continue;
     return [x,z]
  }
  return []

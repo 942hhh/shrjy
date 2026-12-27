@@ -24,7 +24,7 @@
    return places().clearance?.(x,z,r,h)??h
  }
  function lots(t){
-   if(!t||t.built)return;
+   if(!t||t.built||globalThis.parkDistricts&&!districtReady(t,false))return;
    t.built=true;blocks.add(t);
    if(t.footprints)Survey.decode(t.footprints,b=>{
      b.rx=abs(b.w*b.co)+abs(b.d*b.si)+4;
@@ -103,11 +103,14 @@
    for(const b of t.lots)visit(b.x,b.z,b.rx??hypot(b.w,b.d)+4,b.rz??hypot(b.w,b.d)+4,q=>{
       const i=q.lots.indexOf(b);if(i>=0)q.lots.splice(i,1)
    });
+   for(const b of t.lots)WalkUpPlan.releaseLot(b);
    if(t.footprints)ownerEpoch++;
    blocks.delete(t);t.built=false;t.lots.length=0
  }
  function ensureLots(x,z){
-   if(!ready||!CDTerrain.plain(x,z))return;
+   // An outline whose centre belongs to the plain can extend over the
+   // relief edge. Use the same owner bits on both sides of the boundary.
+   if(!ready||!CDTerrain.plain(x,z)&&!CDTerrain.mountain?.(x,z))return;
    const t=tiles.get(id(floor(x/tileSpan),floor(z/tileSpan)));
    if(t&&!t.built)lots(t);
    ensureOwners(t)
@@ -125,7 +128,7 @@
  // The active circuits own their reservations, including the new paddock.
  // The former pit and loop in the south are available to the street again.
  function occupied(x,z,r=0,verge=false){
-   if(x> -2180-r&&x<1100+r&&z>18630-r)return true;
+   if(x> -2180-r&&x<1100+r&&z>seaStart-250-r)return true;
    if(typeof eastReserved==='function'&&eastReserved(x,z,r,verge))return true;
    if(verge)return false;
    // The memorial's hillside and entrance avenue stay free of towers.
@@ -154,7 +157,7 @@
      if(b.ruptures?.length&&Infill.clear(b,x,y,z,r,h,step))continue;
      // An empty shell has only the ground beneath the actual notch.
      // Keep its other faces solid, even when the roof has been punctured.
-     if(b.ruptures?.length&&y>=-.29&&y<.47&&LotRupture.span(b,x,z,r,y+.01,y+h-.01))continue;
+     if(b.ruptures?.length&&y>=-.29&&y<.47&&LotRupture.notch(b,x,z,r,y+.01,y+h-.01))continue;
      return detail?{terrain:true,solid:true,parcel:b,type:'wall'}:true
    }
    return false
@@ -230,8 +233,8 @@
      }
      if(lod>1&&!OldCourts.pave(g,b,null,lod))courtyard(g,b);
      b.begin=g.xyz.length;
-     const wallIndex=g.index.length,home=OldHomes.select(b),loop=home&&OldHomes.seedWalls(g,b,home);
-     if(!home)box(g,x,0,z,w*2,h,d*2,a,c,office?-1:-2,office?0x8a9698:0x908e86);
+     const wallIndex=g.index.length,home=OldHomes.select(b),loop=OldHomes.seedWalls(g,b,home);
+     if(!loop)box(g,x,0,z,w*2,h,d*2,a,c,office?-1:-2,office?0x8a9698:0x908e86);
      if(lod===1){b.end=g.xyz.length;continue}
      const variation=floor(abs(x+z))%5;
      box(g,x,h,z,w*(.56+variation*.15),office?3.15:1.9,d*1.23,a,0x969690,0,0xaaa8a1);
@@ -247,7 +250,7 @@
        const pos=w*.5;
        for(const side of [-1,1]){
          const u=side*pos;
-         box(g,x+u*b.co,h*.48,z+u*b.si,.37,h*.52,d*2+.24,a,0xd8c8a9)
+         box(g,x+u*b.co,h*.48,z+u*b.si,.52,h*.52,d*2+.24,a,0xd8c8a9)
        }
      }else if(!office&&variation<=2){
        // Keep the two original rooftop caps. The walk-up's projecting
@@ -378,7 +381,7 @@
          }
        }
      }
-     if(tianfuYardArea(x,z,2.6))return;
+     if(tianfuYardArea(x,z,2.6)||courtLane(s,x,z,2.55))return;
      used.add(key(i,k));
      if(tianfuWalkArea(x,z))return;
      streetOak(g,x,z,h,b,c,detail)

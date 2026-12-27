@@ -18,7 +18,16 @@ body.onStreet #hud.combat:not(.touch) .mini{bottom:calc(var(--s) + 41px)}
  color:#ffe19a;border-color:#f5cc7266;background:#0a192bef;font:850 clamp(14px,1vw,19px)/1 var(--num);
  font-variant-numeric:tabular-nums;gap:7px;min-width:82px;padding:5px 12px;order:2
 }
-#onWalletHud svg{width:19px;height:19px;color:#ffc241}
+svg.rongNote{width:1.55em;height:1em;vertical-align:-.13em;pointer-events:none}
+#onWalletHud svg.rongNote{width:29px;height:19px}
+#onCash{white-space:nowrap}
+#sheet .onCard.rongBalance{background:linear-gradient(115deg,#164947,#102537);border-color:#60d2a75e}
+.rongBalance .onRow,#sheet .rongEntry{flex-wrap:wrap;gap:6px}
+.rongEntry>:first-child{flex:1 1 6em;overflow-wrap:anywhere}
+.rongEntry>:last-child{white-space:nowrap;margin-left:auto}
+.rongBalance .onRow b{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:#dcf9ed}
+#sheet .rongBalance .rongNote{width:34px;height:22px}
+.rongBalance strong{color:#ffe19a;font:800 clamp(15px,5.6cqw,23px)/1.25 var(--num),sans-serif;font-variant-numeric:tabular-nums}
 #battle #raidNav #onWalletHud:hover{border-color:#ffd064}
 #battle #streetTask{
  position:absolute;top:calc(var(--s) + 81px);left:var(--s);gap:10px;padding:10px 12px;
@@ -89,7 +98,7 @@ body.onStreet #hud.combat:not(.touch) .mini{bottom:calc(var(--s) + 41px)}
 }
 @media(max-width:670px){
  #battle #raidNav #onWalletHud{position:absolute;right:0;top:calc(100% + 6px);padding:5px 8px;gap:4px;font-size:14px;min-width:67px}
- #battle #raidNav #onWalletHud svg{width:15px;height:15px}
+ #battle #raidNav #onWalletHud svg{width:24px;height:16px}
  body.onStreet #battle #escapeText{display:none}
  body.onStreet #battle #streetTask{left:var(--s);font-size:12px;max-width:min(244px,64vw);gap:4px;top:calc(var(--s) + 64px)}
  #battle #streetTask>svg{display:none}
@@ -169,11 +178,12 @@ body.onStreet #hud.combat:not(.touch) .mini{bottom:calc(var(--s) + 41px)}
 .receiptRow b{color:#fff;font:800 18px/1 var(--num)}
 .receiptSummary{border-block:1px solid #cbf4f838;padding:18px 0;margin:18px 0}
 .receiptSummary small{display:block;font-size:14px;font-weight:bold;color:#ffdea0}
-#receiptPaid,#racePaid{display:block;color:#ffcd59;font:900 clamp(32px,6vh,48px)/1.28 var(--num);letter-spacing:-.02em}
+#receiptPaid,#racePaid{display:block;color:#ffcd59;font:900 clamp(25px,min(6vh,8vw),40px)/1.28 var(--num),sans-serif;letter-spacing:-.02em;overflow-wrap:anywhere}
 #sheet .streetReceipt .uiAction{width:100%;margin-top:22px;min-height:48px;justify-content:center}
-.raceReceipt{padding:0 12px;color:#cbdeee;font-weight:bold;background:#081729c9;border-radius:10px}
+.raceReceipt{flex-wrap:wrap;justify-content:space-evenly;gap:4px 10px;padding:0 12px;color:#cbdeee;font-weight:bold;background:#081729c9;border-radius:10px}
 #racePaid{font-size:clamp(23px,4vh,34px)}
-.streetCoin{pointer-events:none;position:fixed;z-index:220;width:26px;height:26px;border-radius:50%;background:#ffcd48;color:#754407;box-shadow:inset 0 0 0 2px #ffef99,0 2px 0 #c07515,0 2px 8px #ffc33e96;font:900 17px/26px var(--num);text-align:center}
+.streetCoin{pointer-events:none;position:fixed;z-index:220;width:36px;height:22px;filter:drop-shadow(0 2px 3px #08282680)}
+.streetCoin svg.rongNote{display:block;width:100%;height:100%}
 
 /* At phone widths the minimap occupies the first 104px of row two. */
 @media (max-width:640px){

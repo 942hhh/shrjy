@@ -141,7 +141,7 @@ const Solo=(()=>{
    if(![m.x,m.y,m.z,m.a].every(Number.isFinite)||blip(m,player)>14)return fail('送车地址已变化');
    const price=buy?s.price:s.delivery;
    if(!pay(price,buy?'单人购车':'单人送车'))return poor();
-   deliver(s.style,m,buy);ok('车辆已送达 · '+titleOf(s)+' · ¥'+price)
+   deliver(s.style,m,buy);ok('车辆已送达 · '+titleOf(s)+' · '+money(price))
  }
  function stopped(s,fromMap=false){
    const c=s?.c;
@@ -194,10 +194,10 @@ const Solo=(()=>{
      clearDriver();note('代驾已取消，未扣款 · 请确认余额、车辆和落客点');return
    }
    d.valet=null;
-   d.cab={for:customer.id,paid:true,valet:true,site:q.site,escort:q.escort,name:q.name+(q.site===null?'':'改装店'),remaining:q.length};
+   d.cab={for:customer.id,paid:true,valet:true,site:q.site,escort:q.escort,drop:[q.path.at(-1).x,q.path.at(-1).z],name:q.name+(q.site===null?'':'改装店'),remaining:q.length};
    d.people=[null,self()];rideInfo.seat=1;trip.start=clock()+520;
    Roadside.observe(d);populate(active);
-   note((q.escort?'您乘电动车随行':'您已坐在副驾驶')+' · 代驾费 ¥'+q.fee)
+   note((q.escort?'您乘电动车随行':'您已坐在副驾驶')+' · 代驾费 '+money(q.fee))
  }
  function consume(){
    const {c,data:d,plan:q,route}=trip;
@@ -216,7 +216,6 @@ const Solo=(()=>{
  }
  function ride(dt){
    const {data:d}=trip;
-   if(downed()||race||trip.c.dead){clearDriver();return}
    if(d.valet){if(clock()>=d.valet.take)take();return}
    if(clock()>=trip.start){
      Curb.drive(dt,trip,finish);
@@ -289,7 +288,7 @@ const Solo=(()=>{
    if(!pay(price,action==='wash'?'自助洗车':'车辆养护'))return poor();
    if(action==='wash'){
      d.wash={...poseOf(s.c),at:clock()};washes.set(d.id,s);
-     return ok('正在洗车 · 已付 ¥'+price)
+     return ok('正在洗车 · 已付 '+money(price))
    }
    if(action==='repair'){
      d.hp=100;
@@ -300,16 +299,23 @@ const Solo=(()=>{
      d.fuel=trim(d.fuel+fuel(action==='fill'?100:25).add);
      if(s)s.c.motorEnergy=d.fuel
    }
-   if(owned)save(owned);ok('养护完成 · 已付 ¥'+price)
+   if(owned)save(owned);ok('养护完成 · 已付 '+money(price))
  }
  function tick(dt){
    if(!Online.solo){reset();return}
-   dt=clamp(dt,0,.12);clockMs+=dt*1000;
+   // The phone ticks before the street can stop a frame for missing tiles.
+   // Hold the local driver's pickup, fare and route until the road is ready.
+   const held=trip&&typeof WorldStream!=='undefined'&&WorldStream.moving;
+   dt=clamp(dt,0,.12);if(!held)clockMs+=dt*1000;
    // Reserve doors before the first ambient bike or side-parking pass.
    // Idle walkers reuse the station list without running vehicle logic.
    if(!vehicle&&customer===Online.solo&&!active&&!washes.size)return;
    if(!prepare())return;
-   if(trip){ride(dt);Roadside.tick()}
+   if(trip){
+     if(downed()||race||trip.c.dead)clearDriver();
+     else if(!held)ride(dt);
+     if(!held)Roadside.tick()
+   }
    for(const [id,s] of washes)if(clock()-s.data.wash.at>5000)washes.delete(id);
    if(vehicle)workshopDoor(dt);
    dashboard(performance.now())

@@ -302,21 +302,17 @@ const VehiclePieces=(()=>{
        const hinge=-swing-8-roof;
        swing=hinge>.81?5:-2*hinge
     }
-    const left=code&3,right=code>>2&3,midL=code>>4&3,midR=code>>6&3,backL=code>>8&3,backR=code>>10&3;
-    const front=code?max(left,right)/3:1,back=max(backL,backR)/3;
+    const front=code?max(code&3,code>>2&3)/3:1;
+    const contact=roof>=20480?roof-20480:-1,shift={};
+    if(contact>=0)roof=0;
     const fore=roof%16/15,middle=(roof>>4&15)/15,tail=(roof>>8&15)/15,offset=(roof>>12)*.5-1;
-    const attrs=parts[0].g.attributes,P=attrs.position.array,H=attrs.hinge.array,L=attrs.lacquer.array;
+    const attrs=parts[0].g.attributes,P=attrs.position.array,H=attrs.hinge.array;
     const out=P.slice(),co=cos(swing),si=sin(swing);
     for(let i=0,j=0;i<P.length;i+=3,j++){
        const X=P[i],Y=P[i+1],Z=P[i+2];
        let x=X,y=Y,z=Z,l=H[j*2]*8/65535,h=H[j*2+1]*8/65535;
-       if(l>6){
-          if(swing<0){
-             const dx=X+l-6,dz=Z+h-6;
-             x=6-l+co*dx+si*dz;z=6-h-si*dx+co*dz
-          }
-          l=2.48;h=0
-       }
+       const hinged=l>6,pinX=6-l,pinZ=6-h;
+       if(hinged){l=1.7+.02*((H[j*2]&7)+8*(H[j*2+1]&7));h=0}
        if(hit){
           const t=Z/max(.45,l),zone=t<-.49?0:t>.507?3:t>(hit>131071?.215:.096)?2:1;
           const k=(hit>>(4*zone+(X>=0?2:0))&3)/3,end=zone===0||zone===3;
@@ -328,36 +324,17 @@ const VehiclePieces=(()=>{
           if(h>0&&t<-.49)y+=max(0,-Z-h)*k*.184
        }
        if(wear&&l>0){
-          const along=abs(z)/l,end=ease(.57,1,along),sign=code>=4096?-1:1;
-          let side=clamp(.54+.47*x,.14,1);
-          if(code){
-             const u=ease(-.636,.636,X),mid=mix(midL,midR,u);
-             let local=clamp((mix(mid,mix(left,right,u),1-ease(-.821,-.24,Z/l))+
-               (mix(backL,backR,u)-mid)*ease(.24,.821,Z/l))/3);
-             if(round(L[j*4+3]/17)===7)local=max(local,Z<-.32?front*.853:Z>.571?back*.742:0);
-             side=.062+.938*local
-          }
-          const force=wear*side,dent=force*end,ripple=sin(X*16.3+Z*7.7)*sin(Y*14.4);
-          z-=Math.sign(z)*dent*(.163+(y<=.46?.086+.041*ripple:0));
-          x-=x*dent*(.061+.026*ripple);y+=dent*(.063-(y<=.46?.169:0)+.042*sin(x*7.9)+.034*ripple);
-          const door=(1-end)*ease(.56,.89,abs(x))*force;
-          x-=Math.sign(x)*door*(.083+.025*sin(13*y+3.7*z));
-          y-=door*.041;x+=ease(1.1,1.63,y)*wear*wear*.049*sign;
-          y-=ease(1,1.83,y)*side*wear*wear*.061;
-          if(buckled){
-             const severe=.44*ease(.056,.38,wear)+.56*ease(.34,.98,wear),fin=ease(.49,.973,along);
-             const seam=sin(8.4*Z+2.3*Y+.8*sin(6*X));
-             const crush=severe*fin*max(max(front,back)>.01&&Z*(front>=back?1:-1)<0?.45:0,ease(.05,.67,side));
-             z-=Math.sign(z)*crush*(.511+.088*seam+.059*ripple);
-             y+=crush*(ease(.32,.93,Y)*.56-.134+.072*seam+.062*sin(X*8));
-             x-=crush*(x*.134+.054*sign);
-             const bend=severe*door*(1-fin);x-=Math.sign(x)*bend*(.287+.077*seam);y-=bend*.129
-          }
+          GaragePlus.pressure(shift,X,Y,Z,l,code,wear,buckled,contact);
+          x+=shift.x;z+=shift.z;
           if(h>0){
              let k=clamp((wear*front-.161)*1.441)*(.323+.064*sin(clock*18.3));
              if(swing>4.5)k=min(k,.187);
              const u=max(0,-z-h);y+=u*k;z+=u*k*k*.51
           }
+       }
+       if(hinged&&swing<0){
+          const dx=x-pinX,dz=z-pinZ;
+          x=pinX+co*dx+si*dz;z=pinZ-si*dx+co*dz
        }
        if(roof){
           const w=Z/max(.45,l),depth=mix(middle,w<0?fore:tail,ease(.04,.77,abs(w)))*

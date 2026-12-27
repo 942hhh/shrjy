@@ -102,7 +102,7 @@ const StreetActors=(()=>{
    }
    return d
  }
- function release(item,x,y,z){
+ function release(item,x,y,z,remote=false){
    const data=hydrate(item);
    if(!data||![x,y,z].every(Number.isFinite)||obAt(x,y+.09,z,.34,1.78))return false;
    if(loose.has(item.key))return false;
@@ -110,7 +110,7 @@ const StreetActors=(()=>{
    const n=item.n?.streetKey===item.key&&item.n.captured&&!item.n.gathering?item.n:model;
    hide(data);
    const a=atan2(player.x-x,player.z-z);
-   Object.assign(n,model,{x,y,z,a,x0:x,z0:z,rest:a,heading:a,orbRecord:record,dead:false,captured:false,pooled:false,
+   Object.assign(n,model,{x,y,z,a,x0:x,z0:z,rest:a,heading:a,orbRecord:record,orbReleasedByMe:!remote,dead:false,captured:false,pooled:false,
      seated:false,courtSit:false,lie:false,pose:'',gathering:null,bringStool:false,streetDown:null,
      backAt:sim,backLine:false,stayQuiet:sim+6.3,walkAway:sim+3.28,vy:0,vx:0,vz:0});
    loose.set(item.key,n);if(!Object.isFrozen(item))item.n=n;
@@ -118,7 +118,7 @@ const StreetActors=(()=>{
  }
  function restore(d,x,y,z){
    if(!valid(d))return false;
-   if(x!=null)return loose.get(d.key)||release(hydrate(d),x,y,z);
+   if(x!=null)return loose.get(d.key)||release(hydrate(d),x,y,z,true);
    const n=loose.get(d.key);
    if(n){silence(n);n.dead=true}
    loose.delete(d.key);

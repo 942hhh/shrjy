@@ -130,7 +130,17 @@ const SurfacePages=(()=>{
      if(f){f.attr=a;fields.push(f)}
    }
    if(!fields.length)return;
-   if(site&&range<9070&&hasOutline(site))site.distant=outline(g);
+   if(site&&range<9070&&hasOutline(site)){
+     site.distant=outline(g);
+     // Only shrink the residency of a complete base with a usable proxy.
+     // Keep the original visibility and contact ranges, plus a runway
+     // beyond both the close-up threshold and the site's furthest corner.
+     // Forest visibility follows its campus base, including edge groves.
+     if(globalThis.parkAppleMobile&&globalThis.parkMemorySaver&&site.distant.index.count&&!site.uestc?.groves?.length){
+       const edge=Math.max(near,Math.hypot(site.w,site.d));
+       range=Math.min(range,Math.max(1000,edge+240))
+     }
+   }
    const job={mesh,x,z,range,near,site,fields};
    pages.add(job);release(job,true)
  }
@@ -157,7 +167,16 @@ const SurfacePages=(()=>{
      const d=(x-job.x)**2+(z-job.z)**2;
      if(d<=(job.range+margin)**2)continue;
      if(job.site?.outline&&d>(9070+margin)**2)discardOutline(job.site,false);
-     if(!job.cold)release(job);
+     if(!job.cold){
+       release(job);
+       // The old base can leave while still in view. Hand it directly
+       // to its precomputed outline, even if other silhouettes are queued.
+       const s=job.site;
+       if(job.cold&&s&&job.range<s.far&&d<s.far*s.far&&s.distant?.index.count){
+         if(!s.outline)silhouette(s);
+         s.outline.visible=true
+       }
+     }
      else if(job.cursor||job.fields[0].result){
        job.cursor=0;
        for(const f of job.fields)f.result=f.words=null

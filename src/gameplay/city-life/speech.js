@@ -73,7 +73,9 @@ function previousLine(line,n,time){
  return {text:line.text,tone:line.tone,at:time,end:min(line.end,time+2.15)}
 }
 function speak(n,pair,k,priority=1,second=false,cab=null){
- if(!n||!(cab?cabVisible(cab,n):able(n))||!pair||(!second&&voice&&sim<voice.end&&priority<voice.priority))return false;
+ const spill=k==='play'&&n?.quaySpill?.();
+ if(!n||!(cab?cabVisible(cab,n):spill||able(n))||!pair||(!second&&voice&&sim<voice.end&&priority<voice.priority))return false;
+ if(k==='play'&&n.quayAudible&&voice&&voice.priority>=priority&&sim<voice.end&&!voice.n.quayAudible)return false;
  const start=second?2:0;
  if(!pair[start])return false;
  const text=pair[start+(english()?1:0)]||pair[start];
@@ -81,7 +83,7 @@ function speak(n,pair,k,priority=1,second=false,cab=null){
  const end=sim+length*1.5;
  const previous=voice&&voice.round===rounds[gate]&&voice.cab===cab&&voice.priority<=priority?
    previousLine(voice,n,sim):null;
- voice={n,text,k,priority,at:sim,end,x:null,y:null,edge:'',vehicle:!!vehicle,cab,round:rounds[gate],previous};
+ voice={n,text,k,priority,at:sim,end,x:null,y:null,edge:'',vehicle:!!vehicle,cab,round:rounds[gate],previous,spill:!!spill};
  // The HUD measures the visible line together with its exclusion zones.
  // Multiple speech events in one simulation step must not force multiple
  // page layouts, especially if a task takes precedence before the draw.
@@ -146,6 +148,7 @@ function cheer(event,pos,kind){
 }
 function gesture(n,base,head,face){
  StreetResponse.gesture(n,head,face);
+ if(n.quayMask&&!n.source&&!n.alarmed&&able(n))n.quayMask(n,head,face);
  if(n.streetLook)ChengduDress.wear(n,base,head,face);
  // A greeting may raise the free hand, never release the leash.
  if(n.hound&&!n.streetDown&&!n.captured&&!n.down&&!n.dead){
@@ -239,7 +242,7 @@ function conversation(p){
  if(!alive()||director||viewer||mutedUI||gate||player.fly||player.swim||race||player.stool&&!sitting||busyScene||shootout||aiming)return;
  if(voice&&voice.end>sim&&voice.priority>=3)return;
  if(abs(p.y)>=6.5){
-   if(now>=talkEnd+.33&&!(guard.alarmTime>0)&&sim>=nextLine&&!playing(guard))rideBy(p);
+   if(!TaxiTalk.seated(vehicle)&&now>=talkEnd+.33&&!(guard.alarmTime>0)&&sim>=nextLine&&!playing(guard))rideBy(p);
    return
  }
  if(sim>=monsterAt){
@@ -254,7 +257,7 @@ function conversation(p){
      }
    }
  }
- if(now<talkEnd+.33||guard.alarmTime>0)return;
+ if(now<talkEnd+.33||guard.alarmTime>0||TaxiTalk.seated(vehicle))return;
  if(voice&&sim<voice.end){
    if(voice.followUp&&!vehicle&&!sitting&&!paused&&!hudPause)PhoneUncle.followUp(voice);
    return
@@ -317,7 +320,14 @@ function liftLine(el,state,time){
  return q
 }
 function pin(el,n,state,time=sim){
- const head=(state.cab?cabHead(state.cab):V(n.x,n.y+faceHeight(n)+.105,n.z)).applyMatrix4(camera.matrixWorldInverse);
+ const head=state.cab?cabHead(state.cab):V(n.x,n.y+faceHeight(n)+.105,n.z);
+ if(state.pass)head.y=n.y+max(2.1,n.def.h+.46);
+ if(state.spill&&n.tilt){
+   // Match the lowered hips and backward pitch of the struck character.
+   const lean=n.tilt,reach=.81*sin(1.42*lean);
+   head.set(n.x-sin(n.a)*reach,n.y+1.14-.56*lean+.91*cos(1.42*lean),n.z-cos(n.a)*reach)
+ }
+ head.applyMatrix4(camera.matrixWorldInverse);
  const basis=camera.projectionMatrix.elements,front=head.z<-.016;
  let dx=head.x*basis[0]*W*.5,dy=-head.y*basis[5]*H*.5;
  if(front){dx/=-head.z;dy/=-head.z}
@@ -339,7 +349,7 @@ function pin(el,n,state,time=sim){
  const compact=W<=1010||H<=580;
  const top=(inset?max(52,H*.14):compact?max(37,H*.078):max(82,H*.168))+h*.5;
  const low=H-(inset?H*.32:max(85,H*.203))-h*.5;
- let x=W*.5+dx,y=H*.5+dy-h*.5-7;
+ let x=W*.5+dx,y=H*.5+dy-h*.5-(state.pass?29:7);
  let edge='';
  const maxX=W-w-margin,minX=w+margin;
  const lateral=!front||x<0||x>W,outer=H*.5+dy<0||H*.5+dy>H;
@@ -396,28 +406,32 @@ function anchor(el,n,end=now){
  legacy.end=end;pin(el,n,legacy,now);return true
 }
 function paint(){
- TrikeCall.advance();paintCooking();
+ TrikeCall.advance();TaxiTalk.advance();paintCooking();
+ // Keep the vendor's one startled reply on the actual tumbling body.
+ const spill=voice?.spill&&voice.n.quaySpill?.();
  const departing=voice?.departure&&voice.n.gathering?.gone&&!voice.n.dead&&!voice.n.streetDown&&!voice.n.down&&!voice.n.captured;
- if(!voice||!alive()||sim>=voice.end||!(voice.cab?cabVisible(voice.cab,voice.n)&&cars.includes(voice.cab):departing||able(voice.n))||viewer||director||mutedUI||
+ if(!voice||!alive()||sim>=voice.end||voice.pass&&(vehicle!==voice.pass||race!==voice.heat||race?.finished||!cars.includes(voice.n))||
+    !(voice.cab?cabVisible(voice.cab,voice.n)&&cars.includes(voice.cab):departing||spill||able(voice.n))||viewer||director||mutedUI||
     voice.round!==rounds[gate]||gate&&!(voice.priority===4&&(gate==='angling'||gate==='bottle'))||Subway.active()||
-    !gate&&paused||spotDistance(voice.cab||voice.n,vehicle||player)>(voice.vehicle?85:33)**2){
+    !gate&&paused||(voice.k==='play'&&voice.n.quayAudible?!voice.n.quayAudible():
+      spotDistance(voice.cab||spill||voice.n,vehicle||player)>(voice.vehicle?85:33)**2)){
    voices.hidden=true;return
  }
  const prior=$('speech');
  if(!prior.hidden&&voice.priority===1){voices.hidden=true;return}
  if(!prior.hidden)prior.hidden=true;
  if(voice.vw==null){caption.textContent=voice.text;voices.dataset.tone=voice.tone}
- voices.hidden=false;pin(voices,voice.n,voice);
+ voices.hidden=false;pin(voices,spill||voice.n,voice);
  const elapsed=sim-voice.at,remaining=voice.end-sim;
  voices.style.opacity=String(clamp(min((elapsed+.075)*7,remaining*4.7)))
 }
 function resetDialogue(){
- legacy=null;
+ legacy=null;PassTalk.reset();
  caption.textContent='';voices.hidden=true;voice=answer=null;applause=new WeakMap();
  previousRide=-1;nextRide=0;
  utterances=replyCount=cheers=0;lastTopics.length=0;
  const dice=new Uint32Array(1);
  globalThis.crypto?.getRandomValues?.(dice);
  lastHail=since=lastMonster=-30;nextLine=1.1;monsterAt=0;topicSeed=dice[0]||1;lastThreat='';
- TrikeCall.reset();lastSaid.clear();groupsOfLines.clear();heard.clear()
+ TrikeCall.reset();TaxiTalk.reset();lastSaid.clear();groupsOfLines.clear();heard.clear()
 }

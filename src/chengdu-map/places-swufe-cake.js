@@ -39,7 +39,7 @@ function swufeCakeCart(){
   // The vertical menu board also gives the narrow frame an impact surface.
   panel(-1.293,0,.403,.059,.272,2.374,dark);
   hit(...point(-1.293,0),.403,.059,.272,2.374,-a);
-  for(const [i,t] of ['五','元','一','个'].entries())label(t,-1.293,.045,1.977-i*.26,.238,.248,ivory);
+  for(const [i,t] of ['五','蓉','币','一','个'].entries())label(t,-1.293,.045,2.114-i*.219,.21,.202,ivory);
   for(const y of [.417,.494,1.043])panel(-1.293,.033,.312,.015,y,y+.038,orange);
   // Two striped windbreaks behind the griddle keep the serving side open.
   for(const side of [-1,1]){

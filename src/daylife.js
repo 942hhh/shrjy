@@ -1,7 +1,7 @@
 // Small, walk-up street stalls share the ordinary seat ledger and the lifetime of their chassis.
 Object.assign(civicSigns,{
  519:['钟水饺','CHILI  DUMPLINGS','#9d3224','#ffefb1'],
- 520:['手搓冰粉','ICE  JELLY','#1b625d','#ffecac'],
+ 520:['红糖冰粉','BROWN  SUGAR  JELLY','#1b625d','#ffecac'],
  521:['蛋烘糕','EGG  PANCAKES','#7b3520','#ffe2a3'],
  522:['皇庭小集','MARKET   /   17:00','#323f45','#ffe5aa'],
  643:['铁板炒面','WOK   NOODLES','#9b2e1c','#fff0b5'],
@@ -11,18 +11,22 @@ Object.assign(civicSigns,{
  647:['云南米线','RICE   NOODLES','#214971','#fff5da']
 });
 const ChengduStalls=(()=>{
- const {menu,sites:atlas,base}=/*@chengdu-stalls*/{};
+ const {menu,sites:atlas,base,desserts}=/*@chengdu-stalls*/{};
  /* @include gameplay/stalls/placement.js */
  /* @include gameplay/stalls/service.js */
+ /* @include gameplay/stalls/desserts.js */
+ /* @include gameplay/stalls/dessert-menu.js */
  /* @include gameplay/stalls/signs.js */
+ /* @include gameplay/stalls/dessert-art.js */
  /* @include gameplay/stalls/art.js */
  return {tick,draw,shadows,reset,near,find,blocked,lowerHands,offer,welcome,mark,cooling,inspect,nearby,serving,
-   receiptTitle:p=>menu[p.menu][0]}
+   dessert,dessertBuy,dessertQuote,dessertStops,receiptTitle:p=>menu[p.menu][0]}
 })();
 const Daylife=(()=>{
  const food=[],colors=[0xc94229,0x168581,0xe58a31],wood=0xa66946,iron=0x232e33;
  const market=/*@river-menu*/[];
  const hejiMenu=/*@heji-menu*/{};
+ /* @include gameplay/jiangfeng-host.js */
  /* @include city/software-park/heji.js */
  /* @include city/software-park/river-stalls.js */
  /* @include city/software-park/street-food.js */
@@ -57,6 +61,7 @@ const Daylife=(()=>{
    f(.721,1.276,0,.564,.016,.51,[0x8d3521,0xecdea9,0xf3ba47][i],4,0,pillars);
    for(let j=0;j<7;j++)f(.721+.188*sin(j*.898),1.307,.187*cos(j*.898),.095,.065,.114,i===2?0xe19c40:i===1?0xbd6451:0xf7d392,0,0,greens);
    let p=addOutdoorSeat(o,a,title);Object.assign(p,{mealId,price,hp,food:i,kind:'food',reach:2.68,y:1.33,x:x+si*.469,z:z+co*.469,smx:x+co*.72,smz:z-si*.72});
+   if(mealId===11)Object.assign(p,{menu:13,energy:market[mealId][7],english:'Brown sugar ice jelly'});
    food.push(p)
  }
  function cafe(x,z,hue,a=0){
@@ -91,7 +96,8 @@ const Daylife=(()=>{
  }
  function build(){
    food.length=0;
-   heji.install();
+   heji.install();Dice.install();Tofu.install();
+   if(typeof CDPlaces!=='undefined')for(const area of CDPlaces.extras||[])area.installSeats?.();
    for(let [u,v,r,k] of [[645,775,1.32,7],[645,793,1.186,10],[646,804,1.291,4],[732,776,1.29,10],[732,789,1.33,3],[732,803,1.203,9],[680,812,.97,7],[699,812,1.24,3]]){
       const [x,z]=gp(42,u,v);
       if(obAt(x,.08,z,1.82,3.28))continue;
@@ -135,7 +141,7 @@ const Daylife=(()=>{
 
  }
  function draw(){
-   ChengduStalls.draw();heji.draw();
+   ChengduStalls.draw();heji.draw();Tofu.draw();
    const c=camera.position;
    for(const p of food){
       if(!liveStop(p)||abs(c.x-p.x)>32||abs(c.z-p.z)>32||abs(c.y)>14||p.food===1)continue;

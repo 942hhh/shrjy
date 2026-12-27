@@ -13,17 +13,17 @@ const Online=(()=>{
  function roomHour(ms,start){
    return (8+(start==null?0:max(0,ms-start)%(daySeconds*1000)*24/(daySeconds*1000)))%24
  }
- // Retain the day parity which the wall clock deliberately discards.
+ // Retain the four-day cycle which the wall clock deliberately discards.
  // A short arena match shares the same weather on all clients, even if
  // they joined after takeoff. Vary its first day with the match start.
  function roomWeatherSeconds(ms,start,arena){
    if(start==null)return 0;
-   const extra=arena&&Math.floor(start/1000)%2?daySeconds:0;
-   return (max(0,ms-start)+extra*1000)%(daySeconds*2000)/1000
+   const extra=arena?Math.floor(start/1000)%4*daySeconds:0;
+   return (max(0,ms-start)+extra*1000)%(daySeconds*4000)/1000
  }
  const mods=()=>inArena?[ZoneNet,FieldNet,RubbleNet,Arena]:[ZoneNet,FieldNet,MotorNet,ActivityNet,RubbleNet,TransitNet,HospitalNet,WalkNet,FleetNet,BoardNet,parkSiege];
  const all=(fn,...args)=>{for(const m of mods())m[fn]?.(...args)};
- const money=n=>'¥'+Number(n).toLocaleString('zh-CN');
+ const money=n=>ItemPrice.money(n);
  // Only display a confirmed hit on the authoritative response. The short
  // cyan pulse reports local dispatch, even when that response is delayed.
  const outstanding=new Map();
@@ -117,7 +117,7 @@ const Online=(()=>{
      receipts.tick();if(!inArena)lifeTick();
    }else{RubbleNet.tick(dt);soloTick(dt)}
  }
- function draw(){if(me){drawOthers();all('draw')}else{RubbleNet.draw();if(soloShown){MotorNet.draw();soloWorkDraw()}}}
+ function draw(){if(me){drawOthers();all('draw')}else{RubbleNet.draw();streetNames.solo();if(soloShown){MotorNet.draw();soloWorkDraw()}}}
  /* @include online/street-chat.js */
  /* @include online/nametags.js */
  /* @include online/transport.js */
@@ -150,8 +150,9 @@ const Online=(()=>{
  /* @include online/phone-grip.js */
  /* @include online/phone.js */
  return {init,tick,draw,metroPlayers(){if(me&&!inArena&&connected)drawOthers()},courtPeers(){if(me&&!inArena&&connected&&gate==='tennis')drawOthers()},hosted,editSoloLook,get solo(){return soloUser()},spendSolo,send,position,get cityLink(){return cityLink},get nodeHits(){return nodeHits},get rememberLogin(){return rememberHere},photoFrame,lifeSend,get life(){return life},receipts,canFire,notice,padKey,userInput(){if(me||locker)input=true},peers,esc,home,phone,close,locate,login,logout,forgetLogin,accountMenu,menu,chooser,icons:avatar,money,
+  get shift(){return shift},
   get weatherSeconds(){return roomWeatherSeconds(netNow(),inArena?(Arena.state.startedAt||null):sunriseAt,inArena)},
-  get arena(){return inArena},get hour(){return roomHour(netNow(),inArena?(Arena.state.startedAt||null):sunriseAt)},get serverNow(){return netNow()},get latency(){return ping},get me(){return me},get active(){return !!me},get connected(){return connected},
+  get arena(){return inArena},get hour(){return roomHour(netNow(),inArena?(Arena.state.startedAt||null):sunriseAt)},get streetStart(){return sunriseAt},get serverNow(){return netNow()},get latency(){return ping},get me(){return me},get active(){return !!me},get connected(){return connected},
   get coastingOffline(){return !connected&&lostAt&&Date.now()-lostAt<4000&&!document.hidden&&localTravel()},
   contact:()=>phoneFeedback.open(),boards:BoardNet,ear,basket,phoneHeld,phoneFrame,phoneRepaint,get writingChat(){return streetChat.writing()},
   chalk,homeRest,playerTint:streetNames.tint,get tracked(){return peers.get(tracking)},get page(){return gate==='phone'?title:''},get bySlot(){return bySlot}}

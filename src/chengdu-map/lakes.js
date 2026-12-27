@@ -19,15 +19,23 @@ const SouthLakes=(()=>{
  const regions=southLakeGeometry.map(region);
  const park=typeof peoplesParkWater!=='undefined'?region(peoplesParkWater):null;
  const dayuan=typeof dayuanWater!=='undefined'?region(dayuanWater):null;
- // Both northern cuts share one terrain sheet. Keep the site order by
+ // The northern cuts share one terrain sheet. Keep the site order by
  // increasing Z so the rectangles between cuts never cover either lake.
  const campus=typeof qingshuiWater!=='undefined'?region(qingshuiWater):null;
  // These base reaches are already included in the triangulated lake.
  // Both the street server's fishing grid and client skip the old ribbons.
  const replacesRiver=id=>!!campus&&(id===75||id===78||id===79||id===80||id===84);
  const downtown=[campus,park].filter(Boolean),westLakes=dayuan?[dayuan]:[],all=regions.concat(downtown,westLakes);
+ // CDData is declared later in the combined client, while the standalone
+ // lake query tools can omit the road decoder entirely.
+ let wangjiang;
+ function campusPools(){
+   wangjiang=typeof CDData!=='undefined'&&CDData.wangjiangWater?CDData.wangjiangWater.map(region):[];
+   downtown.push(...wangjiang);all.push(...wangjiang)
+ }
  function at(x,z){
-   const local=z< -20000?campus:z< -4800?park:dayuan;
+   if(!wangjiang)campusPools();
+   const local=z< -20000?campus:z< -10700?park:z< -9900?wangjiang[z<=wangjiang[0]?.Z?0:1]:dayuan;
    if(z<4100?(!local||z<local.z||z>local.Z||x<local.x||x>local.X):z>16630||x< -3020||x>2600)return null;
    for(const l of z<4100?(local===dayuan?westLakes:downtown):regions){
      if(x<l.x||x>l.X||z<l.z||z>l.Z)continue;
@@ -42,6 +50,7 @@ const SouthLakes=(()=>{
  }
  const has=(x,z)=>!!at(x,z);
  function near(x,z,r){
+   if(!wangjiang)campusPools();
    for(const l of all){
      if(x+r<l.x||x-r>l.X||z+r<l.z||z-r>l.Z)continue;
      if(has(x,z))return true;
@@ -59,6 +68,7 @@ const SouthLakes=(()=>{
    return false
  }
  function draw(g,x,z,s,w,h){
+   if(!wangjiang)campusPools();
    const r=(w+h)*.55/s;
    if(typeof dayuanPark!=='undefined'&&abs(x+2447)<r+310&&abs(z+981)<r+236){
      g.beginPath();
@@ -96,6 +106,7 @@ const SouthLakes=(()=>{
    mesh.name=l.name;mesh.renderOrder=2;scene.add(mesh);fxLayers.push(mesh)
  }
  function build(a,index,rect,lft,top,rgt,end,central=false){
+   if(!wangjiang)campusPools();
    const sheet=[],idx=[];let cursor=top;
    for(const l of central==='dayuan'?westLakes:central?downtown:regions){
      const {x,z,X,Z,v}=l,land=a.length/3,water=sheet.length/3;
@@ -125,23 +136,19 @@ const SouthLakes=(()=>{
    geo.setAttribute('position',new T.BufferAttribute(new Float32Array(sheet),3));geo.setIndex(idx);
    const material=new T.ShaderMaterial({
      uniforms,side:T.DoubleSide,
-     vertexShader:`varying vec3 p;void main(){
-       p=position;gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*(p-cameraPosition),1.);
+     vertexShader:`varying vec3 toLake;void main(){
+       toLake=position-cameraPosition;
+       gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*toLake,1.);
      }`,
      fragmentShader:sampleShadow+glnoise+cdRiverTint+`
-       varying vec3 p;uniform float clock;
+       varying vec3 toLake;uniform float clock;
        void main(){
-         float d=distance(p,cameraPosition);
-         vec3 dir=(p-cameraPosition)/max(.01,d);
-         vec3 haze=hazeColor(dir),tex,emit;
-         riverTint(p,dir,clock,tex,emit);
+         float width=max(length(dFdx(toLake)),length(dFdy(toLake)));
+         float d=length(toLake);
+         vec3 dir=toLake/max(.01,d),p=toLake+cameraPosition;
          float sh=d<320.?mix(shadow(p,vec3(0.,1.,0.)),1.,smoothstep(172.,320.,d)):1.;
-         float k=noise(p.xz*.041+vec2(.1,.05)*clock);
-         tex*=mix(vec3(.72,.985,.86),vec3(1.06,1.,1.05),k);
-         vec3 c=tex*(ambientColor()*.82+sunColor()*max(0.,sun.y)*sh)+emit;
-         float grazing=pow(1.-abs(dir.y),3.);
-         c=mix(c,haze,.28*grazing);
-         c=mix(c,haze,cityAir(d));
+         vec3 c=channelSurface(p,dir,d,width,clock,sh);
+         c=mix(c,hazeColor(dir),cityAir(d));
          gl_FragColor=vec4(underwater(c,p,dir,d,clock),1.);
        }`
    });

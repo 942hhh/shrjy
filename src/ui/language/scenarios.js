@@ -588,7 +588,7 @@ lex(`
 已取消进食，未扣款|Meal canceled. No charge.
 摊位暂时关闭，未扣款|The stall closed. No charge.
 摊位暂时关闭，请稍后再来|The stall is closed for repairs. Try again later.
-金币不足|Not enough coins
+蓉币不足|Not enough Rongbi
 吃完回血|Heal after eating
 吃完扣款|Pay when finished
 刚吃过，稍后再来|Give it a moment before another meal

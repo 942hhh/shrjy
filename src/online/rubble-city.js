@@ -383,7 +383,14 @@ function moveAside(j){
      if(!blocked(x,Y,z))fallback=[x,Y,z,range]
    }
  }
- if(fallback)clear(...fallback)
+ if(fallback)return clear(...fallback);
+ // Only the centres of a handful of sealed exhibition halls have no
+ // reachable ground in that radius. Never pick a distant arbitrary spot.
+ const spot=hallExit(j.k,e.x,e.z);
+ if(spot){
+   const [x,z]=spot,y=(car?contactY(x,z,1.6,true):floorAt(x,1.6,z,r))+.05;
+   if(Number.isFinite(y)&&y>=-.4&&y<=2.6&&!blocked(x,y,z,true))clear(x,y,z,hypot(x-e.x,z-e.z))
+ }
 }
 function finish(j,silent=false){
  if(j.k[0]==='v')for(const id of j.seen){

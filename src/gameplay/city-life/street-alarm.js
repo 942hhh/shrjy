@@ -222,7 +222,9 @@ const StreetAlarm=(()=>{
    }
    if(!available()){sounds.length=0;for(const s of running)finish(s,false);return}
    for(const s of running){
-     if(s.done){finish(s,false);continue}
+     // A long jump can retire the old district between two frames. A
+     // runner outside the contact ring must not rebuild collision there.
+     if(s.done||p&&(s.x-p.x)**2+(s.z-p.z)**2>176**2){finish(s,false);continue}
      s.elapsed+=dt;
      const ready=s.turnTime??.76;
      s.alarmFall=s.fall=s.turnTime?0:min(clamp(s.elapsed/.18),clamp((.76-s.elapsed)/.28));

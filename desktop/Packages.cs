@@ -20,6 +20,7 @@ namespace ChengduPark {
         internal const int PageLimit=3<<20, CityLimit=64<<20, PosterLimit=4<<20;
         internal readonly byte[] Page, City, Poster;
         internal readonly string Release, Digest, Script, Image;
+        internal readonly Version GameVersion;
         internal readonly int Size;
         internal string Identity { get { return Release+":"+Digest; } }
 
@@ -46,6 +47,7 @@ namespace ChengduPark {
             html=Regex.Replace(html,token,"const visit='';");
             Page=Encoding.UTF8.GetBytes(html);
             string version=Read(html,@"id=""loadVersion"">(V[0-9]+\.[0-9]+\.[0-9]+)<");
+            if(!Version.TryParse(version.Substring(1),out GameVersion))throw new InvalidDataException("Invalid game version");
             Release=version+"-"+Read(html,@"<meta name=""park-build"" content=""([0-9a-f]{16})"">");
             Digest=Read(html,@"<meta name=""park-package"" content=""([0-9a-f]{64})"">");
             Script="/city-"+Digest.Substring(0,16)+".js";
@@ -55,7 +57,7 @@ namespace ChengduPark {
                 throw new InvalidDataException("Inconsistent game package");
         }
         internal Package(Package meta,byte[] city,byte[] poster) {
-            Page=meta.Page; Release=meta.Release; Digest=meta.Digest; Size=meta.Size;
+            Page=meta.Page; Release=meta.Release; GameVersion=meta.GameVersion; Digest=meta.Digest; Size=meta.Size;
             Script=meta.Script; Image=meta.Image;
             if(city.Length!=Size || Hash(city)!=Digest || poster.Length<1 || poster.Length>PosterLimit ||
                Image!="/vista-"+Hash(poster).Substring(0,16)+".webp")
@@ -91,24 +93,49 @@ namespace ChengduPark {
             if(bytes.Length!=length)throw new EndOfStreamException();
             return bytes;
         }
-        static Package Open(string path) {
+        static Package Open(string path,string expected=null) {
             using(var input=new BinaryReader(File.Open(path,FileMode.Open,FileAccess.Read,FileShare.Read|FileShare.Delete))) {
                 if(Encoding.ASCII.GetString(input.ReadBytes(8))!=Magic)throw new InvalidDataException();
                 string digest=Encoding.ASCII.GetString(input.ReadBytes(64));
                 var html=Part(input,Package.PageLimit);
                 if(Package.Hash(html)!=digest)throw new InvalidDataException();
-                var p=new Package(new Package(html),Part(input,Package.CityLimit),Part(input,Package.PosterLimit));
+                var meta=new Package(html);
+                if(expected!=null && meta.Release!=expected)return null;
+                var p=new Package(meta,Part(input,Package.CityLimit),Part(input,Package.PosterLimit));
                 if(input.BaseStream.Position!=input.BaseStream.Length)throw new InvalidDataException();
                 return p;
             }
         }
-        internal Package Local() {
-            foreach(var path in new[]{Active,Previous}) {
-                try { if(File.Exists(path))return Open(path); }
-                catch(IOException){} catch(InvalidDataException){} catch(UnauthorizedAccessException){}
-                catch(DecoderFallbackException){} catch(RegexMatchTimeoutException){}
+        static Package Cached(string path,string expected=null) {
+            try { if(File.Exists(path))return Open(path,expected); }
+            catch(IOException){} catch(InvalidDataException){} catch(UnauthorizedAccessException){}
+            catch(DecoderFallbackException){} catch(RegexMatchTimeoutException){}
+            return null;
+        }
+        internal async Task<Package> Local(Task<string> checking) {
+            var active=Cached(Active);
+            var cached=active??Cached(Previous);
+            if(cached==null)return Package.BuiltIn();
+            // A verified live rollback wins, even if this EXE is newer.
+            string live=await checking.ConfigureAwait(false);
+            if(cached.Release==live)return cached;
+            if(active!=null && live!=null) {
+                var rollback=Cached(Previous,live);
+                if(rollback!=null)return rollback;
             }
-            return Package.BuiltIn();
+            // Extracting a new Windows build keeps the old profile. Prefer
+            // its bundled client over an earlier version, even offline. A
+            // fingerprint is not ordered: retain same-version cache patches.
+            var app=Assembly.GetExecutingAssembly().GetName().Version;
+            var installed=new Version(app.Major,app.Minor,app.Build);
+            if(installed==cached.GameVersion)return cached;
+            bool upgrade=installed>cached.GameVersion;
+            if(!upgrade && (live==null || !live.StartsWith("V"+installed+"-",StringComparison.Ordinal)))return cached;
+            try {
+                var bundle=Package.BuiltIn();
+                return upgrade||live==bundle.Release?bundle:cached;
+            } catch(InvalidDataException){} catch(DecoderFallbackException){} catch(RegexMatchTimeoutException){}
+            return cached;
         }
         void Commit(Package pack,CancellationToken cancel) {
             Directory.CreateDirectory(folder);

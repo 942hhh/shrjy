@@ -170,7 +170,7 @@ function updateBoard(r){
    const tie=r.over&&Number.isFinite(p.gap)&&r.riders.some(b=>b!==p&&b.finish==null&&!b.out&&b.marker===p.marker);
    const state=p.finish!=null?stamp(p.finish):p.out?'已退赛':p.away?'重连中':r.over?'未完赛 '+p.marker+'/'+(r.stations*r.laps)+(tie?' · 距门 '+p.gap+' m':''):round(max(0,p.progress))+' m';
    return '<div class="'+(p.me?'mine':p.out?'netOut':'')+'"><b>'+String(p.rank).padStart(2,'0')+'</b><strong class="netName" translate="no">'+
-    esc(p.name)+'</strong><span>'+(p.gain?'¥'+p.gain:p.me?'你':p.ai?'电脑':'')+'</span><em>'+state+'</em></div>'
+    esc(p.name)+'</strong><span>'+(p.gain?Online.money(p.gain):p.me?'你':p.ai?'电脑':'')+'</span><em>'+state+'</em></div>'
  }).join('');
  if(list.innerHTML!==rows)list.innerHTML=rows;
  const extra=$('clubLive');
@@ -182,7 +182,7 @@ function score(r){
  Online.close();
  const title=r.finished?(r.me.finish==null?'未在时限内完赛':'第 '+r.place+' 名 · 比赛完成'):r.row.name;
  const net=r.me.gain-r.fee;
- const note=r.finished?'参赛费用 ¥'+r.fee+'　·　实际收支 '+(net>0?'+':'')+net+' 元　·　极速 '+round(3.6*r.best)+' km/h':
+ const note=r.finished?'参赛费用 '+Online.money(r.fee)+'　·　实际收支 '+(net>0?'+':'')+Online.money(net)+'　·　极速 '+round(3.6*r.best)+' km/h':
    (r.solo?'单人参赛':'组队比赛')+' · '+(r.course?.water?'锦江快艇':carLabel(r.car.style))+' · 退赛不退款';
  openSheet('cup','<div class="window cupPage"><div class="cupKicker">成都车友会　/　ONLINE</div><h2>'+esc(title)+'</h2>'+
    (r.finished&&r.me.finish!=null?'<div class="raceReceipt"><span>本次用时　'+CupView.resultTime(r.me.finish)+'</span><strong id="racePaid">+'+Online.money(r.me.gain)+'</strong></div>':'')+

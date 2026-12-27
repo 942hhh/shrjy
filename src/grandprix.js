@@ -30,8 +30,8 @@ const GrandPrix=(()=>{
   districts.push({id:pinId,name:'环球飞环 · 双层赛车场',short:'环球飞环',x:-875,z:-3040,a:-896,b:-3004,h:1.46,side:-1,u:invU(-875),v:invV(-3040),shot:[-744,-2847,121,-865,-3100,3,52],hint:'在停车区按提示上车，选择报名两圈赛'});
  }
  const road=c=>c&&!c.dead&&!c.rig&&c.def&&cars.includes(c);
- const styles=()=>Array.from(new Set([road(vehicle)?vehicle.style:2,20,21,2]));
- const isBike=id=>id===20||id===21;
+ const styles=()=>Array.from(new Set([road(vehicle)?vehicle.style:2,20,21,41,45,42,44,43,46,2]));
+ const isBike=id=>!!drivingProfiles[id]?.motorbike;
  const clock=t=>CupView.resultTime(t);
  function park(){
   rentals.clear();
@@ -135,7 +135,7 @@ const GrandPrix=(()=>{
   let c=rentals.get(style);
   if(!road(c)||c.passenger||c.driver||c.bot||c===guard?.newRide){
    const p=GlobalTrack.at(-22);
-   c=addCar(p.x,p.z,p.a,style===20?0xef4523:style===21?0x232b35:0xf7c32a,style,false,false);rentals.set(style,c)
+   c=addCar(p.x,p.z,p.a,style===20?0xef4523:style===21?0x232b35:style===2?0xf7c32a:drivingProfiles[style].color,style,false,false);rentals.set(style,c)
   }
   return c
  }
@@ -157,7 +157,7 @@ const GrandPrix=(()=>{
   const r=race={cup:true,car,circuit:q,laps:q?rounds:2,times:[],lapStart:0,row:{name:q?.name||'环球飞环'},riders:[],time:0,countdown:3,place:1+floor(field/2),lap:1,lastLap:0,best:0,finished:false,started:false};
   let b=0;
   for(let i=0;i<field;i++){
-   const me=i===floor(field/2),[name,id,color,pace]=me?['你',style,car.color,1]:q?classRival(q,style,b++):rivals[b++];
+   const me=i===floor(field/2),[name,id,color,pace]=me?['PP',style,car.color,1]:q?classRival(q,style,b++):rivals[b++];
    const row=floor(i/2);
    const progress=q?Circuits.grid(q,i):-5-row*7.6-i%2*1.55-Math.sign(row-middle)*extra,pt=track.at(progress);
    const c=me?car:addCar(pt.x,pt.z,pt.a,color,id,false,false);

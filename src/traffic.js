@@ -8,12 +8,21 @@ function walkTown(delta){
   if(n.walkId&&!ZoneNet.local(n.walkId))continue;
   let t=delta;
   const ds=(view.x-n.x)**2+(view.z-n.z)**2;
+  if(n.outing&&ds>280**2&&!n.walkId&&!n.follow&&!n.down&&!n.rescuedDown&&!n.panic&&
+     !n.angry&&!n.strike&&abs(n.vy)+abs(n.vx)+abs(n.vz)<.1)continue;
   if(ds>range*range&&!n.follow&&!n.panic&&!n.down&&!n.angry&&!n.guest&&!n.strike&&!n.rescuedDown&&abs(n.vy)+abs(n.vx)+abs(n.vz)<.1){
      n.sleep=(n.sleep||0)+delta;
      if(n.sleep<(ds>(range+91)**2?.61+(n.id%17)*.032:.124))continue;
      t=min(.174,n.sleep);n.sleep=0
   }else{budget.walkN++;n.sleep=0}
   for(let k of ['panic','wave','look','wait','strike','down','angry'])n[k]=max(0,n[k]-t);
+  // A commuter can stay reserved for several seconds after a jump.
+  // Let its timers expire without rebuilding the retired street's walls.
+  // A leased pedestrian may still be serving another player's view.
+  if(ds>1024**2&&ds>budget.walkRange**2&&(n.extra||n.roadWalk)&&!n.walkId&&!n.follow&&!n.guest&&!n.mate&&!n.partner&&!n.streetTask){
+    if(n.skate)n.skate=null;
+    continue
+  }
   let target=n.walkId?WalkNet.focus(n,view):view,dist=blip(target,n),want=n.heading,pace=0,skate=null;
   let w=currentAt(n.x,n.z),water=w.h;
   n.swim=water>1&&n.y<=water-.22;
@@ -37,17 +46,22 @@ function walkTown(delta){
   }else if(n.swim){want=atan2(Math.sign(n.x||1),.86);pace=1.69}
   else if(n.roadWalk&&Junctions.pedestrian){const s=Junctions.pedestrian(n,t);want=s.heading;pace=s.pace}
   else if(n.vendor&&liveStop(n.vendor)&&blip(n,n.vendor)<1.72){want=n.vendor.a;pace=0}
+  else if(n.outing?.post){
+    const p=n.outing.post,d=blip(n,p);
+    if(d>.4){want=atan2(p.x-n.x,p.z-n.z);pace=1.33}
+    else want=p.a
+  }
   else if(n.path&&typeof StreetSkaters!=='undefined'&&(skate=StreetSkaters.ride(n,t,target,dist))){
     want=skate.heading;pace=skate.speed
   }else if(n.path){
     const [x,z]=n.path[n.goal];
     want=atan2(x-n.x,z-n.z);pace=1.05+.092*(n.id%7);
     if(hypot(x-n.x,z-n.z)<.57){n.goal=(n.goal+1)%n.path.length;n.wait=rr(.28,1.46);
-     if(rnd()<.24){n.wave=1.65;n.look=1.62}
+     if(!n.outing&&rnd()<.24){n.wave=1.65;n.look=1.62}
     }
   }else{pace=1.28;if(rnd()<t*.25)n.heading+=rr(-2.43,2.43)}
   if(n.stuck>0){n.stuck-=t;want=n.heading}
-  if(!skate&&(!vehicle||target!==vehicle)&&dist<(n.courtPass?.79:3.21)&&!(n.roadWalk?.walk||n.roadWalk?.approach)&&!n.follow&&n.angry<=0&&n.panic<=0&&n.look<=0&&n.down<=0){
+  if(!n.outing&&!skate&&(!vehicle||target!==vehicle)&&dist<(n.courtPass?.79:3.21)&&!(n.roadWalk?.walk||n.roadWalk?.approach)&&!n.follow&&n.angry<=0&&n.panic<=0&&n.look<=0&&n.down<=0){
     want=atan2(target.x-n.x,target.z-n.z);pace=0;if(rnd()<t*.4)n.wave=1.61
   }
   if(vehicle&&target===vehicle&&abs(vehicle.sp)>5&&dist<7.61&&n.down<=0){
@@ -148,6 +162,9 @@ function carMotion(dt){
   if(dist2<farAI*farAI||hero)budget.carN++;
   if(CDRoads.traffic.owns(c)||typeof AutoFlow!=='undefined'&&AutoFlow.owns(c))continue;
   if(Takeover.hold(c))continue;
+  // The trike pool sweeps twice a second. Between a warp and its next
+  // sweep, a distant empty cab must not probe the old district again.
+  if(!hero&&c.bot&&c.trikeRoute&&dist2>1024**2&&dist2>budget.carRange**2&&!c.motorId&&!c.passenger&&!TrafficLead.nearOther(c))continue;
   if(!hero&&c.dynamics){
     if(abs(c.dynamics.tilt||0)>=PI*.5)Tyres.park(c);
     c.dynamics=c.wheels=null
@@ -385,10 +402,13 @@ function stepRoadCar(c,t,hero,dist2,pilot=null){
       const impact=roadImpact(c,b,x,z,c.sp,si,co,h.closing);
       const {closing,factor}=impact;
       const give=hypot(h.bx,h.bz);
+      // Both cars were solved at the same clipped contact. Using either
+      // car's centre instead would move an offset dent to the corner.
+      const contact={type:'car',x:h.px,y:max(c.y,b.y)+min(.94,.42*min(c.def.h,b.def.h)),z:h.pz,nx:h.nx,nz:h.nz};
       sfx('crash',clamp(.2+impact.closing/36,.2,1.18),b);shaking=.096;
       c.locked=.23;
       if(b.streetMirror&&FleetNet.crash(b,impact.amount,h.bx,h.bz,clamp((give-5)*.16,0,5),h.wx2)){
-        if(b.tagged!==c||sim-b.ramAt>=2.66){hitCar(c,closing*.41/factor,true,b);b.tagged=c;b.ramAt=sim;stats.crash++}
+        if(b.tagged!==c||sim-b.ramAt>=2.66){hitCar(c,closing*.41/factor,true,contact);b.tagged=c;b.ramAt=sim;stats.crash++}
         continue
       }
       RoadImpulse.push(b,h,true);
@@ -397,7 +417,7 @@ function stepRoadCar(c,t,hero,dist2,pilot=null){
       b.bot=false;
       const repeat=(b.tagged===c&&sim-b.ramAt<2.66);
       if(!repeat){
-         hitCar(b,impact.amount,true,c);hitCar(c,closing*.41/factor,true,b);
+         hitCar(b,impact.amount,true,contact);hitCar(c,closing*.41/factor,true,contact);
          if(impact.crush>.22&&!b.dead&&typeof GarageWear!=='undefined')GarageWear.shunt(b,impact.crush);
          b.ramAt=sim;b.tagged=c;
          award(230,'碰碰车');stats.crash++
@@ -421,6 +441,6 @@ function renderTown(){
  ChengduHomes.renderGuide?.();
  if(Takeover.active())Takeover.draw();
  else if(!vehicle&&!director&&!viewer&&Leisure.current()&&!Leisure.seatFirst())personMesh(player,true);
- else if(!vehicle&&gate!=='tennis'&&!(gate==='mahjong'&&Mahjong.state())&&modeCam===1&&camera.position.distanceToSquared(V(player.x,player.y+(player.stool?1.3:1.73),player.z))>(Subway.active()?.18:4.24))personMesh(player,true);
+ else if(!vehicle&&gate!=='tennis'&&gate!=='xiangqi'&&!(gate==='mahjong'&&Mahjong.state())&&modeCam===1&&camera.position.distanceToSquared(V(player.x,player.y+(player.stool?1.3:1.73),player.z))>(Subway.active()?.18:4.24))personMesh(player,true);
 }
 

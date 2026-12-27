@@ -1,0 +1,123 @@
+/* Keep the riverside and the actual player visible beside the score. */
+body:has(#sheet.busk:not([hidden])) :is(#hud,#marks,#battle,#onLayer,#grain,#padGuide,#padWheel,#cityVoices){visibility:hidden}
+#sheet.busk{padding:0;display:block;backdrop-filter:none;background:none;overflow:hidden;cursor:auto}
+#sheet.busk[hidden],#sheet.busk [hidden]{display:none!important}
+#buskStage{
+ --bk-gap:clamp(10px,2.6vmin,24px);--bk-air:clamp(7px,1.5vmin,16px);
+ --bk-card:linear-gradient(140deg,#162432fa,#13182df7 60%,#211934fa);
+ position:absolute;inset:0;display:grid;grid-template-columns:1fr min(55%,660px);
+ padding:max(var(--bk-gap),env(safe-area-inset-top)) max(var(--bk-gap),env(safe-area-inset-right))
+  max(var(--bk-gap),env(safe-area-inset-bottom)) max(var(--bk-gap),env(safe-area-inset-left));
+ background:linear-gradient(0deg,#080f20a1,transparent 24%);color:#fff8ed;
+ font:700 clamp(14px,1.94vmin,22px)/1.26 system-ui,"Microsoft Yahei",sans-serif
+}
+#buskStage button{font:inherit;line-height:1.1;cursor:pointer;margin:0}
+#buskStage button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+#buskStreet{position:relative;min-height:0}
+#buskTag{position:absolute;bottom:2%;left:3%;font-weight:800;text-shadow:0 1px 6px #071322}
+#buskTag span{display:block;letter-spacing:.13em;font-size:.88em;color:#ffdc96}
+#buskTag b{font-size:1.5em}
+#buskTalk{
+ position:absolute;left:5%;bottom:23%;max-width:86%;padding:.64em 1.05em;
+ color:#351a26;background:#ffdacc;border-radius:1em 1em 1em 0;box-shadow:0 .27em .8em #1716314a
+}
+#buskTalk.bkCheer{color:#0c3230;background:#c6ffe6}
+#buskPanel{
+ min-width:0;min-height:0;align-self:center;display:flex;flex-direction:column;gap:var(--bk-air);
+ max-height:100%;padding:var(--bk-gap);overflow:auto;scrollbar-width:thin;
+ border:1px solid #e0ebff4d;border-radius:1.35em;background:var(--bk-card);box-shadow:0 .7em 2em #09091b55
+}
+#buskPanel header,#buskPanel footer,.bkParts,.bkTop{display:flex;align-items:center;gap:var(--bk-air)}
+#buskPanel header{justify-content:space-between}
+#buskPanel h2{font-size:1.4em;margin:0;line-height:1.15;letter-spacing:.02em;text-wrap:balance}
+#buskPanel header button{flex:none;min-height:44px;font-size:.88em;padding:8px .87em}
+#buskPanel footer{margin-top:.22em}
+#buskPanel footer button{font-size:1.07em}
+#buskPanel footer .uiAction{flex:1}
+#buskPanel .bkParts button,#buskPanel .bkTracks button{
+ display:flex;flex:1;align-items:center;justify-content:center;gap:.55em;
+ padding:.6em .92em;color:#dce9f7;min-height:46px;background:#222f46;
+ border:1px solid #607494;border-radius:var(--ui-radius)
+}
+#buskPanel [aria-pressed=true]{color:var(--ui-select)!important;border-color:var(--ui-select)!important;background:#163b3e!important;box-shadow:inset 0 0 0 1px var(--ui-select)}
+#buskPanel [aria-pressed=true]:after{content:"✓";font-weight:900}
+#buskRule{font-size:.94em;color:#dce8f5;margin:1em 0}
+#buskStart{min-height:50px}
+#buskPanel .bkTracks{display:flex;flex-direction:column;gap:var(--bk-air)}
+#buskPanel .bkTracks button{justify-content:start;flex:auto;min-height:3.42em;text-align:left}
+#buskPanel .bkTracks button small{margin-left:auto;color:#b8cedf;font-size:.91em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bkLevel{display:flex;align-items:flex-end;width:1.3em;gap:.13em}
+.bkLevel i{width:.28em;height:.56em;background:currentColor;border-radius:.13em}
+.bkLevel i:nth-child(2){height:.84em}
+.bkLevel i:nth-child(3){height:1.1em}
+#buskPanel[data-phase=playing]{height:min(100%,760px);overflow:hidden}
+#buskPanel[data-phase=playing] h2{font-size:1.17em}
+#buskPanel .bkPlaying{display:flex;flex-direction:column;flex:1;min-height:0;gap:var(--bk-air)}
+#buskPanel .bkTop{justify-content:space-between;font-variant-numeric:tabular-nums;color:#d9e8ff}
+#buskJudge{color:#ffdd72;letter-spacing:.01em;font:900 1.61em/1.14 system-ui;min-height:1.14em}
+#buskJudge[data-grade=Miss],#buskJudge[data-grade=Bad]{color:#ff9d98}
+#buskJudge[data-grade=Great]{color:var(--ui-select)}
+#buskJudge[data-grade=Good]{color:#a8c8ff}
+#buskPanel .bkProgress{background:#43506b;height:5px;border-radius:4px;overflow:hidden}
+#buskProgress{display:block;width:100%;height:100%;transform-origin:left;background:linear-gradient(90deg,#74dcd5,#fdd180)}
+#buskPads,#buskPads *{touch-action:none}
+#buskPads{position:relative;container-type:size;isolation:isolate;flex:1;min-height:0;border-radius:1em;overflow:hidden;background:radial-gradient(ellipse at 50%,#1b314abb,#080f20)}
+#buskPads button{position:absolute;display:flex;align-items:center;justify-content:center;padding:0;outline-offset:-3px;touch-action:none;color:var(--ink)}
+#buskPads button i{pointer-events:none;position:absolute;display:block}
+#buskPads button b{font:900 1.62em/1.03 system-ui;letter-spacing:.02em}
+#buskPads button small{font-size:.87em;font-weight:800;line-height:1.23}
+#buskPads.bkDrum button{
+ flex-direction:column;transform:translate(-50%,-50%);width:min(13vw,17vh);width:min(27cqw,36cqh);aspect-ratio:1;
+ border-radius:50%;border:2px solid var(--ink);color:var(--ink);
+ background:radial-gradient(ellipse at 44% 13%,#334c62,#0c1c2a 90%);
+ box-shadow:inset 0 0 0 .21em #101629,inset 0 0 0 .28em #c1ccd264,0 .25em 0 #09111d,0 .32em .8em #05081c9c
+}
+#buskPads.bkDrum [data-strike="0"]{left:18%;top:51%;background:repeating-radial-gradient(#ffcc510e 0 1px,transparent 2px 4px),conic-gradient(#4a3629,#80582c,#3e3228,#745434,#4a3629)}
+#buskPads.bkDrum [data-strike="1"]{left:50%;top:26%}
+#buskPads.bkDrum [data-strike="2"]{left:50%;top:74%;background:radial-gradient(#45243c,#221226)}
+#buskPads.bkDrum [data-strike="3"]{left:82%;top:51%}
+#buskPads.bkDrum button i{inset:-2px;border-radius:50%;border:2px solid var(--ink);box-shadow:0 0 .6em var(--ink)}
+#buskPads.bkDrum button i.bkDue{border:4px solid #fff}
+#buskPads.bkDrum button:active,#buskPads.bkDrum button.bkDown{background:var(--ink);color:#10192b;z-index:2}
+#buskPads.bkStrings{display:flex;background:repeating-linear-gradient(#ffffff1c 0 2px,transparent 2px 13%),linear-gradient(#081124,#2d1a31)}
+#buskPads.bkStrings:after{position:absolute;content:"";left:0;right:0;top:78%;height:4px;transform:translateY(-50%);background:#ff4758;box-shadow:0 0 .7em #ff314b;pointer-events:none}
+#buskPads.bkStrings button{position:relative;flex:1;height:100%;background:transparent;border:0;border-right:1px solid #ffffff19;border-radius:0}
+#buskPads.bkStrings button:before{position:absolute;content:"";width:2px;inset:0 auto 22%;background:linear-gradient(#6f818a,#ebeee6)}
+#buskPads.bkStrings button b{position:absolute;inset:78% 2px 0;display:grid;place-items:center;background:#363454;border-bottom:3px solid var(--ink)}
+#buskPads.bkStrings button i{width:85%;height:clamp(9px,4cqh,23px);background:var(--ink);border:1.5px solid #ffffffd5;border-radius:.35em;box-shadow:inset 0 -4px #4b517844;transform:translateY(-50%)}
+#buskPads.bkStrings button i.bkDue{background:white;box-shadow:0 0 .55em var(--ink)}
+#buskPads.bkStrings button.bkDown b,#buskPads.bkStrings button:active b{background:var(--ink);color:#10192b}
+#buskPanel .bkPending{padding:2em 0;font-size:1.08em;text-align:center}
+#buskPanel .bkResult{text-align:center}
+#buskPanel .bkResult strong{font-size:2.55em;color:#ffe697;vertical-align:middle;margin-right:.45em}
+#buskPanel .bkResult ul{list-style:none;display:flex;padding:0;margin:.72em 0;gap:3px;justify-content:space-around;font-size:.9em;color:#c4d4e4}
+#buskPanel .bkResult b{display:block;font-size:1.4em;color:#f9fbff}
+#buskPanel .bkResult output{display:block;margin-top:.74em;color:var(--ui-select);font-size:1.28em}
+@media(max-aspect-ratio:11/10){
+ #buskStage{grid-template-columns:100%;grid-template-rows:1fr minmax(59%,auto)}
+ #buskPanel{align-self:end;width:min(100%,640px);justify-self:center;max-height:79dvh}
+ #buskPanel[data-phase=playing]{height:60dvh}
+ #buskTag{top:1%;bottom:auto;left:0}
+ #buskTag b{font-size:1.15em}
+ #buskTalk{bottom:4%;left:1%}
+}
+@media(max-height:495px){
+ #buskStage{--bk-gap:9px;--bk-air:5px;font-size:14px}
+ #buskPanel h2{font-size:1.18em}
+ #buskRule{margin:.6em 0}
+ #buskPanel .bkParts button,#buskPanel .bkTracks button{min-height:42px;padding:.35em .58em}
+ #buskPanel footer button,#buskStart{min-height:44px}
+ #buskTag b{font-size:1.12em}
+}
+@media(max-height:355px){
+ #buskStage{--bk-gap:6px;--bk-air:4px;font-size:13px}
+ #buskPanel .bkParts button,#buskPanel .bkTracks button{min-height:38px}
+ #buskRule{margin:.47em 0}
+ #buskPanel header button,#buskPanel footer button,#buskStart{min-height:39px}
+ #buskPads button b{font-size:1.36em}
+}
+@media(max-width:358px){
+ #buskStage{--bk-gap:7px;--bk-air:5px}
+ #buskPanel footer button{padding-inline:8px}
+ #buskPanel .bkResult ul{font-size:.8em}
+}

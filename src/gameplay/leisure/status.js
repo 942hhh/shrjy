@@ -1,11 +1,16 @@
  function verb(p){return p.verb||(p.recline?'躺下':useVerb[p.kind])}
  function hint(q){
+   if(q.p.quayRide)return QuayFun.hint(q);
    if(q.p.kind==='flatSeat')return WalkupLife.hint(q);
    if(q.p.kind==='classSeat')return ClassroomSeats.hint();
    if(q.p.kind==='ear')return EarCare.hint();
    if(q.p.gym)return CityGym.hint(q);
    const leave=touchUI?'点结束':padActive?'→ 离开':'E 离开';
    if(q.p.parkTrain)return window.parkLanguage.en?(touchUI?'Exit':padActive?'→':'E')+' · Return to platform':(touchUI?'点下车':leave)+'　返回站台';
+   if(q.p.wine&&q.finishing)return window.parkLanguage.en?'Confirming order':'等待结算';
+   if(q.p.wine)return window.parkLanguage.en?
+     (touchUI?'Tap Finish':padActive?'→':'E')+' to cancel · Pay after drinking':
+     (touchUI?'点结束取消':padActive?'→ 取消':'E 取消')+'　喝完扣款';
    if(q.mode==='food')return q.finishing?'等待结算':(touchUI?'点结束取消':padActive?'→ 取消':'E 取消')+'　吃完扣款';
    if(q.p.lunchSeat)return window.parkLanguage.en?'Walk to leave':leave+'　走动也可起身';
    if(q.office)return leave+'　电脑工位';
@@ -16,7 +21,7 @@
        keys+' 挪凳子　'+(touchUI?'点起身':padActive?'→ 起身':'E 起身')
    }
    if(q.mode==='bench')return (touchUI?'走动或点起身':padActive?'→ 起身':'E 或移动起身')+'　每 2 秒恢复 6 生命';
-   if(q.mode==='vending')return q.consumed?'捡起空瓶，回收换金币':'饮用水 · 2 金币　'+(touchUI?'点结束取消':padActive?'→ 取消':'E 取消');
+   if(q.mode==='vending')return q.consumed?'捡起空瓶，回收换蓉币':'饮用水 · 2 蓉币　'+(touchUI?'点结束取消':padActive?'→ 取消':'E 取消');
    const key=touchUI?task(q):padActive?'RT':'空格';
    return (q.reps?'点按 ':'按住 ')+key+(touchUI?'':' '+task(q))+'　'+leave
  }
@@ -39,7 +44,8 @@
      card.classList.toggle('meal',k==='food');
      card.classList.toggle('ear',q.p.kind==='ear');
      card.classList.toggle('parkTrain',!!q.p.parkTrain);
-     put('leisureName',q.p.kind==='ear'?EarCare.title():q.p.kind==='classSeat'||q.p.gym||k==='food'||q.p.streetScene||q.p.lunchSeat||q.p.parkTrain||q.p.rollSeat?q.p.title:q.p.recline?'躺椅':q.p.sofa?'沙发':names[k])
+     card.classList.toggle('quayRide',!!q.p.quayRide);
+     put('leisureName',q.p.kind==='ear'?EarCare.title():q.p.kind==='classSeat'||q.p.gym||k==='food'||q.p.streetScene||q.p.lunchSeat||q.p.parkTrain||q.p.rollSeat||q.p.quayRide?q.p.title:q.p.recline?'躺椅':q.p.sofa?'沙发':names[k])
    }
    let detail='',ratio=0;
    if(q.p.kind==='flatSeat'){
@@ -52,6 +58,8 @@
      ({ratio,detail}=CityGym.status(q))
    }else if(q.p.parkTrain){
      ratio=q.progress||0;detail=q.line
+   }else if(q.p.quayRide){
+     ({ratio,detail}=QuayFun.status(q))
    }else if(q.p.rollSeat){
      ratio=q.p.rollSeat.speed/6.8;detail=q.p.rollSeat.speed.toFixed(1)+' m/s'
    }else if(q.p.lunchSeat){
@@ -60,7 +68,7 @@
      ratio=clamp(q.age/2);detail='心情 '+guard.mood+'　'+floor(q.age)+' 秒'
    }else if(k==='food'){
      ratio=min(.995,q.age/q.duration);
-     detail=q.finishing?'等待结算':q.cooking||'正在进食 · '+floor(ratio*100)+'%';
+     detail=q.finishing?'等待结算':q.cooking||(q.p.wine?(window.parkLanguage.en?'Sipping':'小酌中'):'正在进食')+' · '+floor(ratio*100)+'%';
      let quote=$('mealQuote');
      if(!quote){
        quote=document.createElement('small');quote.id='mealQuote';card.append(quote)

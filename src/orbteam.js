@@ -6,6 +6,10 @@ const OrbTeam=(()=>{
  let rev=-1,seq=0,request=null,roll=null,lastMiss=-10;
  const held=()=>!!guard&&!vehicle&&guard.slot===4&&guard.orbMode===true&&!race?.cup;
  const selected=()=>held()&&selection>=0?slots[selection]:null;
+ const unlimited=()=>!!guard?.rushMode&&!Online.active;
+ const available=()=>unlimited()?Infinity:count;
+ const quantity=()=>unlimited()?'∞':count;
+ function consume(){if(!unlimited())count--}
  const next=()=>slots.includes(null)?slots.indexOf(null):slots.length;
  const free=()=>Pack.canGain(guard,'orb-'+next(),false);
  const text=(cn,en)=>window.parkLanguage?.en?en:cn;
@@ -50,7 +54,7 @@ const OrbTeam=(()=>{
      roll=null;SchoolGuard.hint();syncUI();return
    }
    if(r.op==='supply'){
-     if(m.result==='stock')collect(r.supply);
+     if(m.result==='stock')collectOrbs(r.supply);
      else r.supply.age=-1.1;
    }else if(r.op==='commuter'){
      const ok=m.result==='caught';
@@ -64,6 +68,7 @@ const OrbTeam=(()=>{
        out(m.item,m.dst)
      }else news(text('没放出来，球还在包里','Clear some space. The orb is safe.'))
    }else{
+     if(m.result==='caught'&&r.target?.type==='ally')OrbWild.recall(r.target.n);
      if(m.result==='caught'&&r.target?.type==='person'){
        const {n,person,peer}=r.target;
        if(!peer&&Partners.describe(n)?.key===person.key)Partners.capture(n);
@@ -78,15 +83,25 @@ const OrbTeam=(()=>{
  }
  function pickup(x,z,y,prize=false){
   if(!Number.isFinite(x+y+z))return;
-  if(supply.length>=68)supply.splice(supply.findIndex(o=>!o.prize),1);
-  supply.push({x,z,y,phase:Math.random()*TAU,prize,age:0})
+  if(supply.length>=68){
+   const i=supply.findIndex(o=>!o.prize);
+   if(i<0)return;
+   supply.splice(i,1)
+  }
+  const drop=prize?{kind:'orb',key:'orb',qty:packSize}:streetSupply();
+  supply.push({x,z,y,phase:Math.random()*TAU,prize,age:0,...drop})
  }
- function scatter(x,z,inner=6,range=18){
+ function scatter(x,z,inner=6,range=18,base=0,spots=null){
   for(let j=0;j<10;j++){
    const a=Math.random()*TAU,d=inner+Math.random()*range,u=x+sin(a)*d,v=z+cos(a)*d;
-   if(hypot(u+151,v-191)<57||u<CDTerrain.left||u>CDTerrain.right||v<CDTerrain.top||v>CDTerrain.bottom||overWater(u,v)||isRiver(u,v))continue;
-   const y=terrainDeck(u,v,1.95);
-   if(!Number.isFinite(y)||abs(y)>1.8||obAt(u,y+.14,v,.52,1.55)||supply.some(o=>hypot(o.x-u,o.z-v)<6.5))continue;
+   if(u<CDTerrain.left||u>CDTerrain.right||v<CDTerrain.top||v>CDTerrain.bottom||overWater(u,v)||isRiver(u,v)||
+      hypot(u-courtStart.x,v-courtStart.z)<9)continue;
+   const y=terrainDeck(u,v,base+1.95);
+   if(!Number.isFinite(y)||abs(y-base)>2.8||obAt(u,y+.14,v,.52,1.55)||supply.some(o=>hypot(o.x-u,o.z-v)<9))continue;
+   if(spots){
+     if(spots.some(([px,,pz])=>hypot(px-u,pz-v)<9))continue;
+     spots.push([round(u*10)/10,round(y*100)/100,round(v*10)/10]);return true
+   }
    pickup(u,v,y+.69);return true
   }
   return false
@@ -94,22 +109,38 @@ const OrbTeam=(()=>{
  function setup(){
   reset();
   // Include local entrances and refresh unvisited areas as the player travels.
-  for(const d of districts)if(d.metro==null)scatter(d.a,d.b);
-  for(let j=0;j<5;j++)scatter(courtStart.x,courtStart.z,8,40);
+  if(!Online.active){
+   for(const d of districts)if(d.metro==null)scatter(d.a,d.b);
+   for(let j=0;j<5;j++)scatter(courtStart.x,courtStart.z,12,34);
+   if(supply.length&&!supply.some(o=>o.kind==='orb'))
+     Object.assign(supply[0],{kind:'orb',key:'orb',qty:packSize})
+  }
   Partners.setup();
   OrbWild.setup()
  }
  function reward(n){
   if(!guard||guard.ended)return;
   const prime=n.captain||n.giant||n.dragon;
-  if(!prime&&Math.random()>.21)return;
+  if(Math.random()>(prime?.32:.06))return;
   pickup(n.x,n.z,terrainDeck(n.x,n.z,min(n.y+1.4,player.y+2))+.74,true)
  }
  function supplies(t){
   const c=vehicle||player;
   if((spawnIn-=t)<=0){
    spawnIn=6.5+Math.random()*5;
-   if(c.y<7&&supply.filter(o=>hypot(c.x-o.x,c.z-o.z)<80).length<4)scatter(c.x,c.z,14,38)
+   if(!race&&!vehicle&&!c.fly&&!c.swim&&!guard.ended){
+     if(Online.active){
+       if(Online.connected&&Online.me?.hp>0&&!Online.me.activity&&!Online.me.ride&&!gate){
+         const spots=[];
+         for(let i=0;i<7;i++)scatter(c.x,c.z,13,36,c.y,spots);
+         if(spots.length)Online.send({t:'field.scatter',spots});
+         spawnIn=18+Math.random()*5
+       }
+     }else{
+       const amount=supply.filter(o=>hypot(c.x-o.x,c.z-o.z)<72).length;
+       for(let j=0;j<(amount===0?4:amount<5?1:0);j++)scatter(c.x,c.z,14,38,c.y)
+     }
+   }
   }
   for(let i=supply.length-1;i>=0;i--){
    const o=supply[i];o.age+=t;
@@ -120,18 +151,47 @@ const OrbTeam=(()=>{
    }
    if(d>2.05||o.age<.23)continue;
    if(!o.prize&&scanRay(V(c.x,c.y+1,c.z),V(o.x-c.x,o.y-c.y-1,o.z-c.z).normalize(),max(.02,d-.3),false).o)continue;
-   if(request||shot||cooldown>0||!Pack.canGain(guard,'orb-empty'))continue;
+   if(request||shot||cooldown>0)continue;
+   if(o.kind&&o.kind!=='orb'){
+     if(Online.active){supply.splice(i,1);continue}
+     if(!takeStreet(o)){o.age=-.9;continue}
+     supply.splice(i,1);cooldown=.32;break
+   }
+   if(!Pack.canGain(guard,'orb-empty'))continue;
    if(Online.active){
      send('supply',{x:o.x,y:o.y,z:o.z},{supply:o});break
    }
-   count+=packSize;changed();collect(o);break
+   if(!unlimited())count+=packSize;
+   changed();collectOrbs(o);break
   }
  }
- function collect(o){
+ function takeStreet(o){
+   if(o.kind==='cash'){
+     if(Online.solo){
+       if(!Online.spendSolo(-o.qty,'街头拾取'))return false
+     }else guard.teaChips=Mahjong.money(guard)+o.qty;
+     const label='+'+Online.money(o.qty);
+     floatLabel(o,label,ItemGrade.hud(ItemGrade.dropGrade(o)),1.2);
+     news(label);sfx('chime',.62)
+   }else{
+     // Solo magazines reload for free. A box immediately reloads the
+     // current weapon and boosts its rounds using the existing burst buff.
+     const k=o.kind==='gun'?'gear':o.kind==='ammo'?'burst':o.kind==='plate'?'ward':'firstAid';
+     const p={x:o.x,y:o.y,z:o.z,k,val:k==='gear'?o.key:1,rank:arsenal[o.key]?.lo};
+     collect(p);
+     if(!p.taken)return false
+   }
+   flash('caught',o,ItemGrade.glow(ItemGrade.dropGrade(o)));
+   globalThis.ParkStats?.pickup(o.kind);
+   return true
+ }
+ function collectOrbs(o){
+  globalThis.ParkStats?.pickup('orb');
   const i=supply.indexOf(o);if(i>=0)supply.splice(i,1);
   guard.orbFound=true;flash('caught',o,amber);sfx('chime',.52);
   Pack.gained(guard,'orb-empty');cooldown=.38;
-  news(text('精灵球 +10　·　瞄准猫狗、路人、怪物或载具投球收服','Orbs +10　·　Aim at a pet, person, creature or vehicle'))
+  news(unlimited()?text('精灵球 ∞　·　瞄准伙伴可收回','Infinite orbs · Aim at a companion to recall'):
+    text('精灵球 +10　·　瞄准猫狗、路人、怪物或载具投球收服','Orbs +10　·　Aim at a pet, person, creature or vehicle'))
  }
  function store(item,exchange=false){
   const k=next();
@@ -146,28 +206,28 @@ const OrbTeam=(()=>{
   if(metCoder||!guard||guard.ended||!Subway.active())return '已结束';
   if(shot||request)return '请稍等，正在投球';
   if(!free())return '背包已满';
-  return count?'':'球用完啦，出站后找发光的精灵球吧'
+  return available()?'':'球用完啦，出站后找发光的精灵球吧'
  }
  function stationCatch(done){
   if(stationBlock())return done(-1);
   if(Online.active){if(!send('commuter',{},{done}))done(-1);return}
-  if(Math.random()>=personChance){count--;changed();Pack.refresh(guard);return done(0)}
+  if(Math.random()>=personChance){consume();changed();Pack.refresh(guard);return done(0)}
   const person=Partners.commuter();
   if(!person)return done(-1);
-  count--;metCoder=guard.packNews=true;
+  consume();metCoder=guard.packNews=true;
   const item={...person,group:'person'};
   store(item,true);done(slots.indexOf(item)+1)
  }
  function status(){
   const item=selected();
-  return item?['orb',item.name,item.id==='dragon'?'∞':'放出','#ffcd64','伙伴']:['orb','精灵球',count,'#62f8d1','收服']
+  return item?['orb',item.name,item.id==='dragon'?'∞':'放出','#ffcd64','伙伴']:['orb','精灵球',quantity(),'#62f8d1','收服']
  }
  function hint(){
   const item=selected();
   if(item)return (touchUI?'点向前方放出':'瞄准空地放出')+' '+item.name+(item.id==='dragon'?' · 可反复召唤':'');
-  if(!count)return '路边找发光的精灵球　每次 +10';
+  if(!available())return '路边找发光的精灵球　每次 +10';
   return text((touchUI?'点向':'瞄准后点击')+'猫狗、路人、怪物或载具　·　精灵球 ×',
-    (touchUI?'Tap':'Aim at')+' a pet, person, creature or vehicle · Orbs ×')+count
+    (touchUI?'Tap':'Aim at')+' a pet, person, creature or vehicle · Orbs ×')+quantity()
  }
  function base(){selection=-1;changed()}
  function select(i){
@@ -285,11 +345,23 @@ const OrbTeam=(()=>{
    const delta=mid.clone().sub(a),s=delta.dot(v);
    if(s<.15||s>wall.d+width*.33)return;
    const q=a.clone().addScaledVector(v,s).sub(mid),d=s-width*.39;
-   if((q.x*q.x+q.z*q.z)/(width*width)+q.y*q.y/(height*height)>1||target&&d>=target.d)return;
+   const miss=(q.x*q.x+q.z*q.z)/(width*width)+q.y*q.y/(height*height);
+   if(miss>1)return;
+   if(target&&d>=target.d){
+    // A patrol attacking our companion can fill the expanded aim volume.
+    // Only a centered throw into overlapping bodies wins that tie.
+    const other=target.n;
+    if(type!=='ally'||miss>.16||target.type!=='enemy'&&target.type!=='wild'||
+      other.giant||other.dragon||other.kind==='king'||s>wall.d||
+      hypot(n.x-other.x,n.z-other.z)>min(1.3,n.radius+other.radius+.16)||
+      n.y>other.y+other.height||other.y>n.y+n.height)return
+   }
    target={n,type,d,p:mid}
   }
   for(const n of OrbWild.list)if(!n.dead&&!n.captured)
    consider(n,'wild',V(n.x,n.y+n.height*.5,n.z),n.radius+.34,n.height*.56+.24);
+  for(const n of OrbWild.allies)if(!n.dead&&!n.captured&&n.item)
+   consider(n,'ally',V(n.x,n.y+n.height*.5,n.z),n.radius+.28,n.height*.56+.22);
   let direct=null,assist=null;
   function human(n,peer){
    if(n.captured||n.pooled||n.dead||n.orbMasked||abs(n.x-a.x)>range+1||abs(n.z-a.z)>range+1)return;
@@ -303,7 +375,8 @@ const OrbTeam=(()=>{
    const desc=peer?Partners.playerEcho(n):Partners.describe(n);
    if(!desc)return;
    const {n:actor,...person}=desc;
-   const hit={n,type:'person',d,p,identity:n.rn,person,peer};
+   const returning=!peer&&(Online.active?n.orbReleasedByMe:n.orbRecord?.key===person.key||n.orbKey===person.key&&n.backAt!=null);
+   const hit={n,type:'person',d,p,identity:n.rn,person,peer,returning};
    if(soft)assist=hit;else direct=hit
   }
   for(const n of crowd)human(n);
@@ -338,7 +411,7 @@ const OrbTeam=(()=>{
   // Reject targets that a third-person camera can see around the corner.
   if(target){
    const origin=V(player.x,player.y+1.41,player.z);
-   if(target.type==='person'||target.type==='pet'){
+   if(target.type==='person'||target.type==='pet'||target.type==='ally'){
     if(!clearPath(origin,target.p,33,true))target=null;
     else target.origin=origin
    }else{
@@ -360,12 +433,15 @@ const OrbTeam=(()=>{
     if(!peer&&(target.identity!==n.rn||Partners.describe(n)?.key!==person.key))return false;
     return clearPath(target.origin,V(n.x,n.y+.94,n.z),33,true)
   }
+  if(type==='ally')return OrbWild.allies.includes(n)&&!!n.item&&
+    clearPath(target.origin,V(n.x,n.y+n.height*.5,n.z),33,true);
   if(type==='wild'&&!OrbWild.exposed(n))return false;
   if(type==='enemy'&&!(Online.active?FieldNet.units:monsters).includes(n))return false;
   return true
  }
  function chance(target){
    const n=target.n;
+   if(target.type==='ally'||target.returning)return 1;
    if(target.type==='person'||target.type==='pet')return personChance;
    if(target.type==='vehicle')return MotorNet.orbChance?.(n)??.77;
    return .66+(n.top?clamp(1-n.hp/n.top):0)*.29
@@ -374,6 +450,7 @@ const OrbTeam=(()=>{
    const won=state==='caught',item=slots[index];
    if(roll){roll.end=won?100:0;roll.show=.64}
    if(won&&item){
+     globalThis.ParkStats?.capture(item);
      if(Online.active)Pack.gained(guard,'orb-'+index);
      flash('caught',p,item.color||aqua,.74);sfx('chime',.73);ring(p,1.66,aqua,.41);
      news(text('收服了 '+item.name+(item.echo?' · 留影':'')+'　·　朝空地再投一次放出',
@@ -394,21 +471,23 @@ const OrbTeam=(()=>{
    const n=target?.n,type=target?.type||'miss';
    if(Online.active){
      const m=type==='pet'?{key:target.key,breed:n.breed,x:p.x,y:p.y,z:p.z}:type==='miss'?{x:p.x,y:p.y,z:p.z}:type==='vehicle'?MotorNet.orbDescribe(n):type==='person'?
-       {person:target.person,peer:target.peer,x:n.x,y:n.y,z:n.z}:{id:type==='wild'?n.den:n?.id};
+       {person:target.person,peer:target.peer,returning:target.returning,x:n.x,y:n.y,z:n.z}:
+       type==='ally'?{id:n.item.allyId,x:n.x,y:n.y,z:n.z}:{id:type==='wild'?n.den:n?.id};
      if(!m||!send('capture',{...m,type},{target,p}))result('miss',-1,p);
      return
    }
    if(!free())return result('full',-1,p);
    if(!target||Math.random()>=chance(target)){
-     count--;changed();
+     consume();changed();
      if(type==='person'&&!n.streetKey&&!target.person.echo)say(n,'差点就要住进球里了！',1.88);
      if(type==='wild')OrbWild.hurt(n,4,'orb');
      if(type==='enemy')wound(n,4,'orb');
-     if(!count)guard.orbMode=false;
+     if(!available())guard.orbMode=false;
      result(n?'escaped':'ground',-1,p);return
    }
    let item;
-   if(type==='pet'){
+   if(type==='ally')item=OrbWild.recall(n);
+   else if(type==='pet'){
      item=petOrb(target.key,n.breed);
      if(item)CityLife.pet.orbs.sync([item])
    }else if(type==='vehicle')item=captureCar(n);
@@ -427,17 +506,19 @@ const OrbTeam=(()=>{
      }
    }
    if(!item)return result('miss',-1,p);
-   count--;store(item,true);result('caught',slots.indexOf(item),p)
+   consume();store(item,true);result('caught',slots.indexOf(item),p)
  }
  function out(item,dst){
+   globalThis.ParkStats?.release(item);
    flash('out',V(dst.x,dst.y+1,dst.z),item.color||aqua,.78);
    sfx('place',.6);
    if(held()&&(!selected()||selected()===item)){
-     base();guard.orbMode=count>0
+     base();guard.orbMode=available()>0
    }
    Pack.refresh(guard);Pack.saveBelt(guard);
-   news(text('已放出 '+item.name+(item.group==='vehicle'?(touchUI?'　·　靠近上车':'　·　靠近后按提示上车'):''),
-     'Released '+(item.en||item.name)))
+   const again=(item.group==='person'||item.group==='mob')&&held();
+   news(text('已放出 '+item.name+(item.group==='vehicle'?(touchUI?'　·　靠近上车':'　·　靠近后按提示上车'):again?'　·　瞄准伙伴可收回':''),
+     'Released '+(item.en||item.name)+(again?' · Aim at your companion to recall':'')))
  }
  function release(item,dst,index){
    if(slots[index]!==item)return;
@@ -470,7 +551,7 @@ const OrbTeam=(()=>{
   if(!item){
    if(typeof SchoolGuard!=='undefined'&&SchoolGuard.banned(player))return;
    if(!Pack.canGain(guard,'orb-'+next())){cool=.35;return}
-   if(count<=0){toast('球用完啦！在路边寻找发光的精灵球');cool=.36;return}
+   if(!available()){toast('球用完啦！在路边寻找发光的精灵球');cool=.36;return}
   }
   const {target,v,end}=find(x,y),src=V(player.x+cos(player.a)*.26,player.y+1.38,player.z+sin(player.a)*.26);
   src.addScaledVector(forward(player.a),.48);
@@ -553,7 +634,8 @@ const OrbTeam=(()=>{
    if(typeof ArenaLoot!=='undefined'){
     // The magnet already animates prize capsules towards the collector.
     const moving=p.prize&&p.age>.29&&(hypot(player.x-p.x,player.z-p.z)<13||p.age>4);
-    ArenaLoot.reward(p.x,p.y-(moving?.22:p.prize?.74:.69),p.z,'orb',ItemGrade.of('orb'),p.phase,moving);
+    const art=p.kind?ItemGrade.dropArt(p):'orb',tier=p.kind?ItemGrade.dropGrade(p):ItemGrade.of('orb');
+    ArenaLoot.reward(p.x,p.y-(moving?.22:p.prize?.74:.69),p.z,art,tier,p.phase,moving);
     continue
    }
    const a=sim*1.72+p.phase,y=p.y+.12*sin(a*1.6);
@@ -569,14 +651,18 @@ const OrbTeam=(()=>{
  function marks(c){
   OrbView.paint();
   if(!guard||Online.arena||gate==='home'||race?.cup||gate==='angling')return;
-  const text=(window.parkLanguage?.en?'Capture orb':'精灵球')+' ×'+packSize;
+  const orb=text('精灵球','Capture orb')+' ×'+packSize;
   for(const o of supply){
    if(hypot(c.x-o.x,c.z-o.z)>42||o.prize&&o.age>.29&&(hypot(player.x-o.x,player.z-o.z)<13||o.age>4))continue;
    const p=projected(o.x,o.y+1.33,o.z);
-   if(p.in)worldText(text,p.x,p.y,ItemGrade.hud(ItemGrade.of('orb')),13)
+   if(!p.in)continue;
+   const label=o.kind==='gun'?arsenal[o.key].names[0]:o.kind==='ammo'?text('强化弹 · 装满弹匣','Boost rounds · Refill'):
+     o.kind==='gear'?text('随身急救包','First aid kit'):o.kind==='plate'?text('护盾充能','Shield charge'):
+     o.kind==='cash'?Online.money(o.qty):orb;
+   worldText(label,p.x,p.y,ItemGrade.hud(o.kind?ItemGrade.dropGrade(o):ItemGrade.of('orb')),13)
   }
  }
- return {get count(){return count},get selection(){return selection},get serial(){return serial},get supply(){return supply},
+ return {get count(){return available()},get selection(){return selection},get serial(){return serial},get supply(){return supply},
   importData,receive,free,get roll(){return roll},get metCoder(){return metCoder},stationBlock,stationCatch,
   fx,slots,held,selected,status,hint,reset,setup,select,key,base,cast,tick,draw,marks,reward,fish}
 })();

@@ -148,6 +148,11 @@ for(let id of ['mobBoard','interact'])bind(id,()=>{
 });
 for(let id of ['talk','mobTalk'])bind(id,()=>{
   if(id==='mobTalk'&&Circuits.practice())return;
+  const table=id==='mobTalk'&&touchUI&&$(id).chessSeat;
+  if(table&&guard){
+    if(!gate&&!paused&&nearestStop()===table&&Xiangqi.vacant(table))Xiangqi.open(table,true);
+    return
+  }
   if(guard)streetKey(true);else greet()
 });
 for(let id of ['town','ridge','tower'])bind(id,()=>travel(id));

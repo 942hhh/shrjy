@@ -1,7 +1,10 @@
 // Vehicle telemetry is in metres per second. Sideways motion counts in a slide.
 function vehicleSpeed(c){return c.rig?abs(c.sp||0):hypot(c.sp||0,c.slip||0)}
 function speedKmh(mps){return round(mps*3.6)}
-function reverseGear(c){return c.sp<=-.5/3.6}
+function reverseGear(c){
+ const d=c.dynamics;
+ return c.sp<=-.5/3.6&&(!d||d.reverse||!d.hand&&!d.pedal)
+}
 function syncUI(){
  if(typeof SceneKeys!=='undefined')SceneKeys.invalidate();
  $('hud').classList.toggle('touch',touchUI);
@@ -14,7 +17,14 @@ function syncUI(){
  $('talk').hidden=!neighbor&&!buddy&&!vehicle;
  $('context').hidden=$('talk').hidden&&$('interact').hidden;
  const action=vehicle?'下车':boardingVerb(boardingTarget())||'载具';
- if(touchUI){let f=vehicle&&(!guard||raceDriving())?'油门':'<svg><use href="#i-aim"/></svg>';const status=vehicle?f:'foot';if($('fireTouch').dataset.typ!==status){$('fireTouch').dataset.typ=status;$('fireTouch').innerHTML=f;$('leap').innerHTML=vehicle?'手刹':'<svg><use href="#i-up"/></svg>'}}
+ if(touchUI){
+   const f=vehicle&&(!guard||raceDriving())?(vehicle.style===15?'蹬':'油门'):'<svg><use href="#i-aim"/></svg>';
+   const status=vehicle?f:'foot';
+   if($('fireTouch').dataset.typ!==status){
+     $('fireTouch').dataset.typ=status;$('fireTouch').innerHTML=f;
+     $('leap').innerHTML=vehicle?'手刹':'<svg><use href="#i-up"/></svg>'
+   }
+ }
  const talk=vehicle?(neighbor&&!vehicle.passenger&&abs(vehicle.sp)<5.5?'接人':'鸣笛'):buddy?'道别':'招呼';
  for(const k of ['actionText','mobBoard'])put(k,action);
  for(const k of ['talkText','mobTalk'])put(k,talk);
@@ -64,9 +74,10 @@ function mapBase(g,x,z,scale){
  g.fillStyle='#263f43';g.fillRect(x-460,z-460,920,920);
  g.fillStyle='#245273';g.fillRect(CDTerrain.left,seaStart,CDTerrain.right-CDTerrain.left,south-seaStart);
  CityChart.draw(g,x,z,250/scale,250/scale,scale);
- SouthLakes.draw(g,x,z,scale,500,500);CDRoads.drawMap(g,x,z,scale,500,500);
- if(x<west+250/scale)Peak.radar(g,x,z,250/scale,250/scale);
+ SouthLakes.draw(g,x,z,scale,500,500);
  Longquan.radar(g,x,z,250/scale);
+ CDRoads.drawMap(g,x,z,scale,500,500);
+ if(x<west+250/scale)Peak.radar(g,x,z,250/scale,250/scale);
  drawCityRadar(g,x,z,scale);
  SportsHalls.drawMap(g,x,z,scale,500,500);
  Circuits.radar(g,x,z,scale);
@@ -89,7 +100,7 @@ function mapHUD(x,z,a){
  if(practice)scale=practice===Circuits.kart?2.88:clamp(1.29-abs(vehicle.sp)*.008,.657,1.29);
  g.scale(scale,scale);g.rotate(-a);g.translate(-x,-z);
  mapBase(g,x,z,scale);
- const dst=getMapPin(),guided=dst&&!StreetNav.blocked();
+ const dst=getMapPin(),guided=dst&&!StreetNav.blocked()&&StreetNav.visible('mini');
  if(guided)RouteLine.stroke(g,scale,RouteLine.update(),false);
  g.fillStyle='#f3e5ca';
  for(let c of cars)if(!c.dead&&c!==vehicle){g.save();g.translate(c.x,c.z);g.rotate(-c.a);g.fillStyle=c===nearCar?'#ffbd33':'#e3f0ef';g.fillRect(-.94,-1.86,1.88,3.72);g.restore()}

@@ -118,14 +118,17 @@
      this.attr.push(-w,u,w,m,w,u,w,m,w,u+len,w,m,-w,u+len,w,m);
      this.index.push(i,i+1,i+2,i,i+2,i+3)
    }
-   // At the far end of the map a Float32 coordinate rounds to 2 mm. An
-   // edge meeting a much longer edge can therefore move by a visible pixel.
-   // Keep the two residuals until after subtracting the camera position.
+   // A signed byte loses long mitres beyond 16 km and wraps past 32 km.
+   // Widen only batches in that range. Decode after camera subtraction.
    coordinates(){
-     const position=new Float32Array(this.xyz),sub=new Int8Array(position.length/3*2);
+     const position=new Float32Array(this.xyz);
+     let sub=new Int8Array(position.length/3*2);
+     const scale=u=>u<16384?260096:4194304;
      for(let i=0,j=0;i<position.length;i+=3){
-       sub[j++]=round((this.xyz[i]-position[i])*(abs(position[i])<16384?260096:130048));
-       sub[j++]=round((this.xyz[i+2]-position[i+2])*(abs(position[i+2])<16384?260096:130048))
+       const x=abs(position[i]),z=abs(position[i+2]);
+       if(sub.BYTES_PER_ELEMENT===1&&(x>=16384||z>=16384))sub=new Int16Array(sub);
+       sub[j++]=round((this.xyz[i]-position[i])*scale(x));
+       sub[j++]=round((this.xyz[i+2]-position[i+2])*scale(z))
      }
      return {position,sub}
    }
@@ -145,16 +148,21 @@
      cdFronts:{value:makeFrontAtlas()},cdShops:{value:shopAtlas()},cdSignal:signalClock},
    vertexShader:`attribute vec4 profile;attribute vec2 cdSub;
     varying vec4 info;varying vec3 vRelative;
-    uniform vec3 cdOrigin;
+    uniform vec3 cdOrigin;uniform bool mirrorPass;
     void main(){
       info=profile;vec3 at=position;
       if(profile.w== -58.)at.xz-=profile.xy*smoothstep(18.,31.,length(position-cameraPosition));
       if(profile.w< -3.5&&profile.w> -4.5){
+        // A river shares its mesh with the quays. Cull only its sheet
+        // from the mirror and keep the real level for ray projection.
+        if(mirrorPass){gl_Position=vec4(0.,0.,2.,1.);return;}
+        info.z=position.y;
         float edge=max(abs(position.x-cdOrigin.x),abs(position.z-cdOrigin.y));
         at.y+=1.35*smoothstep(310.,596.,edge);
       }
       vec3 rel=at-cameraPosition;
-      rel.xz+=cdSub*(1.+step(vec2(16384.),abs(at.xz)))/260096.;
+      vec2 span=abs(position.xz);
+      rel.xz+=cdSub*mix(vec2(1./260096.),vec2(1./4194304.),step(vec2(16384.),span));
       vRelative=rel;
       gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*rel,1.);
       // Keep coincident pavement in front of the plain at kilometre range.
@@ -193,10 +201,12 @@
       // At a city coordinate of 14 km, adjacent fragments of a nearby
       // shop can round to the very same millimetre. Differentiate the
       // camera-relative varying before any fragment leaves the quad.
+      vec2 facadeDx=dFdx(info.xy),facadeDy=dFdy(info.xy);
+      vec2 spanUV=abs(facadeDx)+abs(facadeDy);
       vec3 eye=vRelative,at=vRelative+cameraPosition;
       vec3 dx=dFdx(vRelative),dy=dFdy(vRelative);
       vec3 n=normalize(cross(dx,dy));
-      float aa=clamp(.52*fwidth(info.x),.005,1.2);
+      float aa=clamp(.52*spanUV.x,.005,1.2);
       if(metroOpening(at))discard;
       float d=max(length(eye),.01);vec3 dir=eye/d;
       float sty=floor(info.w+.5);
@@ -217,25 +227,29 @@
         vec2 start=vec2(mod(i,cols),floor(i/cols))*size;
         if(!fascia)start.y+=192.;
         if(info.z>15.5)start=vec2((i-16.)*256.,512.);
-        vec2 uv=(start+vec2(1.5)+(size-3.)*vec2(info.x,1.-info.y))/vec2(512.,560.);
-        tex=texture2D(cdShops,vec2(uv.x,1.-uv.y)).rgb;
+        vec2 scale=(size-3.)/vec2(512.,560.);
+        vec2 uv=(start+vec2(1.5))/vec2(512.,560.)+scale*vec2(info.x,1.-info.y);
+        tex=textureGrad(cdShops,vec2(uv.x,1.-uv.y),scale*facadeDx,scale*facadeDy).rgb;
         emit=tex*vec3(1.,.885,.697)*(fascia?.16+.63*cycle.z:.195+.34*cycle.z);
       }else if(sty== -56.||sty== -57.){
         if(sty== -57.){
-          vec2 u=fract(info.xy*1.82);
-          tex*=1.-.23*step(min(u.x,u.y),.022)*(1.-smoothstep(12.,34.,d));
+          // A narrow tile seam can be smaller than a pixel when viewed
+          // through the doorway. Preserve its area over the pixel footprint.
+          vec2 u=info.xy*1.82-.011,foot=max(.001*vec2(1.),spanUV*1.82);
+          float grout=max(repeatAA(u.x,.011,foot.x),repeatAA(u.y,.011,foot.y));
+          tex*=1.-.23*grout*(1.-smoothstep(12.,34.,d));
         }
         emit=tex*vec3(1.,.848,.69)*(.16+.285*cycle.z);
       }else if(sty== -41.){
         // Painted canvas over street-side shops. Only a small fraction of
         // awnings use stripes, so a block reads as different shopkeepers.
-        float folds=repeatAA(info.x*3.8,.041,max(.001,fwidth(info.x)*3.8));
-        float bib=repeatAA(info.x*1.9,.229,max(.001,fwidth(info.x)*1.9));
+        float folds=repeatAA(info.x*3.8,.041,max(.001,spanUV.x*3.8));
+        float bib=repeatAA(info.x*1.9,.229,max(.001,spanUV.x*1.9));
         tex*=1.-.115*folds;
         if(tex.r<.28||tex.r>.66&&tex.g>.395)tex=mix(tex,vec3(.867,.789,.626),.72*bib);
       }else if(sty== -31.){
         if(d<235.){
-          vec2 grid=at.xz*.39,soft=max(vec2(.001),fwidth(grid));
+          vec2 grid=at.xz*.39,soft=max(vec2(.001),.39*(abs(dx.xz)+abs(dy.xz)));
           float seam=max(repeatAA(grid.x,.006,soft.x),repeatAA(grid.y,.006,soft.y));
           tex*=1.+(.093*(noise(grid)-.5)-.164*seam)*(1.-smoothstep(86.,235.,d));
         }
@@ -250,8 +264,11 @@
         float kind=-22.-wall-(street?10.:0.);
         bool old=kind<2.5,homes=kind<3.5,office=kind==4.||kind==5.;
         vec2 uv=info.xy,cell=floor(uv),f=fract(uv);
-        vec2 ux=dFdx(uv),uy=dFdy(uv),fw=max(vec2(.0008),abs(ux)+abs(uy)),a=.54*fw;
-        float lot=floor((info.w-sty)*1000.+.5);
+        vec2 fw=max(vec2(.0008),spanUV),a=.54*fw;
+        // Authored facades use the old positive fraction. Ordinary ones
+        // encode a finish and exactly the same household number below it.
+        float cut=floor((sty-info.w)*8.-.125);
+        float lot=cut<0.?floor((info.w-sty)*1000.+.5):floor((sty-info.w)*4096.+.5)-512.*cut-128.;
         float family=hash(vec2(lot,17.));
         float room=hash(cell+lot*vec2(2.2,1.41));
         float detail=(1.-smoothstep(48.,152.,d))*(1.-smoothstep(.042,.15,max(fw.x,fw.y)));
@@ -264,6 +281,10 @@
         float ext=old?.281+.066*framed:homes?.327+.076*framed:office?.478:.421;
         float ht=old?.237:homes?.306:kind==4.?.45:kind==5.?.337:kind==7.?.136:.286;
         float mid=kind==7.?.68:.519;
+        if(kind==3.&&cut==3.){ext=.409;ht=.399;}
+        if(kind==5.&&cut==1.){ext=.397;ht=.318;}
+        if(kind==6.&&cut==1.){ht=.18;mid=.603;}
+        if(kind==7.&&cut==1.){ext=.331;ht=.19;mid=.63;}
         float pane=repeatAA(uv.x-.5,ext,fw.x)*repeatAA(uv.y-mid,ht,fw.y);
         float gloss=clamp(.53-.49*dir.y+.24*abs(dot(dir,n))+.23*room,0.,1.);
         vec3 glass=mix(vec3(.146,.215,.253),vec3(.48,.623,.673),gloss);
@@ -281,8 +302,57 @@
             tex=mix(tex,vec3(.91,.895,.86),.58*seam*fade);
             tex*=1.-.185*side*fade;
           }
-          if(kind==2.)tex=mix(tex,vec3(.35,.556,.589),fade*.66*lineAA(f.y-.18,.035,a.y));
-          if(kind==3.){
+          if(kind==0.&&cut>=0.){
+            // Brick headers and projecting concrete sills.
+            float head=repeatAA(uv.y-.801,.036,fw.y)*repeatAA(uv.x-.5,.39,fw.x);
+            float sill=repeatAA(uv.y-.226,.033,fw.y);
+            tex=mix(tex,vec3(.89,.826,.719),fade*(cut==0.?.76*head:.73*sill));
+            if(cut==1.)tex=mix(tex,vec3(.48,.42,.39),fade*.79*band);
+          }else if(kind==1.&&cut>=0.){
+            // Narrow stair strips on older render versus a contrasting
+            // horizontal belt below the windows of renovated walk-ups.
+            if(cut==0.){
+              float stair=repeatAA(uv.x*.25,.064,fw.x*.25);
+              tex=mix(tex,vec3(.561,.418,.313),.71*fade*stair);
+            }else{
+              float belt=repeatAA(uv.y-.157,.101,fw.y);
+              tex=mix(tex,vec3(.438,.506,.506),.63*fade*belt);
+              glass=mix(glass,vec3(.138,.322,.279),.43);
+            }
+          }else if(kind==2.){
+            vec3 colour=cut==1.?vec3(.596,.393,.242):vec3(.35,.556,.589);
+            tex=mix(tex,colour,fade*.66*lineAA(f.y-.18,.035,a.y));
+            if(cut>=0.){
+              float transom=repeatAA(uv.y-.641,.018,fw.y);
+              float casing=repeatAA(uv.x-.5,ext+.025,fw.x)*repeatAA(uv.y-mid,ht+.025,fw.y);
+              tex=mix(tex,colour,fade*.82*casing);
+              glass=mix(glass,cut==1.?vec3(.39,.352,.31):vec3(.084,.294,.239),.45);
+              glass=mix(glass,colour,fade*.88*transom);
+            }
+          }else if(kind==3.&&cut>=0.){
+            // The same bay grid drives the shadow on the return, glass
+            // and parapet. No extra wall or coplanar decorative layers.
+            if(cut==0.){
+              float stack=repeatAA(uv.x*.25-.125,.139,fw.x*.25);
+              tex=mix(tex,vec3(.397,.317,.279),.88*fade*stack);
+              glass=mix(glass,vec3(.176,.207,.208),.46*stack);
+            }else if(cut==1.){
+              float stripe=repeatAA(uv.y-.128,.11,fw.y);
+              tex=mix(tex,vec3(.279,.368,.44),fade*.86*stripe);
+              glass=mix(glass,vec3(.207,.367,.438),.35);
+            }else if(cut==2.){
+              float pier=repeatAA(uv.x*.5,.076,fw.x*.5);
+              tex=mix(tex,vec3(.465,.4,.355),.92*fade*pier);
+              tex=mix(tex,vec3(.949,.901,.818),fade*.84*repeatAA(uv.y*.25,.029,fw.y*.25));
+              glass*=.88;
+            }else{
+              float rail=repeatAA(uv.y-.302,.019,fw.y);
+              float bars=repeatAA(uv.x*9.,.068,fw.x*9.)*repeatAA(uv.y-.213,.082,fw.y);
+              glass*=vec3(.614,.704,.702);
+              glass=mix(glass,vec3(.612,.61,.573),max(.81*rail,.84*bars)*fade);
+              tex*=1.-.24*fade*repeatAA(uv.y-.926,.076,fw.y);
+            }
+          }else if(kind==3.){
             float lintelShade=repeatAA(uv.y-.182,.075,fw.y);
             float stone=family>.42?repeatAA(uv.x*.25,.124,fw.x*.25):lintelShade;
             tex=mix(tex,vec3(.61,.504,.396),fade*(stone*.39+.39*repeatAA(uv.x,.044,fw.x)));
@@ -317,14 +387,23 @@
           // Two curtain-wall families, slender bronze fins and ribbon slabs.
           float spine=repeatAA(uv.x*.25,.019,fw.x*.25);
           vec3 frame=kind==4.?vec3(.743,.609,.471):vec3(.822,.822,.785);
+          if(cut==1.)frame=kind==4.?vec3(.654,.745,.806):vec3(.83,.763,.642);
           tex=mix(tex,frame,fade*(kind==4.?.67:.84));
           glass=mix(glass,unpackTint(info.z),.22+.11*framed);
           glass*=.858+.188*step(.19,f.y);
           float blinds=lineAA(f.y-.72,.013,a.y);
-          if(kind==4.){
+          if(kind==4.&&cut==1.){
+            float edge=repeatAA(uv.y-.104,.051,fw.y);
+            glass=mix(glass,vec3(.205,.378,.494),.44);
+            glass=mix(glass,vec3(.821,.882,.907),.73*edge*fade);
+          }else if(kind==4.){
             float fin=repeatAA(uv.x*2.,.044,fw.x*2.);
             glass=mix(glass,vec3(.808,.799,.745),.94*fin*fade);
             glass*=.927+.101*step(.46,bay);
+          }else if(cut==1.){
+            float inset=repeatAA(uv.x*.5,.091,fw.x*.5);
+            tex=mix(tex,vec3(.45,.421,.394),.75*inset*fade);
+            glass*=.81;
           }else{
             glass=mix(glass,vec3(.806,.838,.805),.76*repeatAA(uv.y,.031,fw.y)*fade);
           }
@@ -332,9 +411,35 @@
           glass*=1.-.18*fade*blinds;
         }else if(kind==6.){
           tex*=1.-.21*band*fade;
+          if(cut==0.){
+            float pier=repeatAA(uv.x*.5,.057,fw.x*.5);
+            tex=mix(tex,vec3(.528,.378,.298),fade*.88*pier);
+            tex=mix(tex,vec3(.882,.787,.624),fade*.9*repeatAA(uv.y-.142,.042,fw.y));
+          }else if(cut==1.){
+            float slat=repeatAA(uv.y*6.,.12,fw.y*6.);
+            tex=mix(tex,vec3(.225,.256,.29),fade*(.46+.29*slat));
+            glass=mix(glass,vec3(.128,.185,.236),.46);
+          }
+          if(cut>=0.&&ground<.5){
+            float surround=repeatAA(uv.x-.5,ext+.022,fw.x)*repeatAA(uv.y-mid,ht+.022,fw.y);
+            float bar=max(mullion,repeatAA(uv.y-mid-ht*.48,.011,fw.y));
+            float sill=repeatAA(uv.y-mid+ht+.016,.014,fw.y);
+            tex=mix(tex,vec3(.173,.203,.221),fade*surround);
+            tex=mix(tex,vec3(.689,.704,.691),fade*surround*max(.74*bar,.89*sill));
+            glass=mix(glass,vec3(.462,.616,.691),fade*.44*smoothstep(mid-ht,mid+ht,f.y));
+            glass*=1.-.38*lintel*fade;
+            pane*=1.-.93*bar*fade;
+          }
           tex=mix(tex,vec3(.338,.39,.398),.52*ground);
         }else if(kind==7.){
-          tex*=1.-.091*detail*repeatAA(uv.x*16.,.172,fw.x*16.);
+          if(cut==1.){
+            float pier=repeatAA(uv.x,.054,fw.x);
+            tex=mix(tex,vec3(.789,.772,.703),fade*.83*pier);
+            tex*=1.-.21*fade*repeatAA(uv.y-.397,.033,fw.y);
+          }else{
+            tex*=1.-.091*detail*repeatAA(uv.x*16.,.172,fw.x*16.);
+            if(cut==0.)tex=mix(tex,vec3(.153,.382,.498),fade*.91*repeatAA(uv.y-.909,.066,fw.y));
+          }
           glass*=.75;
         }else{
           // Mapped construction. Exposed slabs behind green scaffold mesh.
@@ -365,7 +470,7 @@
         if(sheet>=0.&&detail>.001){
           float col=floor(7.999*room);
           vec2 q=(vec2(col,7.-sheet)+.008+.984*f)*.125;
-          vec4 paper=textureGrad(cdFronts,q,ux*.123,uy*.123);
+          vec4 paper=textureGrad(cdFronts,q,facadeDx*.123,facadeDy*.123);
           // At walking distance, physical sills, pots and railings replace
           // the painted details. Keep the glass, light and household seed.
           float opacity=paper.a*detail*(old&&cell.y>=1.?smoothstep(18.,31.,d):1.);
@@ -411,6 +516,9 @@
         tex*=.845+.19*pebble+.17*grit;
         occ=sty== -17.?(.83+.15*stratum):sty== -18.?(.74+.17*grit):.89;
       }else if(sty>.5){
+        float row=floor(sty/65536.);sty-=row*65536.;
+        bool median=sty>=32768.;
+        if(median)sty-=32768.;
         float opening=floor(sty/8192.);sty-=opening*8192.;
         float zone=floor(sty/2048.);sty-=zone*2048.;
         float halfW=info.z,ac=info.x,v=info.y;
@@ -428,6 +536,10 @@
         float depthPixel=max(.012,fwidth(info.y));
         float dash=repeatAA((mod(v,10.)-4.)*.1,.2075,max(.035,.1*depthPixel));
         float center=divided?lineAA(abs(ac)-.108,.063,aa):0.;
+        if(median&&ac<0.){
+          white=0.;
+          center=lineAA(end-.136,.072,aa);
+        }
         float paint=(1.-smoothstep(115.,340.,d))*(1.-smoothstep(.22,1.1,aa));
         tex=vec3(.299,.314,.333);
         tex*=.976+.024*noise(at.xz*.73)+.022*noise(at.xz*.08);
@@ -445,6 +557,34 @@
           float h=f*(mod(v+19.,78.)-36.);
           float arrow=max(lineAA(centre,.112,aa)*step(abs(h+.55),1.7),
             lineAA(centre-.46*(2.38-h),.135,aa)*step(.79,h)*step(h,2.41));
+          // A turn pocket carries one lane-specific row on the asphalt,
+          // never a second, nearly coplanar set of painted polygons.
+          if(row>.5){
+            arrow=0.;
+            if(abs(v)<2.5){
+              float index=clamp(floor((ac+halfW-.34)/lane),0.,lanes-1.);
+              float mask=${turnRows.slice(1).map(r=>'row<'+r.id+'.5?'+r.bits+'.:').join('')}0.;
+              float bits=mod(floor(mask/floor(exp2(4.*index)+.5)),16.);
+              float x=mod(ac+halfW-.34,lane)-lane*.5;
+              bool straight=mod(bits,2.)>.5;
+              float elbow=bits>=8.?1.36:straight?-.13:.54;
+              arrow=lineAA(x,.109,aa)*step(-2.23,v)*step(v,straight?1.25:elbow+.08);
+              if(straight)arrow=max(arrow,lineAA(abs(x)-.46*(2.38-v),.13,aa)*step(.79,v)*step(v,2.41));
+              float arm=x;
+              if(mod(floor(bits*.5),2.)>.5)arm=mod(floor(bits*.25),2.)>.5?abs(x):-x;
+              if(mod(floor(bits*.5),4.)>.5){
+                float y=abs(v-elbow);
+                arrow=max(arrow,step(0.,arm)*step(arm,1.07)*max(lineAA(y,.109,aa),
+                  lineAA(y-.73*(1.06-arm),.115,aa)*step(.37,arm)));
+              }
+              if(bits>=8.){
+                float u=abs(x+.91);
+                arrow=max(arrow,lineAA(length(vec2(x+.455,v+.4))-.455,.1,aa)*step(-.4,v));
+                arrow=max(arrow,lineAA(u,.1,aa)*step(-1.42,v)*step(v,-.4));
+                arrow=max(arrow,lineAA(u-.53*(v+1.67),.1,aa)*step(-1.67,v)*step(v,-1.03));
+              }
+            }
+          }
           white=max(white,arrow*(1.-smoothstep(76.,163.,d)));
         }
         if(zone>.5){
@@ -476,7 +616,7 @@
       }else if(sty== -1.||sty== -2.){
         vec2 win=info.xy/vec2(sty== -1.?2.68:3.22,sty== -1.?3.85:3.14);
         vec2 f=fract(win);
-        vec2 footprint=max(vec2(.002),fwidth(win));
+        vec2 footprint=max(vec2(.002),spanUV/vec2(sty== -1.?2.68:3.22,sty== -1.?3.85:3.14));
         float fade=(1.-smoothstep(330.,1240.,d))*(1.-smoothstep(.35,1.,max(footprint.x,footprint.y)));
         float lit=hash(floor(win)+floor(info.z/91.));
         float reflection=mix(.5,lit,fade);
@@ -497,7 +637,11 @@
       }else if(sty== -3.){
         emit=tex*(.32+.82*cycle.z);
       }else if(sty== -4.){
-        riverTint(at,dir,clock,tex,emit);
+        at.y=info.z;
+        float shade=d<388.?mix(shadow(at,vec3(0.,1.,0.)),1.,smoothstep(164.,388.,d)):1.;
+        vec3 c=channelSurface(at,dir,d,max(length(dx),length(dy)),clock,shade);
+        gl_FragColor=vec4(underwater(mix(c,hazeColor(dir),cityAir(d)),at,dir,d,clock),1.);
+        return;
       }else if(sty== -5.){
         if(fract(info.x/1.02)>.44)discard;
       }else if(sty== -6.){

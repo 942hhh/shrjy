@@ -8,7 +8,7 @@ const ActivityNet=(()=>{
  const mine=()=>rooms.find(r=>r.members.some(v=>v.id===Online.me?.id));
  const send=(op,x={})=>Online.send({t:'activity.'+op,...x});
  const unavailable=(mode=kind)=>!!(vehicle&&mode!=='race'||race||Subway.active()||Takeover.active()||viewer||director||
-   !guard||guard.ended||['angling','landlord','tennis','club','mahjong'].includes(gate));
+   !guard||guard.ended||['angling','landlord','tennis','club','mahjong','dice'].includes(gate));
  const esc=s=>Online.esc(String(s));
  const target=()=>kind==='race'?clubs.find(q=>q.id===selected):null;
  const current=()=>rooms.find(r=>r.kind===kind&&(kind==='race'?r.track:r.table)===selected);
@@ -21,11 +21,11 @@ const ActivityNet=(()=>{
  const meter=s=>Math.round(s*100)/100+' km';
  const length=r=>r.km<1?Math.round(r.km*1000)+' m':meter(r.km);
  // Costs of one race settle together, including an optional rental.
- const quote=(amount,total=amount)=>ItemPrice.tag(total,Online.me.cash,()=>'¥'+amount);
- const paid=(fee,started=false)=>fee?'本局预留 '+(started?'¥'+fee:quote(fee))+' · 输赢各封顶 ¥'+fee:'练习局 · 不计收支';
- const feeLabel=fee=>card(row('报名费 '+quote(entry,fee),'可用余额 <span data-wallet>¥'+Online.me.cash+'</span>')+
+ const quote=(amount,total=amount)=>ItemPrice.tag(total,Online.me.cash,()=>Online.money(amount));
+ const paid=(fee,started=false)=>fee?'本局预留 '+(started?Online.money(fee):quote(fee))+' · 输赢各封顶 '+Online.money(fee):'练习局 · 不计收支';
+ const feeLabel=fee=>card(row('报名费 '+quote(entry,fee),'可用余额 <span data-wallet>'+Online.money(Online.me.cash)+'</span>')+
    row(fee>entry?'租车 '+quote(fee-entry,fee)+'/场':'自带车 · 免租','合计 '+quote(fee))+
-   '<div class="clubPrizes">'+prizes.map((v,i)=>'<span>'+['冠军','亚军','季军'][i]+' <b>¥'+v+'</b></span>').join('')+'</div>');
+   '<div class="clubPrizes">'+prizes.map((v,i)=>'<span>'+['冠军','亚军','季军'][i]+' <b>'+Online.money(v)+'</b></span>').join('')+'</div>');
  const series=()=>rooms.filter(r=>r.kind===kind);
  /* @include online/activity-cards.js */
  /* @include online/activity-inbox.js */
@@ -78,7 +78,7 @@ const ActivityNet=(()=>{
    const memo=note(paid(r.fee,r.playing)+(r.fee?'。中途离桌不退。':''));
    let html=roster(r);
    if(!r.playing)html+='<div class="onRow clubWait"><span>'+(r.locked?'好友局':'公开局')+' · '+(user?'等待集合':r.members.length>=r.cap?'席位已满':'可以报名')+'</span><strong data-timer></strong></div>';
-   const cost=(held?'<div class="clubWarning">余额差 ¥'+(r.fee-Online.me.cash)+'，可以先接跑腿单。</div>':'');
+   const cost=(held?'<div class="clubWarning">余额差 '+Online.money(r.fee-Online.me.cash)+'，可以先接跑腿单。</div>':'');
    if(!user){
      const admit=!r.playing&&r.members.length<r.cap;
      return html+memo+(admit?travelNote(r)+cost+mark('join',(auto?'加入牌桌':'报名参赛')+' · '+(r.fee?'开局扣 '+quote(r.fee):'免费练习'),'primary',held||!!vehicle)+
@@ -137,7 +137,7 @@ const ActivityNet=(()=>{
    }
  }
  function walletChanged(){
-   if(matchHud?.count?.isConnected)ItemPrice.refresh(matchHud.count,Online.me.cash,n=>'¥'+n);
+   if(matchHud?.count?.isConnected)ItemPrice.refresh(matchHud.count,Online.me.cash,Online.money);
    if(canShow()&&!race)refresh(true)
  }
  function refresh(walletOnly=false){
@@ -170,7 +170,7 @@ const ActivityNet=(()=>{
        const due=priceFor(r);
        const start=action.querySelector('[data-act="start"]');
        if(start&&due>Online.me.cash)start.disabled=true;
-       ItemPrice.line(cost,(seat&&!seat.ready?'还差一步，请准备 · ':'')+'¥'+due+(due>Online.me.cash?' 差 ¥'+(due-Online.me.cash):''),due,Online.me.cash);
+       ItemPrice.line(cost,(seat&&!seat.ready?'还差一步，请准备 · ':'')+Online.money(due)+(due>Online.me.cash?' 还差 '+Online.money(due-Online.me.cash):''),due,Online.me.cash);
        dock.append(cost);
        if(!seat&&r?.scheduled)dock.append(main.querySelector('[data-timer]'));
        dock.append(main.querySelector('.clubWarning:not([data-timer]) [data-act="earn"]')||action);
@@ -232,6 +232,7 @@ const ActivityNet=(()=>{
  function open(k,id=''){
    if(!Online.active)return;
    if(race?.online)return score(race);
+   if(mine()?.kind==='dice')return TableSeats.sync(mine());
    if(!vehicle&&unavailable()){Online.notice('请先结束当前活动');return}
    if(gate&&gate!=='phone')closeSheet(true);
    kind=mine()?.kind||k;
@@ -251,7 +252,7 @@ const ActivityNet=(()=>{
    const joined=mine();
    if(joined?.seats)return TableSeats.sync(joined);
    if(!p||joined)return open('mahjong');
-   return TableSeats.visit(p.o.cards?'landlord':'mahjong',p,rooms)
+   return TableSeats.visit(p.kind==='dice'?'dice':p.o.cards?'landlord':'mahjong',p,rooms)
  }
  function nearAction(){
    if(!Online.active||gate||Online.page||race||vehicle)return;
@@ -305,7 +306,7 @@ const ActivityNet=(()=>{
        if(!joined.scheduled&&prior.members.some(p=>!p.ready)&&joined.members.every(p=>p.ready)&&joined.members.length>1)Online.notice('大家都准备好了，打开手机确认开始')
      }
      if(activeTable&&(joined?.id!==activeTable||joined?.between&&!joined.playing&&TableSeats.next===activeTable)){
-       Mahjong.unseat(activeTable);Landlord.unseat(activeTable);activeTable=''
+       Mahjong.unseat(activeTable);Landlord.unseat(activeTable);Dice.unseat(activeTable);activeTable=''
      }
      TableSeats.sync(joined);
      if(race?.online&&joined?.id!==race.netId){
@@ -313,21 +314,25 @@ const ActivityNet=(()=>{
        const {x,y,z,a}=Online.me;
        if([x,y,z,a].every(Number.isFinite))Object.assign(player,{x,y,z,a})
      }
-     if(!race?.online&&gate!=='mahjong'&&gate!=='landlord'&&canShow())refresh();
+     if(!race?.online&&gate!=='mahjong'&&gate!=='landlord'&&gate!=='dice'&&canShow())refresh();
      return
    }
    if(m.t==='activity.exit'){
      hideMatch();
      TableSeats.exit(m.room);
-     if(m.room===activeTable){Mahjong.unseat(m.room);Landlord.unseat(m.room);activeTable=''}
+     if(m.room===activeTable){Mahjong.unseat(m.room);Landlord.unseat(m.room);Dice.unseat(m.room);activeTable=''}
      if(race?.online&&race.netId===m.room)unload();
      if(m.why)Online.notice(m.why);
      selected='';return
    }
-   if(m.t==='activity.tiles'||m.t==='activity.cards'){
-     if(!TableSeats.start(m))return;
+   if(m.t==='activity.tiles'||m.t==='activity.cards'||m.t==='activity.dice'){
+     if(!TableSeats.start(m)){
+       if(m.t==='activity.dice'&&m.s.phase==='end'&&TableSeats.next===m.room)
+         send('received',{room:m.room,hand:m.hand});
+       return
+     }
      activeTable=!m.seats&&m.s.phase==='end'?'':m.room;
-     if(!(m.t==='activity.cards'?Landlord:Mahjong).remote(m))send('leave',{room:m.room});
+     if(!(m.t==='activity.dice'?Dice:m.t==='activity.cards'?Landlord:Mahjong).remote(m))send('leave',{room:m.room});
      else if(m.s.phase==='end')send('received',{room:m.room,hand:m.hand});
      return
    }
@@ -338,7 +343,7 @@ const ActivityNet=(()=>{
  }
  function reset(){
    RaceProtection.reset();
-   TableSeats.reset();Mahjong.unseat();Landlord.unseat();Angling.syncTables();spectators.clear();clearInbox();raceReset();
+   TableSeats.reset();Mahjong.unseat();Landlord.unseat();Dice.unseat();Angling.syncTables();spectators.clear();clearInbox();raceReset();
    if(race?.online)unload();
    rooms=[];clubs=[];prizes=[];selected=kind=activeTable='';free=locked=false
  }

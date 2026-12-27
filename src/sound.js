@@ -90,7 +90,7 @@ function hiss(f,f2,len,gain,delay=0,hp=false){
 // Fishing suspends the world, but casting, the bite and the catch play
 // on the minigame's own clock. Keep the simulation pause independent.
 function playSoundNow(){
- return soundOn&&(!hudPause&&(!paused||gate==='angling'||gate==='campus')||liveOverlay())
+ return soundOn&&(!hudPause&&(!paused||gate==='angling'||gate==='campus'||gate==='dice'||gate==='quayDrift'||gate==='busk')||liveOverlay())
 }
 function sfx(k,v=1,at){
  if(!ac||!playSoundNow())return;

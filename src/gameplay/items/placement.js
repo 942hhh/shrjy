@@ -1,5 +1,7 @@
 function rideFoot(id){
- if(id<15)return [Motor.spec[id].w+.25,Motor.spec[id].d+.29,Motor.spec[id].h];
+ const style=SoloRides.road(id),boat=SoloRides.boat(id);
+ if(style>=0){const f=drivingProfiles[style];return [f.w+.25,f.d+.29,f.h]}
+ if(boat){const f=JinjiangBoats.craft[boat];return [f.w,f.d,f.h]}
  return [[2.82,5.71,1.91],[4.31,9.34,3.14],[8.11,8.42,2.37]][id-15]
 }
 function sizeOf(g){
@@ -61,13 +63,14 @@ function placementRay(g){
  return waterContact(origin,dir,ray.d)||ray
 }
 function emptySlot(x,z,def,theta,loose=false,requestedY=null){
- const {id,w,d,h,kind}=def,build=kind==='plan',boat=!build&&id===15;
+ const {id,w,d,h,kind}=def,build=kind==='plan',craft=SoloRides.boat(id),boat=!build&&(id===15||craft);
  const sa=abs(sin(theta)),ca=abs(cos(theta)),hw=.5*(ca*w+sa*d)+(build?.39:.08),hd=.5*(sa*w+ca*d)+(build?.39:.08);
  // A ray or reward defines a particular road level. Preserve the ground
  // below a flyover, or the tunnel below a canal, on all nine probes.
- const layered=!build&&id<15&&requestedY!==null&&CDTerrain.metro(x,requestedY,z);
+ // Released street cars provide their measured bounds with id -1.
+ const road=!build&&(id<0||SoloRides.road(id)>=0),layered=road&&requestedY!==null&&CDTerrain.metro(x,requestedY,z);
  const deckAt=(X,Z)=>layered?(CDRoads.support(X,Z,requestedY,1.15)??terrainDeck(X,Z,requestedY+1.15)):terrainDeck(X,Z);
- const y=build?foundationHeight(x,z):deckAt(x,z);
+ const y=build?foundationHeight(x,z):craft?currentAt(x,z).h:deckAt(x,z);
  const res={...def,x,y,z,theta,hw,hd,err:''};
  if(build&&id===1)return NewLots.reserve(res);
  // The lobby extends beyond the clock tower's east face. Reserve the stepped forecourt as well.
@@ -125,7 +128,8 @@ function emptySlot(x,z,def,theta,loose=false,requestedY=null){
  }
  if(x-hw<CDTerrain.left||x+hw>CDTerrain.right||z-hd<CDTerrain.top||z+hd>CDTerrain.bottom)res.err='靠地图边缘太近';
  else if(build&&(abs(y)>.25||overWater(x,z)))res.err='需要平整的陆地';
- else if(layered&&requestedY<-.5&&abs(requestedY-y)>1.3||!build&&id>=15&&requestedY!==null&&CDRoads.inTube(x,requestedY,z))res.err='请对准开阔地带';
+ else if(layered&&requestedY<-.5&&abs(requestedY-y)>1.3||!build&&!road&&requestedY!==null&&CDRoads.inTube(x,requestedY,z))res.err='请对准开阔地带';
+ else if(craft&&!JinjiangBoats.clear(x,z,theta,JinjiangBoats.craft[craft]))res.err=window.parkLanguage.en?'Aim at open water':'请对准开阔水面';
  else if(boat&&!overWater(x,z)&&currentAt(x,z).h<.24)res.err='快艇需要水面';
  else if((abs(player.x-x)<hw+.37&&abs(player.z-z)<hd+.37&&player.y<y+h)&&!loose)res.err='离自己太近';
  else if(!build&&!loose&&id===16&&player.y<y+h+1&&hypot(player.x-x,player.z-z)<6.55)res.err='给机尾留出空间';
@@ -133,7 +137,7 @@ function emptySlot(x,z,def,theta,loose=false,requestedY=null){
  for(const a of [-.97,0,.97])for(const b of [-.97,0,.97]){
     const X=x+hw*a,Z=z+hd*b;
     if(layered&&obAt(X,y+.08,Z,.13,h)){res.err='道路空间不足';return res}
-    if(abs(deckAt(X,Z)-y)>(build?.22:1.1)||build&&overWater(X,Z)){res.err='地面不够平整';return res}
+    if(!craft&&(abs(deckAt(X,Z)-y)>(build?.22:1.1)||build&&overWater(X,Z))){res.err='地面不够平整';return res}
  }
  region(x,z,max(hw,hd)+.62,o=>{
     if(res.err||!o.solid||o.dead||o.type==='pave'||o.deck&&o.top<=y+.34||o.y+o.h*.5<=y+.29||o.y-o.h*.5>y+h)return;
@@ -142,7 +146,7 @@ function emptySlot(x,z,def,theta,loose=false,requestedY=null){
  if(res.err)return res;
  for(let a of [cars,parkedRigs,crowd])for(let c of a){
     if(c.dead||c.seated||abs(c.y-y)>h+1.06)continue;
-    let e=c.type==='car'?1.79:c.rig?2.4:.39;
+    let e=c.type==='car'?1.79:c.jinjiang?c.d*.5:c.rig?2.4:.39;
     if(abs(c.x-x)<hw+e&&abs(c.z-z)<hd+e){res.err=a===crowd?'有行人经过':'有车辆占用';return res}
  }
  return res
@@ -154,6 +158,6 @@ function placeSpot(g,r){
  const {x,y,z}=r.p,o=r.o;
  // Never drop a distant or obstructed target onto the ground at the player's feet.
  if(!o||!o.terrain&&!o.deck&&o.type!=='pave'&&o.type!=='water'&&y>terrainDeck(x,z)+.34)
-    return {...def,x,y,z,theta,hidden:true,err:def.id===15?'准星对准水面':'准星对准地面'};
+    return {...def,x,y,z,theta,hidden:true,err:def.id===15||SoloRides.boat(def.id)?'准星对准水面':'准星对准地面'};
  return emptySlot(x,z,def,theta,false,y)
 }

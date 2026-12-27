@@ -22,14 +22,13 @@ function paper(g){
 }
 function gauge(g){
  const n=shortCount(g),total=capacity(g);
- return '<b'+(n>total?' class="overload"':'')+'>'+n+'</b><small> / '+total+'</small>'
+ return '<b'+(n>total?' class="overload"':'')+'>'+n+'</b><small> / '+(total===Infinity?'∞':total)+'</small>'
 }
 function redraw(g){
  if(gate!=='pack')return;
  resetDrag();hideMenu();swap=-1;
  const oldFocus=document.activeElement?.dataset.cell,oldSlot=document.activeElement?.dataset.wear;
- $('packGrid').innerHTML=cells(g);
- $('packGrid').setAttribute('aria-label',(g.packCells.length/10)+' 行 10 列');
+ redrawGrid(g);
  $('wearBench').innerHTML=paper(g);
  $('packCount').innerHTML=gauge(g);
  if($('packMoney'))$('packMoney').textContent=Online.money((Online.me||Online.solo).cash);
@@ -46,6 +45,7 @@ function highlight(g,slot){
    txt('拖入对应装备','Drag to equip')+' · '+part(slot)
 }
 function useWeapon(g,id){
+ if(inParty())return;
  AutoEquip.cancel();
  if(id==='slot-4'||id==='slot-2'){
    const keep=gate==='pack'&&liveOverlay();
@@ -99,7 +99,8 @@ function actOnItem(g,id,action,worn,cell){
      if(g.time<g.nextKitAid)return toast('刚刚使用过急救包，稍后再用',1.5);
      plusLife(g,catalog[key].hp,itemName(key));g.nextKitAid=g.time+15
    }
-   if(worn)delete kit.wear[slot];else if(!--items[key])delete items[key]
+   if(worn)delete kit.wear[slot];
+   else if(!(g.rushMode&&action==='use')&&!--items[key])delete items[key]
  }else if(id==='slot-6'&&g.firstAid)g.firstAid--;
  else if(family==='car'&&+key!==4&&g.stock[key])g.stock[key]--;
  else return;
@@ -118,6 +119,8 @@ function value(id){
  return family==='car'?40:id==='slot-6'?6:0
 }
 function options(g,id,worn){
+ if(id==='skewer-0')return [['use',txt('拿在手里','Hold')]];
+ if(id.startsWith('tofu-'))return [['use',txt('吃掉','Eat')]];
  if(id===skateKey)return hasSkate(g)?[['use',txt('放下滑板','Place skateboard')]]:[];
  const info=details(g,id),slot=slotFor(id);
  if(worn&&coveredSlot(g,slot))return [];
@@ -127,7 +130,7 @@ function options(g,id,worn){
  else if(worn)list.push(['remove',clothing(id)?txt('脱下','Take off'):txt('卸下','Unequip')]);
  else if(slot&&!coveredSlot(g,slot)&&equipped(g,slot)!==id)list.push(['wear',clothing(id)?txt('穿上','Wear'):txt('装备','Equip')]);
  if(!g.rushMode&&value(id)>0){
-   list.push(['sell',txt('卖出','Sell')+'　'+(Online.active?Online.money(value(id)):value(id)+' '+txt('金币','coins'))]);
+   list.push(['sell',txt('卖出','Sell')+'　'+ItemPrice.money(value(id))]);
    list.push(['drop',Online.active&&clothing(id)?txt('丢下给别人捡','Drop for others'):txt('丢弃','Drop')])
  }else if(id.startsWith('reserve-')||clothing(id))list.push(['drop',txt('丢弃','Drop')]);
  return list

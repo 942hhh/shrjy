@@ -20,6 +20,7 @@ const ClothesShop=(()=>{
  };
  const account=()=>Online.me||Online.solo;
  const price=n=>Online.money(n);
+ const purchased=k=>tr('购买成功','Purchase successful')+(k?' · '+Pack.itemName(k):'');
  const current=()=>gate==='clothes'&&$('clothesShop')?.fitting;
  const lineSvg=d=>'<svg viewBox="0 0 32 32" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"><path d="'+d+'"/></svg>';
  const arrow=lineSvg('M19 7 10 16 19 25');
@@ -31,13 +32,16 @@ const ClothesShop=(()=>{
    if(q.run!==guard)return;
    const f=current();
    if(f&&q.id===f.id)return f.result(q.key,m.reason);
-   Online.notice(m.reason?tr(...errors[m.reason]):Pack.itemName(q.key)+tr('已放进背包',' added to bag'))
+   Online.notice(m.reason?tr(...errors[m.reason]):purchased(q.key))
  }
  function open(stop){
    const u=account(),g=guard,id=stop.id;
    if(gate||!u?.hp||!g?.kit||Online.arena||vehicle||ClothesMarket.closest()?.id!==id)return;
    if(pending&&pending.run!==g)pending=null;
    const stock=Object.keys(catalog).filter(k=>catalog[k].cut&&(!catalog[k].school||id===0));
+   const owned=key=>g.kit.items[key]>0||g.kit.wear[catalog[key].slot]===key;
+   const badge=tr('已拥有','Owned');
+   const first=keys=>keys.find(owned)||keys[0];
    const bySlot={},selected={},tried={};
    for(const slot in slots){
      const types=bySlot[slot]=Object.create(null);
@@ -45,7 +49,7 @@ const ClothesShop=(()=>{
        const item=catalog[key];
        if(item.slot===slot)(types[item.cut]??=[]).push(key)
      }
-     selected[slot]=stock.find(k=>catalog[k].slot===slot&&catalog[k].school)||Object.values(types)[0][0]
+     selected[slot]=stock.find(k=>catalog[k].slot===slot&&catalog[k].school)||first(Object.values(types)[0])
    }
    let slot='body',turn=0,original=false,next=0,stamp='',lockedUntil=0,feedback='',success=false;
    const chosen=()=>selected[slot];
@@ -76,9 +80,9 @@ const ClothesShop=(()=>{
      const focus=root.contains(document.activeElement)?document.activeElement.id:'';
      for(const k in slots)$('clothPart-'+k).setAttribute('aria-pressed',String(k===slot));
      $('clothCuts').innerHTML=Object.entries(types).map(([cut,keys])=>{
-       const on=cut===item.cut,color=catalog[on?key:keys[0]].color;
-       return '<button id="clothCut-'+cut+'" data-cut="'+cut+'" aria-pressed="'+on+'">'+
-         ItemArt.svg('wear'+cut,'clothGlyph',color)+'<span>'+tr(...cuts[cut])+'</span></button>'
+       const on=cut===item.cut,shown=on?key:first(keys);
+       return '<button id="clothCut-'+cut+'" data-cut="'+cut+'" data-shown="'+shown+'" aria-pressed="'+on+'">'+
+         ItemArt.svg('wear'+cut,'clothGlyph',catalog[shown].color)+'<span>'+tr(...cuts[cut])+'</span><small></small></button>'
      }).join('');
      $('clothLabel').textContent=Pack.itemName(key);
      $('clothDyes').innerHTML=item.school?'<span class="schoolTrim">'+tr('校门限定 · 蓝白配色','School gate exclusive · Blue and white')+'</span>':
@@ -96,7 +100,22 @@ const ClothesShop=(()=>{
      const active=g.kit.wear[slot]===key;
      const fail=Online.active&&!Online.connected?'offline':!Pack.roomFor(g)?'full':u.cash<item.price?'cash':'';
      $('clothCash').textContent=price(u.cash);
-     $('clothOwn').textContent=[active?(covered?tr('套装内','Under suit'):tr('已穿上','Worn')):'',count?tr('背包 ×','Bag ×')+count:''].filter(Boolean).join(' · ');
+     // A receipt may arrive after changing the preview. Track the exact
+     // colour in the bag or on the wearer, never the mirror's trial outfit.
+     for(const b of $('clothCuts').children){
+       const cut=b.dataset.cut,on=cut===item.cut,keys=bySlot[slot][cut];
+       const shown=on?key:first(keys);
+       if(!on&&b.dataset.shown!==shown)b.firstElementChild.outerHTML=ItemArt.svg('wear'+cut,'clothGlyph',catalog[shown].color);
+       b.dataset.shown=shown;
+       b.lastElementChild.textContent=owned(shown)?badge:''
+     }
+     for(const b of $('clothDyes').querySelectorAll('[data-dye]')){
+       const k=b.dataset.dye,has=owned(k);
+       b.toggleAttribute('data-owned',has);
+       b.title=Pack.itemName(k)+(has?' · '+badge:'');
+       b.setAttribute('aria-label',b.title)
+     }
+     $('clothOwn').textContent=[owned(key)?badge:'',active?(covered?tr('套装内','Under suit'):tr('已穿上','Worn')):'',count?tr('背包 ×','Bag ×')+count:''].filter(Boolean).join(' · ');
      const note=$('clothStatus'),bigger=showPack();
      note.textContent=wait?tr('正在结账…','Paying…'):original?tr('当前是原装，继续试穿后再买。','Current outfit. Try on again to buy.'):bigger?tr('背包已满，穿上远行背包可以扩容。','Bag full. Equip your Trek pack for more room.'):feedback||(fail?tr(...errors[fail]):
        item.suit?tr('穿套装时锁定裤子栏，脱下后恢复。','Wearing a suit locks the pants slot.'):
@@ -110,7 +129,11 @@ const ClothesShop=(()=>{
    }
    function result(key,reason){
      success=!reason;
-     if(success){lockedUntil=performance.now()+680;sfx('chime',.64)}
+     if(success){
+       lockedUntil=performance.now()+680;
+       sfx('chime',.64);
+       GameTips.post(purchased(key===chosen()?null:key),3,'clothes')
+     }
      feedback=reason?tr(...errors[reason]):tr('已入包 · ','In bag · ')+Pack.itemName(key);
      refresh()
    }
@@ -155,7 +178,7 @@ const ClothesShop=(()=>{
      if(b.id==='clothLeft'||b.id==='clothRight')return spin(b.id==='clothRight'?1:-1);
      if(b.id==='clothCompare'){original=!original;model();refresh();return}
      if(b.dataset.partSlot)slot=b.dataset.partSlot;
-     else if(b.dataset.cut&&catalog[chosen()].cut!==b.dataset.cut)selected[slot]=bySlot[slot][b.dataset.cut][0];
+     else if(b.dataset.cut&&catalog[chosen()].cut!==b.dataset.cut)selected[slot]=first(bySlot[slot][b.dataset.cut]);
      else if(b.dataset.dye)selected[slot]=b.dataset.dye;
      render()
    };

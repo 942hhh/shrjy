@@ -13,6 +13,12 @@ const StreetPlay=(()=>{
  /* @include gameplay/street-play/return-can.js */
  /* @include gameplay/street-play/bike-seat.js */
  /* @include gameplay/street-play/pets.js */
+ /* @include gameplay/street-play/busk.js */
+ /* @include gameplay/street-play/quay-fun.js */
+ /* @include gameplay/street-play/quay-life-art.js */
+ /* @include gameplay/street-play/quay-life.js */
+ /* @include gameplay/street-play/quay-terrace.js */
+ /* @include gameplay/street-play/quay-drift.js */
  if(typeof DanceHall!=='undefined')DanceHall.wire(register,onReady);
  if(typeof Tennis!=='undefined')Tennis.badminton?.wire(register,onReady);
  return {reset,tick,draw,paint,active,down,up,tap,key,sceneKeys,nativeAction,nativeStop,cancel,site,held,reserved,hands,pose,forPeople,exitMini,

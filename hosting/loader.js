@@ -1,6 +1,6 @@
 
-// Hosted build only. No key codes, pointer coordinates, account details or raw
-// gameplay data are sent. Cumulative values are monotonic, including pagehide.
+// Hosted visits only. In-game coordinates use a ten-metre grid. No input
+// values, pointer positions, account details or photos enter these reports.
 (function(){
  const visit='__VISIT_PROOF__';
  if(visit.length!==57 || !/^([a-f0-9]{24})\.([a-f0-9]{32})$/.test(visit))return;
@@ -34,14 +34,79 @@
  };
  let before=performance.now(),live=0,shown=0,played=false,touched=-1e9,ready=false,seq=0,lastSend=before;
  let frozen=false,front=!document.hidden&&document.hasFocus();
+ // Only signed, in-memory page visits can enqueue action counts or positions.
+ // Codes 1..9 follow PLAY_CODES in visits.py. Zero identifies a map sample.
+ const codes=new Map([
+   ['hijack',[1,0,255]],['drive',[2,0,255]],['taxi',[3,0,39]],['skip',[4,0,39]],
+   ['checkin',[5,0,255]],['pickup',[6,1,7]],['capture',[7,1,4]],['release',[8,1,4]],['photo',[9,0,0]]
+ ]);
+ const born=before,rows=new Map(),groups=new Map();
+ let number=0,run=0,mode=0,due=0;
+ const valid=(v,lo,hi)=>Number.isInteger(v)&&v>=lo&&v<=hi;
+ function enqueue(fields){
+   const sec=Math.floor((performance.now()-born)/1000);
+   if(rows.size>=384||number>=262144||run>65535||sec>172800)return;
+   const row=[++number,sec,run,mode,...fields];
+   rows.set(number,row);
+   return row
+ }
+ window.parkRecord=(current,event,detail)=>{
+   if(!mode||mode!==current||frozen)return;
+   const spec=codes.get(event);
+   if(!spec||!valid(detail,spec[1],spec[2]))return;
+   const k=spec[0]*256+detail,last=groups.get(k);
+   if(last&&last[6]<65535){last[6]++;return}
+   const row=enqueue([spec[0],detail,1]);
+   if(row)groups.set(k,row)
+ };
+ function position(t){
+   if(!mode||t<due||document.hidden)return;
+   // Entry may be reported one frame before the new world is controllable.
+   due=t+1000;
+   let row;
+   try{row=window.parkMinute?.()}catch{return}
+   if(!Array.isArray(row)||row.length!==5||row[0]!==mode)return;
+   const [,x,z,active,ride]=row;
+   if(!valid(x,-50000,50000)||!valid(z,-50000,50000)||x%10||z%10||
+      !valid(active,0,1)||!valid(ride,-1,255))return;
+   enqueue([0,x,z,active,ride]);
+   due=t+60000
+ }
  // Batch adjacent milestones. Resend the full set until acknowledged, including
  // on pagehide, so a lost or reordered POST cannot erase a previous step.
+ // IDs are append-only, in STEP_NAMES order (visits.py). Short reports
+ // remain readable by older servers. Encode long tails as one bounded set.
+ const milestones=new Set((
+   'script packageStart fetchStart firstByte bodyRead packageReady full patch cache peer '+
+   'picker solo street arena admitted queued phone recall sendTry sent verifyTry verified '+
+   'createForm createTry registered fitting welcome enterTry mapStart mapReady roadsReady blocksReady arrivalReady texturesReady shadowReady frameReady cityReady '+
+   'soloIn streetIn arenaIn badPhone badCode sendFail verifyFail createFail recallFail '+
+   'connectFail network memory webgl2 context-lost unpack startup '+
+   'portrait rotateWait rotated liteManual liteAuto liteRecovery liteRetry direct '+
+   'sceneStart joined lookSaved lookFail playing '+
+   'districtWait districtFail districtDone districtCancel '+
+   'appleSafe tripBegin tripRetire tripBuild tripReady tripCancel tripResume tripEarly glLate glBack sceneJS '+
+   'appleGuard sceneFirst sceneFlow tripFirst tripFlow sceneGap tripGap afterFrame afterFlow afterHide afterLoss '+
+   'programsDone viewBuilt mirrorReady').split(' '));
+ const stepIds=new Map([...milestones].map((name,id)=>[name,id]));
  const steps=new Set(['script']);
  if(window.parkViewport?.initialPortrait)steps.add('portrait');
  let pending=0,ack=0;
- window.parkStep=step=>{
+ window.parkStep=(step,urgent=false)=>{
+   if(!milestones.has(step))return;
+   // A later run on this page can repeat an already acknowledged milestone.
+   const next=['soloIn','streetIn','arenaIn'].indexOf(step)+1;
+   if(next||step==='picker'||step==='solo'||step==='street'||step==='arena'){
+     groups.clear();mode=next;due=0;
+     if(next){run++;window.parkWatchScene?.()}
+   }
    if(steps.has(step))return;
    steps.add(step);
+   // Submit the first transition before heavy work. The set makes this
+   // at most one immediate POST per distinct milestone for the entire page.
+   if(urgent===true&&!frozen){
+     try{send(ready?'tick':'loading');return}catch{}
+   }
    if(!pending)pending=setTimeout(()=>{pending=0;if(!frozen)send(ready?'tick':'loading')},180)
  };
  function sample(){
@@ -51,21 +116,52 @@
    if(front&&!frozen){
       shown+=delta;
       if(played&&ready&&t-touched<120000&&game())live+=delta;
+      if(ready)position(t)
    }
    return ready&&!was
  }
  function send(why,final=false){
    sample();lastSend=performance.now();
-   const count=steps.size;
-   const body=JSON.stringify({visit,seq:++seq,ready:ready?1:0,played:played?1:0,ms:Math.round(live),shown:Math.round(shown),why,
-     ...(count>ack?{steps:[...steps]}:{})});
+   // Once sent, a row is immutable. Later actions use a new ID even if a
+   // previous request is still in flight. Bound the backlog on weak networks.
+   groups.clear();
+   const queue=rows.values();
+   let row=queue.next().value,count=steps.size>ack?steps.size:0;
+   do{
+     const state={visit,seq:++seq,ready:ready?1:0,played:played?1:0,ms:Math.round(live),shown:Math.round(shown),why};
+     if(count){
+       state.steps=[...steps];
+       // Leave room for an action row even when the page has retried
+       // several modes. Everything in this envelope is allowlisted ASCII.
+       if(JSON.stringify(state).length>900){
+         state.stepIds=state.steps.map(name=>stepIds.get(name));
+         delete state.steps
+       }
+     }
+     if(row){
+       // The allowlists above keep every field ASCII, so bytes equal length.
+       const part=[];
+       let size=JSON.stringify(state).length+',"rows":[]'.length;
+       while(row&&part.length<32){
+         size+=JSON.stringify(row).length+(part.length?1:0);
+         if(size>1024)break;
+         part.push(row);row=queue.next().value
+       }
+       if(part.length)state.rows=part
+     }
+     post(state,final,count);
+     count=0
+   }while(row&&(why==='hidden'||why==='exit'))
+ }
+ function post(state,final,count){
    try{
     // Keep the same origin-only policy on pagehide. sendBeacon inherits
     // no-referrer from the page and can send a null Origin in WebKit.
-    const started=lastSend;
+    const started=lastSend,body=JSON.stringify(state);
     fetch('/api/visit',{method:'POST',mode:'same-origin',redirect:'error',referrerPolicy:'origin',credentials:'same-origin',keepalive:true,body})
      .then(r=>{if(r.status===204){
        ack=Math.max(ack,count);
+       if(state.rows)for(const row of state.rows)rows.delete(row[0]);
        if(!final)window.parkBuildSeen?.(r.headers.get('X-Park-Build'),started)
      }})
      .catch(()=>{})
@@ -112,10 +208,17 @@
   // WebKit can terminate a tab before reporting context loss. Only mark
   // an actual attempt to enter the scene. No account or URL is stored.
   const recoveryKey='tfgta.start',mobile=!!window.parkMobileDevice;
-  let interrupted=false,started='';
+  let interrupted=false,started='',generation=0,priorTrip='',lost=false,priorStage='',priorHidden=false;
   if(mobile)try{
-    const previous=Number(sessionStorage.getItem(recoveryKey)),age=Date.now()-previous;
+    const [raw,phase,stage,hidden]=String(sessionStorage.getItem(recoveryKey)||'').split(':');
+    const previous=Number(raw),age=Date.now()-previous;
     interrupted=previous>0&&age>=0&&age<15*60*1000;
+    if(interrupted){
+      if(['begin','retire','build'].includes(phase))priorTrip='tripResume';
+      if(phase==='ready')priorTrip='tripEarly';
+      priorHidden=hidden==='bg';
+      priorStage=phase==='lost'?'afterLoss':stage==='flow'?'afterFlow':stage==='frame'?'afterFrame':''
+    }
     sessionStorage.removeItem(recoveryKey)
   }catch{}
   const requestedLite=/(?:^|[?&])lite=1(?:&|$)/.test(window.location?.search||'');
@@ -124,22 +227,102 @@
   // A phone with no capacity hint must survive its first scene. The player
   // can still change this choice in Settings before creating the renderer.
   const capacity=Number(globalThis.navigator?.deviceMemory)||0;
-  const lowMemory=mobile&&(capacity>0?capacity<=3:!!window.parkAppleMobile);
+  const apple=mobile&&!!window.parkAppleMobile;
+  const lowMemory=mobile&&(capacity<=4||apple);
   window.parkMemorySaver=!!(interrupted||requestedLite||lowMemory);
-  window.parkBeginScene=()=>{
-    if(!mobile||started)return;
-    started=String(Date.now());
+  // An interrupted first view may already have used the light preset.
+  window.parkRetryScene=mobile&&(interrupted||requestedLite||apple);
+  // The normal Apple budget already runs in lightweight mode. A second
+  // interrupted foreground view needs extra room, not the same preset.
+  window.parkRecoveryMode=apple&&interrupted&&!priorHidden;
+  let checkpoint='',background=false;
+  function mark(phase=''){
+    if(!mobile)return;
+    generation++;
+    window.parkSceneFrame=null;checkpoint='';background=false;
+    started=String(Date.now())+(phase?':'+phase:'');
     try{sessionStorage.setItem(recoveryKey,started)}catch{}
-  };
-  function settled(){
-    if(!started)return;
-    try{if(sessionStorage.getItem(recoveryKey)===started)sessionStorage.removeItem(recoveryKey)}catch{}
-    started=''
   }
+  // Preserve the original time, stage and cleanup deadline. Write only on
+  // transitions, not per frame. No coordinates, inputs, URLs or error text.
+  function progress(next,bg=background){
+    if(!started||lost||(checkpoint===next&&bg===background))return;
+    const [when,phase='']=started.split(':'),old=started;
+    checkpoint=next;background=bg;
+    started=when+':'+phase+':'+next+(bg?':bg':'');
+    try{if(sessionStorage.getItem(recoveryKey)===old)sessionStorage.setItem(recoveryKey,started)}catch{}
+  }
+  function watch(prefix){
+    if(!mobile||!started||lost)return;
+    let frames=0,measured=0,miss=false;
+    window.parkSceneFrame=ms=>{
+      if(background||!Number.isFinite(ms)||ms<0)return;
+      if(!frames++){
+        progress('frame');window.parkStep?.(prefix+'First',true);
+        return
+      }
+      if(ms>=750&&!miss){miss=true;window.parkStep?.(prefix+'Gap',true)}
+      // A long pause or a single resumed frame is not continuous play.
+      measured+=Math.min(ms,100);
+      if(checkpoint!=='flow'&&measured>=2000&&frames>=21){
+        progress('flow');window.parkStep?.(prefix+'Flow',true)
+      }
+    }
+  }
+  window.parkWatchScene=()=>watch('scene');
+  window.parkBeginScene=()=>{if(!started)mark()};
+  function settled(){
+    if(!started||lost)return;
+    try{if(sessionStorage.getItem(recoveryKey)===started)sessionStorage.removeItem(recoveryKey)}catch{}
+    started='';generation++;window.parkSceneFrame=null
+  }
+  function stableAfter(ms){
+    const token=generation;
+    setTimeout(()=>{if(token===generation)settled()},ms)
+  }
+  // A tab can disappear between two frames, before any exception reaches JS.
+  // Save only an expiry timestamp and a small, closed set of phase names.
+  const labels={begin:'tripBegin',retire:'tripRetire',build:'tripBuild',ready:'tripReady',cancel:'tripCancel'};
+  window.parkTripStep=phase=>{
+    if(!mobile||typeof phase!=='string'||!Object.prototype.hasOwnProperty.call(labels,phase))return;
+    if(phase==='cancel')settled();
+    else if(!lost){
+      mark(phase);
+      if(phase==='ready'){watch('trip');stableAfter(10000)}
+    }
+    window.parkStep?.(labels[phase],true)
+  };
+  window.parkGraphicsLost=()=>{
+    lost=true;mark('lost');
+    window.parkStep?.('context-lost',true);window.parkStep?.('glLate',true)
+  };
+  window.parkGraphicsBack=()=>{
+    if(!lost)return;
+    lost=false;window.parkStep?.('glBack',true);
+    if(started)stableAfter(10000)
+  };
+  if(mobile&&typeof addEventListener==='function'){
+    addEventListener('pagehide',settled);
+    if(typeof document!=='undefined')document.addEventListener?.('visibilitychange',()=>progress(checkpoint,document.hidden));
+    const fault=()=>{if(started)window.parkStep?.('sceneJS',true)};
+    addEventListener('error',e=>{if(e.error)fault()});
+    addEventListener('unhandledrejection',fault)
+  }
+  if(priorTrip)window.parkStep?.(priorTrip,true);
+  if(priorStage)window.parkStep?.(priorStage);
+  if(priorHidden)window.parkStep?.('afterHide');
+  // The login form may stay open indefinitely without any map work.
+  // Re-arm the interrupted-load check when the street actually starts.
+  window.parkAwaitLogin=settled;
+  window.parkBuildCity=window.parkBeginScene;
   if(!window.WebGL2RenderingContext){fail('','webgl2');return}
   if(window.parkMemorySaver)step(requestedLite?'liteManual':interrupted?'liteRecovery':'liteAuto');
   const beginScene=window.parkBeginScene;
-  window.parkBeginScene=()=>{step('sceneStart');beginScene()};
+  window.parkBeginScene=()=>{
+    if(apple&&window.parkMemorySaver)step('appleSafe');
+    if(window.parkRecoveryMode&&window.parkMemorySaver)step('appleGuard');
+    step('sceneStart');beginScene()
+  };
   const size=__SIZE__,sha='__HASH__',src='/__ASSET__';
   const began=performance.now(),counts={};
   let reporting=true,stage='';
@@ -182,8 +365,7 @@
     if(n!==100||document.getElementById('loadRetry').hidden===false)return;
     if(started){
       // Rendering the first frames can cost more than preparing the city.
-      setTimeout(settled,30000);
-      addEventListener('pagehide',settled,{once:true})
+      stableAfter(30000)
     }
     try{document.cookie=key+id+'; Path=/; Max-Age=31536000; SameSite=Lax; Secure'}catch{}
   };

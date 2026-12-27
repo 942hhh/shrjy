@@ -96,7 +96,7 @@ function drawBattleHUD(){
  // Keep the belt available for other actions and for off-screen tables.
  if(anchored&&padActive&&prompt?.startsWith(shortcut('main',useVerb.hotpot)+'　')&&
     !$('streetAction').hidden&&$('streetAction').dataset.action==='main')prompt='';
- if(prompt&&!player.stool&&/¥|金币|coins/.test(prompt))ItemPrice.stall('promptBar',prompt,nearestStop(),g);
+ if(prompt&&!player.stool&&/蓉币|Rongbi/.test(prompt))ItemPrice.stall('promptBar',prompt,nearestStop(),g);
  else put('promptBar',prompt);
  actorSpeech();
  put('centerTip',now<until?(timedHint?notice:''):g.pickFor>0?g.pickup:g.streak>=3&&g.chainEnd>now?g.streak+' 连击':'');

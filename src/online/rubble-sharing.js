@@ -77,8 +77,11 @@ const Shared=(()=>{
      while(n>127){bytes.push(128+n%128);n=floor(n/128)}
      bytes.push(n)
    }
-   put(1);put(j.mass?1:0);put(j.small?.length||0);
-   if(j.small)for(const s of j.small){put((s.x+33000)*1000);put((s.z+33000)*1000);put(s.deck*10+2048);put(s.w*1e6)}
+   // Leave old journals byte-identical unless a fragment is outside
+   // their unsigned coordinate range. Both formats share the same cells.
+   const wide=j.small?.some(s=>s.x< -33000||s.z< -33000),bias=wide?48000:33000;
+   put(wide?2:1);put(j.mass?1:0);put(j.small?.length||0);
+   if(j.small)for(const s of j.small){put((s.x+bias)*1000);put((s.z+bias)*1000);put(s.deck*10+2048);put(s.w*1e6)}
    const [x,z]=anchor(j.k),i0=round(x/Heap.spacing),k0=round(z/Heap.spacing),list=[];
    for(const [v,b] of j.gravel){
      const q=v.src[0],i=round(q.x/Heap.spacing)-i0+512,k=round(q.z/Heap.spacing)-k0+512;
@@ -104,10 +107,11 @@ const Shared=(()=>{
      }
      throw Error('short record')
    }
-   if(next()!==1)throw Error('format');
+   const format=next(),bias=format===2?48000:33000;
+   if(format!==1&&format!==2)throw Error('format');
    const mass=!!next(),n=next(),small=[],list=[];
    if(n>160)throw Error('loose range');
-   for(let u=0;u<n;u++)small.push({j,x:next()/1000-33000,z:next()/1000-33000,deck:(next()-2048)/10,w:next()/1e6,at:clock});
+   for(let u=0;u<n;u++)small.push({j,x:next()/1000-bias,z:next()/1000-bias,deck:(next()-2048)/10,w:next()/1e6,at:clock});
    const [x,z]=anchor(j.k),i0=round(x/Heap.spacing),k0=round(z/Heap.spacing),size=next();
    if(size>20000)throw Error('surface range');
    let id=0;

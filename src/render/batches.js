@@ -22,13 +22,35 @@ class Batch{
 }
 // GPU residency for static geometry. Logical handles stay stable across camera movement.
 // A transform edit updates just its current render slot, never the entire city.
+// Optional cell list for continuous roadside rails. Ordinary size tiers
+// stay sorted from 0 to 4, and cells elsewhere allocate no extra list.
+const railTier=5;
 class DistrictBatch {
+ // The source palette is linear RGB8. Decode to the same Float32 values as
+ // Color.toArray, keeping any non-palette edit in its original precision.
+ static channels=Float32Array.from({length:256},(_,i)=>i/255);
+ storeColor(k,c){
+   const dst=this.paint,i=3*k;
+   if(!this.frames){c.toArray(dst,i);return}
+   const values=DistrictBatch.channels,r=round(c.r*255),g=round(c.g*255),b=round(c.b*255);
+   if(Object.is(Math.fround(c.r),values[r])&&Object.is(Math.fround(c.g),values[g])&&Object.is(Math.fround(c.b),values[b])){
+     dst[i]=r;dst[i+1]=g;dst[i+2]=b;
+     if(this.extraColors?.delete(k)&&!this.extraColors.size)this.extraColors=null
+   }else (this.extraColors??=new Map()).set(k,c.toArray(new Float32Array(3)))
+ }
+ readColor(k,out,j){
+   const edit=this.extraColors?.get(k);
+   if(edit){out.set(edit,j);return}
+   const src=this.paint,i=3*k,values=DistrictBatch.channels;
+   out[j]=values[src[i]];out[j+1]=values[src[i+1]];out[j+2]=values[src[i+2]]
+ }
  constructor(geometry,reserve,visibleMax,cast=true,mirror=true,style=0){
    this.dynamic=false;this.cast=cast;this.mirror=mirror;this.style=style;
    this.g=geometry.clone();this.cap=reserve;this.maxKeep=visibleMax;
    // Do not allocate the CPU and GPU copies of an entire desktop view at
    // startup. A dense mobile view can still grow to the same logical cap.
-   const initial=globalThis.parkMobileDevice?min(visibleMax,ceil(visibleMax*.4/4096)*4096):visibleMax;
+   const ratio=globalThis.parkMemorySaver?.25:.4;
+   const initial=globalThis.parkMobileDevice?min(visibleMax,ceil(visibleMax*ratio/4096)*4096):visibleMax;
    const out=this.drawn=new T.InstancedMesh(this.g,solidMat,initial);
    out.count=0;out.frustumCulled=false;
    out.instanceColor=new T.InstancedBufferAttribute(new Float32Array(3*initial),3);
@@ -40,7 +62,7 @@ class DistrictBatch {
    // its slot, leaving the original intact for repair or slot recycling.
    this.frames=globalThis.parkMobileDevice?[]:null;
    this.storage=this.frames?null:new Float32Array(16*reserve);
-   this.paint=new Float32Array(3*reserve);
+   this.paint=this.frames?new Uint8Array(3*reserve):new Float32Array(3*reserve);
    this.a=new T.InstancedBufferAttribute(new Float32Array(4*reserve),4);
    this.map=new Int32Array(reserve).fill(-1);this.keys=new Int32Array(visibleMax);
    this.plot=new Uint16Array(reserve);this.culled=new Uint8Array(reserve);this.inside=false;this.gids=new Int32Array(reserve);this.epoch=new Uint16Array(reserve);
@@ -50,7 +72,7 @@ class DistrictBatch {
    this.shift=1;this.loss=0;this.truncated=0;
    const B=this;
    this.mesh={
-     get count(){return B.size},set count(n){B.size=n;if(!n){if(B.frames)B.frames.length=0;B.map.fill(-1);B.plot.fill(0);B.cells.clear();B.changed=true;B.loaded=0;B.epoch.fill(0);B.loss=B.truncated=0;B.sorted.length=0;B.returned=[]}},
+     get count(){return B.size},set count(n){B.size=n;if(!n){if(B.frames)B.frames.length=0;B.extraColors=null;B.map.fill(-1);B.plot.fill(0);B.cells.clear();B.changed=true;B.loaded=0;B.epoch.fill(0);B.loss=B.truncated=0;B.sorted.length=0;B.returned=[]}},
      get visible(){return out.visible},set visible(v){out.visible=v},
      setMatrixAt(i,m){
        if(B.frames){
@@ -66,8 +88,12 @@ class DistrictBatch {
        if(slot instanceof Float32Array)m.fromArray(slot);
        else {const temp=B.readback??=new Float32Array(16);slot.write(temp,0);m.fromArray(temp)}
      },
-     setColorAt(i,c){c.toArray(B.paint,3*i);let a=B.map[i];if(a>=0){out.setColorAt(a,c);B.mark(a)}},
-     getColorAt(i,c){c.fromArray(B.paint,3*i)}
+     setColorAt(i,c){B.storeColor(i,c);let a=B.map[i];if(a>=0){out.setColorAt(a,c);B.mark(a)}},
+     getColorAt(i,c){
+       if(!B.frames){c.fromArray(B.paint,3*i);return}
+       const tmp=B.colorReadback??=new Float32Array(3);
+       B.readColor(i,tmp,0);c.fromArray(tmp)
+     }
    };
    groups.push(this);scene.add(out)
  }
@@ -104,12 +130,12 @@ class DistrictBatch {
    const k=bin?.length?bin.pop():this.size++,e=m.elements;
    if(this.frames)this.frames[k]=new CompactDraw(this,k,c,t,e);
    else m.toArray(this.storage,k*16);
-   col.setHex(c,T.LinearSRGBColorSpace).toArray(this.paint,k*3);
+   this.storeColor(k,col.setHex(c,T.LinearSRGBColorSpace));
    this.a.setXYZW(k,t,u,v,ao);this.culled[k]=this.inside?1:0;this.plot[k]=0;
    const x=floor(e[12]/72),z=floor(e[14]/72),tier=max(priority,this.zoomSize(e,0,t)),key=8192*x+z;
    let cell=this.cells.get(key);
    if(!cell){cell={x:x*72+36,z:z*72+36,tiers:[[],[],[],[],[]],dist:0};this.cells.set(key,cell)}
-   const token=++this.epoch[k];cell.tiers[tier].push(k,token);this.gids[k]=key;
+   const token=++this.epoch[k];(cell.tiers[tier]??=[]).push(k,token);this.gids[k]=key;
    this.dirty=this.changed=true;return k
  }
  // Dynamic cuts can return the same handle thousands of times. Prune
@@ -132,7 +158,11 @@ class DistrictBatch {
    if(!this.changed&&level===this.lod&&abs(p.x-this.mx0)<25&&abs(p.z-this.mz0)<25&&abs(p.y-this.my0)<8&&abs(ang(this.yaw,yaw))<.263&&abs(dir.y-this.pitch)<.15&&abs(this.cone-cone)<.16)return;
    this.changed=false;this.mx0=p.x;this.my0=p.y;this.mz0=p.z;this.yaw=yaw;this.cone=cone;this.pitch=dir.y;this.lod=level;
    const old=this.drawn.count,order=this.sorted;order.length=0;
-   const paths=[(108*factor+49)**2,(260*factor+51)**2,(578*factor+51)**2,(1130*factor+51)**2,(far+51)**2];
+   const detail=108*factor;
+   const paths=[(detail+49)**2,(260*factor+51)**2,(578*factor+51)**2,(1130*factor+51)**2,(far+51)**2];
+   // The road climbs with the camera. Cancel the city altitude penalty
+   // for rails, and include half a 72 m cell diagonal at the boundary.
+   paths[railTier]=(3*detail+51)**2+Y*Y*.227;
    const side=cos(cone),vx=dir.x/(h||1),vz=dir.z/(h||1);
    for(const cell of this.cells.values()){
      if(cell.released){
@@ -156,14 +186,18 @@ class DistrictBatch {
    const cover=Skyline.out,src=this.storage,c=this.paint,d=this.a.array,plan=Skyline.plan;
    let mat=this.drawn.instanceMatrix.array,clr=this.drawn.instanceColor.array,tex=this.detail.array,lots=this.lots?.array;
    loop:for(const b of order){
-     for(let l=4;l>=0&&b.dist<=paths[l];l--){
+     for(let l=b.tiers.length-1;l>=0;l--){
+       if(b.dist>paths[l]){
+         if(l===railTier)continue;
+         break
+       }
        const ids=b.tiers[l];
        for(let i=0;i<ids.length;i+=2){
          const k=ids[i];if(this.epoch[k]!==ids[i+1]||cover[this.plot[k]])continue;
          const row=this.frames?.[k];
          if(this.culled[k]){
            if(b.dist>23104+Y*Y*.227)continue;
-           const height=row?.size?Math.fround(row.source[row.offset+4]):row?row[13]:src[k*16+13];
+           const height=row?.size?Math.fround(row.height):row?row[13]:src[k*16+13];
            if(abs(p.y-height)>29)continue
          }
          if(n===this.drawn.instanceMatrix.count){
@@ -177,7 +211,8 @@ class DistrictBatch {
            if(row.size)row.write(mat,off);
            else mat.set(row,off)
          }else for(let j=0;j<16;j++)mat[off+j]=src[a+j];
-         for(let j=0;j<3;j++)clr[n*3+j]=c[3*k+j];
+         if(this.frames)this.readColor(k,clr,n*3);
+         else for(let j=0;j<3;j++)clr[n*3+j]=c[3*k+j];
          for(let j=0;j<4;j++)tex[n*4+j]=d[4*k+j];
          if(lots){
            const a=this.plot[k]*4,b=n*4;

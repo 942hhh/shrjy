@@ -19,7 +19,7 @@ Object.assign(badges,{
  van:'<path d="M7 34V8H49V16h13l12 11v8h-6a10 10 0 0 0-20 0H33a10 10 0 0 0-20 0Z"/><circle cx="23" cy="36" r="7"/><circle cx="58" cy="36" r="7"/><path class="cut" d="M16 17h24m15 4h6l4 5"/>',
  track:'<path d="M14 26h54l9 9-8 9H14L5 35ZM17 23l8-14h22l8 6h20v5H54v3Z"/><path class="cut" d="M15 35h50"/>'
 });
-const rideGlyph=i=>['jeep','car','coupe','jeep','coach','shovel','van','track','cruiser','aidvan','rescue','boat','heli','jet'][i-4]||'car';
+const rideGlyph=i=>i>=100?SoloRides.art(i):['jeep','car','coupe','jeep','coach','shovel','van','track','cruiser','aidvan','rescue','boat','heli','jet'][i-4]||'car';
 function slotStatus(g,k){
  if(k===0&&AutoEquip.held(g))return Pack.heldStatus(g,AutoEquip.held(g));
  const a=slotContent(g,k);
@@ -33,8 +33,9 @@ function slotContent(g,k){
   case 1:return ['block',blockSet[blockID][0],inf,'#f4ba70','搭建'];
   case 2:return ['nova','裂隙重炮',hasNova(g)?inf:g.trial,'#ffc047',hasNova(g)?'已解锁':g.trial?'试用':'待解锁'];
   case 3:return ['swirl','引力漩涡',inf,'#75eaff','牵引'];
-  case 4:return g.orbMode?OrbTeam.status():['fist','拳头',inf,'#ff9a7b','近身'];
-  case 5:return g.planPick===2?['mahjong',plans[2][0],g.mahjong,'#87ffca','摆放']:g.planPick===1?['d4',plans[1][0],inf,'#ffcb69','建造']:['crown',plans[0][0],inf,'#ffdc8a','建造'];
+  case 4:if(typeof Christmas!=='undefined'&&Christmas.holding())return Christmas.status();
+    return g.orbMode?OrbTeam.status():['fist','拳头',inf,'#ff9a7b','近身'];
+  case 5:return g.planPick===2?['mahjong',plans[2][0],g.rushMode?inf:g.mahjong,'#87ffca','摆放']:g.planPick===1?['d4',plans[1][0],inf,'#ffcb69','建造']:['crown',plans[0][0],inf,'#ffdc8a','建造'];
   case 6:return ['firstAid','随身急救包',g.rushMode?inf:g.firstAid,'#ff858c','立即使用'];
   case 7:return ['jeep',rideName(4),inf,'#c8f38f','放置'];
   case 8:return [rideGlyph(i),rideName(i),g.rushMode?inf:g.stock[i],'#8bceff','钥匙'];
@@ -115,6 +116,7 @@ function promptText(g,def){
     return def
  }
  if(g.phase==='loot'&&!g.gem)return '靠近金箱拾取首领奖励';
+ if(typeof Skewer!=='undefined'&&Skewer.held(g))return Skewer.controls(g);
  if(isPlacing(g))return g.placeHint||(touchUI?'对准落点，可点旋转':'准星选择落点　R 旋转');
  if(g.slot===1)return touchUI?'点地面放置木块 · 再点可叠放':'木方块　左键搭建　右键拆除';
  if(g.slot===3)return touchUI?'点准星制造漩涡，再次点击抛出碎片':'左键制造漩涡　聚拢并抛开周围碎块';

@@ -152,7 +152,7 @@ const LawnGrass=(()=>{
  let lastX=Infinity,lastZ=Infinity,lastY=0,
      lastFov=0,lastAspect=0,centreX=Infinity,centreZ=Infinity,
      next=0,check=0,retry=0,revision,guardAt,urgent=0,refresh=true,dirty=false;
- function select(p,range){
+ function select(p,range,mountain){
    const model=camera.matrixWorldInverse.elements,lens=camera.projectionMatrix.elements;
    const side=1/lens[0],high=1/lens[5],dx=floor(p.x/step),dz=floor(p.z/step);
    const relief=p.x>=-1390&&p.x<=228&&p.z>=-2710&&p.z<=-2290;
@@ -169,8 +169,8 @@ const LawnGrass=(()=>{
      if(max(abs(X),abs(Z))>range)continue;
      const key=i*131072+j;
      let t=cache.get(key);
-     // Only the mounds in Guixi need a height estimate before culling.
-     const Y=(t?.y??(relief?LawnSurface.height(x,z):0))-p.y;
+     // Cull relative to the actual hillside, even for uncached patches.
+     const Y=(t?.y??(mountain||relief?LawnSurface.height(x,z):0))-p.y;
      const front=-(model[2]*X+model[6]*Y+model[10]*Z);
      if(front<-.59||1.5*abs(Y)>range||
         abs(model[0]*X+model[4]*Y+model[8]*Z)>(front+.56)*side+.57||
@@ -226,7 +226,7 @@ const LawnGrass=(()=>{
      }
    }
  }
- function upload(p,r,range){
+ function upload(p,r,range,mountain){
    near.count=mid.count=0;
    const mask=uniforms.lawnRoots.value;
    const x0=floor(p.x/step)-16,z0=floor(p.z/step)-16;
@@ -244,6 +244,12 @@ const LawnGrass=(()=>{
      // independent colour, height and tuft variation for the custom shader.
      m[k]=c;m[k+1]=t.dx*c+t.dz*s;m[k+2]=s;
      m[k+4]=.925+(n>>>8&255)*.00058;m[k+5]=.965+(n>>>16&255)*.00027;m[k+6]=(n>>>24)/127.5-1;
+     // Blend into the darker hillside as the blades recede. The world
+     // seed keeps clumps the same height when the camera comes back.
+     if(mountain){
+       m[k+4]*=.78+(n&255)*.00042;
+       m[k+5]*=.71+(n>>>24)*.00115
+     }
      if(markers.size&&markers.has(t.key))m[k+5]=.11;
      m[k+8]=-s;m[k+9]=-t.dx*s+t.dz*c;m[k+10]=c;
      m[k+12]=t.x;m[k+13]=t.y;m[k+14]=t.z
@@ -258,19 +264,20 @@ const LawnGrass=(()=>{
    updateMarkers();
    const p=camera.position,tier=budget.tier;
    const [r,range]=levels[tier<2?0:tier<5?1:2];
-   if(!(camera.layers.mask&1)||p.y<-.38||p.y>range+.2&&
+   const mountain=LawnSurface.mountain?.(p.x,p.z);
+   if(!(camera.layers.mask&1)||p.y<-.38||mountain&&abs(p.y-LawnSurface.height(p.x,p.z))>2*range+10||!mountain&&p.y>range+.2&&
       (p.y>23+range||p.x< -1390||p.x>228||p.z< -2710||p.z> -2290)){
-     refresh=true;near.count=mid.count=0;return
+     refresh=true;near.count=mid.count=0;near.visible=mid.visible=false;return
    }
    if(guardAt!==guard){guardAt=guard;cache.clear();refresh=true}
    const lens=camera.projectionMatrix.elements;
    const travel=(p.x-lastX)**2+(p.y-lastY)**2+(p.z-lastZ)**2;
    if(refresh||travel>.041||abs(rotation.dot(camera.quaternion))<.99984||
       abs(lastFov-lens[5])>.026||abs(lastAspect-lens[0])>.018||radii.value.y!==range){
-     radii.value.set(r,range,0,0);select(p,range)
+     radii.value.set(r,range,0,0);select(p,range,mountain)
    }
    fill(travel>64);
-   if(dirty)upload(p,r,range);
+   if(dirty)upload(p,r,range,mountain);
    near.visible=near.count>0;mid.visible=mid.count>0
  }
  function hide(){near.visible=mid.visible=false}

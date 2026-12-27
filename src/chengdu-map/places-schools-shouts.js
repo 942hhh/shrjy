@@ -4,7 +4,7 @@
 // No idle actor simulation, packet stream or extra atlas while the hall is far.
 const schoolChoir=(()=>{
  const wings=[],branches=[],chants=['高考加油','金榜题名'];
- // Reference seconds in a six-minute day. A new toss every half game hour
+ // Animation timeline, 15 units per game hour. A new toss every half game hour
  // leaves the last few minutes to see what landed on the trees and beds.
  const open=11.5,close=14,span=(close-open)*15,interval=7.5;
  let event;

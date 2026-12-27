@@ -3,7 +3,7 @@
  // a vehicle from this manager and leaves it to the normal simulator.
  const traffic=(()=>{
    const local=[],pool=[],colours=[0xf0eee3,0xe0e3e6,0x263645,0x4c6d82,0x763739,0xe6ebee,0x627579,0x286c65];
-   let primed=false,delay=0,lastX=0,lastZ=0,serial=0,dice=cityRand(3477);
+   let primed=false,delay=0,lastX=0,lastZ=0,serial=0,dice=cityRand(3477),vicinity=null,routeWait=0;
    const owns=c=>!c.streetMirror&&!!c.metroLane&&c!==vehicle&&c.bot&&!c.dead&&!c.passenger&&c.lastTaken==null&&
      !c.response&&!c.trackCar&&c.hull===c.hullMax&&!c.tagged;
    function release(c){
@@ -21,6 +21,7 @@
      rental=null;
      for(const c of local)retire(c);
      local.length=0;primed=false;delay=0;serial=0;lastX=lastZ=0;dice=cityRand(3477);
+     vicinity=null;routeWait=0;
      for(let i=pool.length-1;i>=0;i--)if(!crowd.includes(pool[i]))pool.splice(i,1)
    }
    // A directed view avoids mutating the survey geometry. -(id + 1)
@@ -28,14 +29,17 @@
    const through=s=>s&&s.k>=0&&s.k<=5&&!s.inside&&s.r.kind!=='pedestrian'&&
      // The launch ramp is a player stunt. Local traffic returns north
      // through the adjacent loop and remains available for handoff.
-     s.half>=(s.r.oneway?2.51:2.9)&&s.r.lanes>0&&s.r.name!=='海风之门'&&!s.r.name.includes('公交');
+     s.half>=(s.r.oneway?2.51:2.9)&&s.r.lanes>0&&s.r.name!=='海风之门'&&!s.r.name.includes('公交')&&
+     (typeof wangjiangRoutes==='undefined'||!wangjiangRoutes.replaces(s));
    const mirrors=new WeakMap();
    function reverse(s){
      if(!s||s.r.oneway)return null;
      if(s.original)return s.original;
      let v=mirrors.get(s);
      if(!v){
-       v={...s,original:s,netIndex:-1-s.netIndex,a:s.b,b:s.a,co:-s.co,si:-s.si,
+       // A spread copies own fields only. Keep the derived centre and
+       // explicitly reverse the start height and grade with the endpoints.
+       v={...s,x:s.x,z:s.z,original:s,netIndex:-1-s.netIndex,a:s.b,b:s.a,co:-s.co,si:-s.si,
          x1:-s.x2,z1:-s.z2,x2:-s.x1,z2:-s.z1,y:s.b[2],dy:-s.dy,next:null,prev:null};
        mirrors.set(s,v)
      }
@@ -57,9 +61,12 @@
      }
      return best
    }
-   const laneCount=s=>clamp(s.r.oneway?s.r.lanes:floor(s.r.lanes*.5),1,5);
+   const laneCount=s=>s.guidance?.lanes??s.sectionLanes??clamp(s.r.oneway?s.r.lanes:floor(s.r.lanes*.5),1,5);
    function offset(s,side){
-     const n=laneCount(s),index=min(n-1,floor(side*n));
+     // This simulation follows the through branch. Never send it
+     // straight through a painted turn-only lane on a signed approach.
+     const n=laneCount(s),row=s.guidance?.straight;
+     const index=row?row[min(row.length-1,floor(side*row.length))]:min(n-1,floor(side*n));
      if(!s.r.oneway)return clamp((index+.5)*s.half/n,1.4,s.half-1.35);
      // A newly spawned car or a zone handoff may start a few centimetres
      // before the raised deck narrows. Its first frame has no earlier
@@ -75,6 +82,12 @@
    // next driver simulation mid-turn needs no extra interpolation state.
    function laneAt(s,u,side){
      let v=offset(s,side),d=s.len-u,b=s;
+     const prev=s.arrival||s.prev;
+     if((s.guidance||prev?.guidance)&&prev&&u<23){
+       const w=offset(prev,side)*(prev.taper?prev.taper[1]/prev.half:1)*(s.taper?s.half/s.taper[0]:1);
+       const t=clamp(u/min(23,s.len*.24));
+       if(abs(w)<=abs(v))v=mix(w,v,t*t*(3-2*t))
+     }
      for(let j=0;j<8&&d<23&&abs(v)>.01;j++){
        b=next(b);if(!b)break;
        const w=offset(b,side);
@@ -129,24 +142,31 @@
      c.metroLane.arrived=true;
      return true
    }
+   function enlist(s,u,side,speed,x,y,z,a,pitch,color,style,sp){
+     const seat=pool.pop(),c=addCar(x,z,a,color,style,true,!seat);
+     if(seat)c.driver=seat;
+     Object.defineProperty(c,'metroLane',{value:{s,u,side,speed,serial:++serial,idle:0},writable:true});
+     Object.assign(c.driver,{x,y,z,a:c.a,seated:true,life:64,vital:64,rescuedDown:0,pooled:false});
+     c.sp=sp;c.y=y;c.pitch=c.roadAngle=pitch;
+     // The surface trunk in Huayang also has controlled cross streets.
+     if(!s.loopStep&&(s.k>=2||tianfuCross(s)))c.sp=min(c.sp,signalSpeed(c,c.metroLane,next));
+     if(Online.active&&!FleetNet.spawn(c)){retire(c);return false}
+     local.push(c);return true
+   }
+   function enterLoop(s,p){
+     return enlist(s,p.u,.6,s.speed,p.x,p.y,p.z,p.a,p.pitch,s.color,s.style,p.cap)
+   }
    function create(s,u){
      const lanes=laneCount(s),side=(floor(dice()*(lanes-(lanes>2?1:0)))+(lanes>2?1:0)+.5)/lanes;
-     const [x,y,z]=strip(s,u,offset(s,side),s.y+s.dy*u/s.len);
+     const [x,y,z]=s.guidance||s.arrival||s.prev?.guidance||s.next?.guidance?
+       laneAt(s,u,side):strip(s,u,offset(s,side),s.y+s.dy*u/s.len);
      if(!TrafficLead.safe(x,z,y)||!CDTerrain.plain(x,z)||abs(contactY(x,z,y)-y)>.28||obAt(x,y+.05,z,1.05,1.84,.47)||
         obAt(x+s.co*4.2,y+.05,z+s.si*4.2,.98,1.71,.51))return false;
      if(cars.some(c=>!c.dead&&abs(c.y-y)<2.75&&(c.x-x)**2+(c.z-z)**2<17**2))return false;
      const style=dice()<.2?1:dice()<.6?0:dice()<.5?3:2;
-     const seat=pool.pop(),color=style===1?0xf6b831:colours[floor(dice()*colours.length)];
-     const c=addCar(x,z,atan2(s.co,-s.si),color,style,true,!seat);
-     if(seat)c.driver=seat;
+     const color=style===1?0xf6b831:colours[floor(dice()*colours.length)];
      const speed=(s.k<2?14.8:9.37)*(.84+dice()*.24);
-     Object.defineProperty(c,'metroLane',{value:{s,u,side,speed,serial:++serial,idle:0},writable:true});
-     Object.assign(c.driver,{x,y,z,a:c.a,seated:true,life:64,vital:64,rescuedDown:0,pooled:false});
-     c.sp=speed*.78;c.y=y;c.pitch=c.roadAngle=Math.atan(s.dy/s.len);
-     // The surface trunk in Huayang also has controlled cross streets.
-     if(s.k>=2||tianfuCross(s))c.sp=min(c.sp,signalSpeed(c,c.metroLane,next));
-     if(Online.active&&!FleetNet.spawn(c)){retire(c);return false}
-     local.push(c);return true
+     return enlist(s,u,side,speed,x,y,z,atan2(s.co,-s.si),Math.atan(s.dy/s.len),color,style,speed*.78)
    }
    // Every candidate lies inside its segment's midpoint circle. A circle
    // wholly outside the spawn annulus cannot pass the distance test. Cull
@@ -207,6 +227,7 @@
    function advance(c,dt){
      if(Takeover.hold(c))return;
      const f=c.metroLane;
+     if(f.s.loopStep)return f.s.loopStep(c,dt);
      if(f.arrived){f.arrived=false;return}
      let s=f.s;
      c.brake=max(c.brake-dt,0);c.stop=max(0,c.stop-dt);c.door=max(0,c.door-dt*2);
@@ -262,12 +283,24 @@
      if(!ready||!p)return;
      const range=budget.carRange+55,first=(lastX-p.x)**2+(lastZ-p.z)**2>max(175,range)**2;
      const allowed=CDTerrain.plain(p.x,p.z)&&(!race||race.cup&&race.course&&race.started)&&!director&&!p.rig&&p.y<68&&!p.swim;
-     if(!local.length&&!allowed)return;
+     const pass=typeof Longquan!=='undefined'&&Longquan.traffic;
+     const region=pass&&pass.near(p)&&!p.rig&&(!race||race.course?.mountain&&race.started)?pass:
+       !race&&typeof wangjiangRoutes!=='undefined'&&wangjiangRoutes.near(p)?wangjiangRoutes:null;
+     const here=region&&(!Online.active||ZoneNet.owns(p.x,p.z,true))?region:null;
+     if(here&&((routeWait-=dt)<=0||first||here!==vicinity)){
+       here.supply(p,first||here!==vicinity,enterLoop);routeWait=.31
+     }
+     vicinity=here;
      lastX=p.x;lastZ=p.z;
+     if(!local.length&&!allowed)return;
      for(let i=local.length-1;i>=0;i--){
        const c=local[i],far=(c.x-p.x)**2+(c.z-p.z)**2>(range+84)**2;
        if(!owns(c)||!c.driver?.seated||vortices.some(v=>(v.p.x-c.x)**2+(v.p.z-c.z)**2<110)){
          release(c);local.splice(i,1);continue
+       }
+       if(c.metroLane.s.loopStep){
+         if((c.x-p.x)**2+(c.z-p.z)**2>(c.metroLane.s.pass?485:315)**2&&!TrafficLead.nearOther(c)&&retire(c)){local.splice(i,1);continue}
+         advance(c,dt);continue
        }
        if(!TrafficLead.keep(c)&&!TrafficLead.nearOther(c)&&(far||!allowed&&(race||first))&&retire(c)){local.splice(i,1);continue}
        advance(c,dt)
@@ -331,14 +364,31 @@
      const i=local.indexOf(c);if(i>=0)local.splice(i,1);
      c.metroLane=null
    }
+   function loop(index){
+     if(typeof Longquan!=='undefined'&&Longquan.traffic?.slot(index))return Longquan.traffic;
+     if(typeof wangjiangRoutes!=='undefined')return wangjiangRoutes.get(index)
+   }
    function restore(c,index,u,side,speed){
-     const s=index<0?reverse(segments[-1-index]):segments[index];
-     if(!s||!through(s)||!c.driver||u<0||u>s.len+3)return false;
-     if(hypot(c.x-s.a[0]-u*s.co,c.z-s.a[1]-u*s.si)>s.half+5)return false;
+     const s=loop(index)?.resume(index,u,c.x,c.y,c.z)||
+       (index<0?reverse(segments[-1-index]):segments[index]);
+     if(!s||!c.driver||u<0)return false;
+     if(s.loopStep){
+       if(c.style!==s.style)return false
+     }else if(!through(s)||u>s.len+3||hypot(c.x-s.a[0]-u*s.co,c.z-s.a[1]-u*s.si)>s.half+5)return false;
      c.metroLane={s,u,side:clamp(side),speed:clamp(speed,2,28),serial:++serial,idle:0};
      c.bot=true;local.push(c);return true
    }
    function clearGrid(c){if(retire(c))untrack(c)}
-   return {reset,tick,owns,tour,restore,untrack,avenueEdge,takeAvenue,clearGrid,
+   function predict(r,d){
+     const lane=loop(r[18]);if(lane)return lane.predict(r,d);
+     const i=r[18],s=i<0?reverse(segments[-1-i]):segments[i];
+     if(!s||!through(s)||r[19]<0||r[19]>s.len+5||r[20]<0||r[20]>1)return;
+     const point=h=>aimAt(s,r[19],r[20],h);
+     const [x,y,z]=point(0);
+     if(Math.hypot(x-r[1],z-r[3])>8)return;
+     const [X,Y,Z]=point(d),[u,,v]=point(d+1);
+     return {x:X-x,y:Y-y,z:Z-z,a:abs(u-X)+abs(v-Z)>.05?Math.atan2(u-X,Z-v):r[4]}
+   }
+   return {reset,tick,owns,tour,restore,untrack,predict,avenueEdge,takeAvenue,clearGrid,
      get active(){return local.length},get spare(){return pool.length}}
  })();

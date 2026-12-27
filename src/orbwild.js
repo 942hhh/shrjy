@@ -1,5 +1,4 @@
-// Open-world encounters stay outside monsters: a wandering animal never
-// counts against a challenge's quota, and a companion can never be captured.
+// A wandering animal or a returning companion never counts against a wave.
 const OrbWild=(()=>{
  const list=[],allies=[],limit=3;
  const dens=[
@@ -49,6 +48,14 @@ const OrbWild=(()=>{
  function capture(n){
    const i=list.indexOf(n);if(i<0||n.dead)return false;
    n.captured=n.dead=true;n.wind=0;list.splice(i,1);return true
+ }
+ // Return the original card, not a new monster or a link to the next
+ // instance. Visiting players' companions live in a separate render pool.
+ function recall(n){
+   const i=allies.indexOf(n);
+   if(i<0||n.dead||n.captured||!n.item)return null;
+   n.captured=n.dead=true;n.target=null;allies.splice(i,1);
+   return n.item
  }
  function release(item,x,y,z){
    const key=item?.kind||item?.id,k=key==='spider'?'web':key==='bee'?'moth':key;
@@ -378,6 +385,6 @@ const OrbWild=(()=>{
      if(p.in)worldText(n.name,p.x,p.y,'#81ffe2',12)
    }
  }
- return {list,allies,setup,tick,draw,hud,hurt,describe,capture,release,exposed,
+ return {list,allies,setup,tick,draw,hud,hurt,describe,capture,recall,release,exposed,
    connect,disconnect,apply,peers,proposal,get shared(){return activeWild}}
 })();

@@ -336,6 +336,13 @@
    function release(p){
      if(p)for(const f of p.floors.values()){p.floors.delete(f.k);hot.delete(f)}
    }
+   // A street may be retired faster than the timed sweep while driving
+   // or jumping. Release only plans already touched by the old owners.
+   function releaseLot(b){
+     const list=rows.get(b);
+     if(list){for(const p of list)release(p)}
+     else release(plans.get(b))
+   }
    function sweep(now){
      for(const f of hot)if(now-f.stamp>6100){f.p.floors.delete(f.k);hot.delete(f)}
    }
@@ -459,5 +466,5 @@
      return !b.down&&(!b.ruptures?.length||
        !LotRupture.hole(b,x,y+height,z)&&!LotRupture.hole(b,x,y-.071,z))
    }
-   return {plan,units,at,level,intersects,hash,release,sweep,room,inside,point,U,D,home,clear,floorAt,ray,intact,count:()=>hot.size}
+   return {plan,units,at,level,intersects,hash,release,releaseLot,sweep,room,inside,point,U,D,home,clear,floorAt,ray,intact,count:()=>hot.size}
  })();

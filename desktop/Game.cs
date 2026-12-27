@@ -11,7 +11,7 @@ using System.Windows.Forms;
 using Microsoft.Web.WebView2.Core;
 
 namespace ChengduPark {
-    internal sealed class Game : Form {
+    internal sealed partial class Game : Form {
         static readonly Uri Local=new Uri("https://chengdu-park.invalid/");
         readonly Uri site;
         readonly bool diagnostic;
@@ -57,6 +57,7 @@ namespace ChengduPark {
             if(check){StartPosition=FormStartPosition.Manual;Location=new Point(-6000,-3000);ShowInTaskbar=false;}
             status.Text="正在加载成都街区…";Controls.Add(status);
             memory.Tick+=(s,e)=>ReportMemory();
+            mouseWatch.Tick+=(s,e)=>CheckMouse();
             startup.Tick+=(s,e)=>{startup.Stop();if(!closing && displayed==null)Fallback();};
             Shown+=Start;
         }
@@ -70,7 +71,7 @@ namespace ChengduPark {
                 string cache=String.IsNullOrEmpty(custom)?profile:custom;
                 store=new PackageStore(Path.Combine(cache,"Packages"),site);
                 var check=StartupRelease();
-                var read=Task.Run(()=>store.Local());
+                var read=Task.Run(()=>store.Local(check));
                 engine=await CoreWebView2Environment.CreateAsync(null,Path.Combine(profile,"Profile"));
                 if(closing)return;
                 controller=await engine.CreateCoreWebView2ControllerAsync(Handle);
@@ -93,6 +94,7 @@ namespace ChengduPark {
                     if(a.NavigationId==navigation && (!a.IsSuccess || a.HttpStatusCode>=400) && !closing)Fallback();
                 };
                 web.WebMessageReceived+=Message;
+                web.ProcessFailed+=(s,a)=>ReleaseMouse(true);
                 web.AddWebResourceRequestedFilter(Local+"*",CoreWebView2WebResourceContext.All);
                 var root=site.GetLeftPart(UriPartial.Authority);
                 web.AddWebResourceRequestedFilter(root+"/city-*",CoreWebView2WebResourceContext.All);
@@ -144,7 +146,7 @@ namespace ChengduPark {
             Uri uri;
             if(!Uri.TryCreate(e.Uri,UriKind.Absolute,out uri) || uri.AbsolutePath!="/" ||
                !(Same(uri,site)||Same(uri,Local))){e.Cancel=true;return;}
-            Cancel();navigation=e.NavigationId;displayed=null;memory.Stop();startup.Stop();
+            ReleaseMouse(false);Cancel();navigation=e.NavigationId;displayed=null;memory.Stop();startup.Stop();
             if(Same(uri,site))startup.Start();
         }
         void Fallback() {
@@ -182,13 +184,17 @@ namespace ChengduPark {
             if(value==null || value.Length>128)return;
             if(value.StartsWith("ready:",StringComparison.Ordinal) && displayed==null) {
                 startup.Stop();displayed=value.Substring(6);
-                memory.Start();ReportMemory();
+                memory.Start();ReportMemory();ReportDisplay();
                 if(resume && Same(from,site) && displayed==package.Identity)Send("resume");
                 else if(displayed!=package.Identity)Send("new");
                 else if(notice!=null)Send(notice);
                 notice=null;resume=false;
                 if(!diagnostic && ContainsFocus)controller.MoveFocus(CoreWebView2MoveFocusReason.Programmatic);
             } else if(value=="cancel")Cancel();
+            else if(displayed!=null && (value=="display:full" || value=="display:window")) {
+                if(fullscreen!=(value=="display:full"))Toggle();else ReportDisplay();
+            }
+            else if(displayed!=null && value.StartsWith("mouse:",StringComparison.Ordinal))MouseMessage(value);
             else if((value=="online" || value=="update" || value=="refresh") && displayed!=null && checking==null)
                 CheckEntry(value,Same(from,site));
         }
@@ -248,7 +254,9 @@ namespace ChengduPark {
             }
             return base.ProcessCmdKey(ref msg,keys);
         }
+        void ReportDisplay(){Send(fullscreen?"display:full":"display:window");}
         void Toggle() {
+            if(closing || WindowState==FormWindowState.Minimized)return;
             if(fullscreen) {
                 FormBorderStyle=FormBorderStyle.Sizable;
                 Bounds=window;WindowState=state;
@@ -258,24 +266,28 @@ namespace ChengduPark {
                 WindowState=FormWindowState.Normal;FormBorderStyle=FormBorderStyle.None;
                 Bounds=diagnostic?new Rectangle(window.Location,monitor.Bounds.Size):monitor.Bounds;
             }
-            fullscreen=!fullscreen;ResizeView();
+            fullscreen=!fullscreen;ResizeView();ReportDisplay();
         }
         void ResizeView() {
             if(controller==null || closing)return;
             bool visible=WindowState!=FormWindowState.Minimized;
             if(visible)controller.Bounds=ClientRectangle;
             controller.IsVisible=visible;
+            CheckMouse();
         }
         protected override void OnResize(EventArgs e){base.OnResize(e);ResizeView();}
         protected override void OnMove(EventArgs e){
             base.OnMove(e);if(controller!=null&&!closing)controller.NotifyParentWindowPositionChanged();
+            CheckMouse();
         }
+        protected override void OnDeactivate(EventArgs e){ReleaseMouse(true);base.OnDeactivate(e);}
+        protected override void OnHandleDestroyed(EventArgs e){ReleaseMouse(false);base.OnHandleDestroyed(e);}
         protected override void OnActivated(EventArgs e) {
             base.OnActivated(e);
             if(controller!=null&&!closing&&!diagnostic)controller.MoveFocus(CoreWebView2MoveFocusReason.Programmatic);
         }
         protected override void OnFormClosed(FormClosedEventArgs e) {
-            closing=true;Cancel();lifetime.Cancel();memory.Dispose();startup.Dispose();
+            closing=true;ReleaseMouse(false);mouseWatch.Dispose();Cancel();lifetime.Cancel();memory.Dispose();startup.Dispose();
             if(controller!=null)controller.Close();
             if(store!=null)store.Dispose();
             lifetime.Dispose();base.OnFormClosed(e);

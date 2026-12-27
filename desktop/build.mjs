@@ -48,7 +48,7 @@ try{
     '/r:System.Net.Http.dll','/r:System.Windows.Forms.dll','/r:System.Drawing.dll','/r:'+libs[0]];
   if(v.test)flags.push('/define:TEST_HOST');
   execFileSync(compiler,[...flags,...['page','city','poster','window'].map(k=>'/resource:'+k+','+k),
-    'Version.cs',source('Game.cs'),source('Packages.cs')],{cwd:work,stdio:'inherit'});
+    'Version.cs',source('Game.cs'),source('Mouse.cs'),source('Packages.cs')],{cwd:work,stdio:'inherit'});
   mkdirSync(output,{recursive:true});
   for(const f of [binary,...libs])copyFileSync(join(work,f),join(output,f));
   const notices=join(output,'licenses');

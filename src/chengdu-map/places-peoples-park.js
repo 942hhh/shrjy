@@ -63,7 +63,7 @@
    return {...stop,d}
  }
  let site;
- function parkMap(g,x,z,rx,rz,alpha){
+ function parkMap(g,x,z,rx,rz,alpha,shellTone){
    if(!site||alpha<=0||abs(x-site.x)>rx+site.rx||abs(z-site.z)>rz+site.rz)return;
    g.save();g.globalAlpha*=alpha;g.translate(site.x,site.z);
    g.beginPath();for(const p of border)g.lineTo(...p);g.closePath();
@@ -83,7 +83,7 @@
    }
    g.fillStyle='#becabd';
    for(const [u,v,r] of circles){g.beginPath();g.arc(u,v,r,0,twice);g.fill()}
-   g.fillStyle='#d5b888';
+   g.fillStyle=shellTone||'#d5b888';
    for(const o of site.parkInk)if(!o.parcel.down){
      g.save();g.translate(o.x,o.z);g.rotate(atan2(o.t,o.c));
      g.fillRect(-o.w,-o.d,o.w*2,o.d*2);g.restore()

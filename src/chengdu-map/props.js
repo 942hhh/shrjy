@@ -2,8 +2,8 @@
 // A streamed prop owns only a span of the index buffer and a collision proxy.
 // Mesh order varies by LOD. Its network address depends only on its position.
 const CityProps=(()=>{
- const live=new Map(),rails=new WeakMap();
- let lampEpoch=0;
+ const live=new Map(),rails=new WeakMap(),shared=new Map();
+ let lampEpoch=0,streamedContacts=true;
  const kinds=['tree','hedge','lamp','signal','sign','pillar','stop','rail'];
  // Recover the closed crown from its source triangles the first time it
  // fractures. Cache a normalized mesh per crown type, never a tile or its arrays.
@@ -102,10 +102,10 @@ const CityProps=(()=>{
    if(!walk)o.fracture='stone'
  }
  function railAt(s,side,u){
-   const list=rails.get(s);
+   const list=streamedContacts&&rails.get(s);
    if(list)for(const o of list){
      const e=o.edge;
-     if(side===e.side&&e.lo-.0001<=u&&u<=e.hi+.0001)return o
+     if(side===e.side&&e.lo-.0001<=u&&u<=e.hi+.0001)return o.mate||o
    }
  }
  function hide(o,hidden=true){
@@ -123,6 +123,25 @@ const CityProps=(()=>{
    a.addUpdateRange?.(o.first,o.length);a.needsUpdate=true;
    shadowDirty=reflectDirty=true
  }
+ // Opposing carriageways can share a median. A tight pedestrian bend can
+ // also fold several short pieces onto one address. Keep one visible span,
+ // in the same order on every client, while retaining both contact ranges.
+ function selectRail(key,group,broken){
+   const size=o=>{
+     const {a,b}=o.edge;
+     return (b[0]-a[0])**2+(b[2]-a[2])**2
+   };
+   group.sort((a,b)=>size(b)-size(a)||a.edge.s.netIndex-b.edge.s.netIndex||
+     a.edge.side-b.edge.side||a.edge.lo-b.edge.lo);
+   const main=group[0];
+   live.set(key,main);
+   for(const o of group){
+     o.mate=o===main?null:main;
+     hide(o,!!o.mate||broken)
+   }
+   if(group.length===1)shared.delete(key);
+   else shared.set(key,group)
+ }
  function mount(g,mesh,streamed=false){
    if(!mesh||!g.props)return;
    mesh.cityProps=g.props;
@@ -131,7 +150,11 @@ const CityProps=(()=>{
      o.indices=mesh.geometry.index;
      if(o.over?.shape)o.positions=mesh.geometry.attributes.position;
      if(o.link)o.link.prop=o;
-     live.set(o.k+'#'+o.uid,o);
+     const key=o.k+'#'+o.uid,other=o.edge&&live.get(key);
+     if(other?.edge){
+       const group=shared.get(key)||[other];
+       group.push(o);selectRail(key,group,other.dead)
+     }else live.set(key,o);
      if(o.edge){
        const s=o.edge.s;
        if(!rails.has(s))rails.set(s,[]);
@@ -143,15 +166,26 @@ const CityProps=(()=>{
  function retire(mesh){
    if(mesh.cityProps)for(const o of mesh.cityProps){
      const key=o.k+'#'+o.uid;
-     if(live.get(key)===o)live.delete(key);
+     const group=o.edge&&shared.get(key);
+     if(group){
+       const broken=group[0].dead;
+       group.splice(group.indexOf(o),1);o.mate=null;
+       selectRail(key,group,broken)
+     }else if(live.get(key)===o)live.delete(key);
      if(o.link?.prop===o)o.link.prop=null;
      if(o.edge)rails.delete(o.edge.s);
      else mapPart(o,true);
      o.indices=o.positions=o.original=o.rows=null
    }
  }
- function remap(streamed=false){for(const o of live.values())if(!o.edge&&o.streamed===streamed)mapPart(o)}
+ // Rebuilding the fixed world queries obAt() while planting its trees.
+ // The bank registry lives outside the normal grid, so a rail left by the
+ // last camera must observe the same remap boundary as other scenery.
+ function remap(streamed=false){
+   streamedContacts=streamed;
+   for(const o of live.values())if(!o.edge&&o.streamed===streamed)mapPart(o)
+ }
  function reset(){for(const o of live.values())if(o.dead)hide(o,false)}
  function find(k,id){return live.get(k+'#'+id)}
- return {body,crown,tag,rail,railAt,hide,mount,retire,remap,reset,find,limbs,get lampEpoch(){return lampEpoch}}
+ return {body,crown,tag,rail,railAt,railParts:s=>streamedContacts?rails.get(s):undefined,hide,mount,retire,remap,reset,find,limbs,get lampEpoch(){return lampEpoch}}
 })();

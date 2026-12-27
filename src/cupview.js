@@ -276,13 +276,31 @@ body.cup-driving #hud.touch #mobile #leap{bottom:calc(max(15px,env(safe-area-ins
       const diff=Math.round(t.progress-me.progress);
       row.classList.toggle('cp-me',t===me);
       text(row.children[0],String(i+offset+1));
-      text(row.children[1],t===me?'你':t.name);
+      row.children[1].translate=!r.online&&!r.course?.mountain;
+      text(row.children[1],t===me&&r.course?.water?'你':t.name);
       text(row.children[2],t.finish!=null?'完赛':t===me?'':(diff>0?'+':'')+diff+' m')
     })
  }
+ // Names and passing drivers' remarks share exclusion zones. Read the
+ // controls after mount and on layout changes, never per car or frame.
+ let reserved;
+ function panels(){
+   if(!session||!host||host.hidden)return [];
+   const light=ui.start.hidden?'':ui.count.textContent;
+   if(!reserved||reserved.w!==W||reserved.h!==H||reserved.hand!==hand||reserved.light!==light){
+     const boxes=[];
+     for(const el of host.children){
+       if(el.hidden)continue;
+       const b=el.getBoundingClientRect();
+       if(b.height&&b.width)boxes.push({x:b.left+b.width/2,width:b.width/2+4,y:b.bottom+3,h:b.height+6})
+     }
+     reserved={boxes,w:W,h:H,hand,light}
+   }
+   return reserved.boxes
+ }
  function clear(){
    if(!session)return;
-   release();session=null;route=null;hand=null;
+   release();session=null;route=null;hand=null;reserved=null;
    window.removeEventListener('blur',release);window.removeEventListener('pointerup',release);
    window.removeEventListener('pointercancel',release);
    document.body.classList.remove('cup-driving');host.hidden=true
@@ -318,18 +336,25 @@ body.cup-driving #hud.touch #mobile #leap{bottom:calc(max(15px,env(safe-area-ins
    if(hide||typeof paused!=='undefined'&&paused){release();return}
    if(brakeID!==null)pressed.add('reverse');else if(gasID!==null)pressed.add('gas');
    const time=r.time||0,lap=r.lap||1,pos=r.place||1;
+   const boatEnglish=r.course?.water&&window.parkLanguage.en;
    const speed=speedKmh(Math.abs(me.speed??r.car.sp));
    const f=Math.max(0,Math.min(1,me.progress/route.length-(lap-1)));
    text(ui.rank,String(pos));text(ui.total,'/ '+r.riders.length);
    text(ui.lap,String(r.course?me.next:lap));text(ui.clock,clockTime(time));
-   text(ui.split,me.offRoute?r.course?.water?'折返补门 · '+(hand?'点复位':'R 复位'):(hand?'偏离赛道 · 点复位':'偏离赛道 · R 复位'):(r.online||r.course?.water)&&Number.isFinite(r.left)?
-      '剩余 '+floor(ceil(r.left/1000)/60)+':'+String(ceil(r.left/1000)%60).padStart(2,'0'):r.lastLap?'上圈 '+clockTime(r.lastLap):r.row.name);
+   const retry=boatEnglish?'Retry · '+(hand?'Tap Reset':'R to reset'):'折返补门 · '+(hand?'点复位':'R 复位');
+   text(ui.split,me.offRoute?r.course?.water?retry:(hand?'偏离赛道 · 点复位':'偏离赛道 · R 复位'):(r.online||r.course?.water)&&Number.isFinite(r.left)?
+      (boatEnglish?'Left ':'剩余 ')+floor(ceil(r.left/1000)/60)+':'+String(ceil(r.left/1000)%60).padStart(2,'0'):r.lastLap?'上圈 '+clockTime(r.lastLap):r.row.name);
    if(r.course){
      const info=RouteCup.nav(r),g=r.course.gates[me.next];
      ui.nav.classList.toggle('warn',!!info.warning);
      ui.nav.classList.toggle('good',r.flash>0);
      text(ui.turn,info.cue+'　'+info.distance+' m');
-     text(ui.goal,(r.flash>0?'✓ 已通过　':'')+(r.course.water?(me.next===r.stations-1?'⚑ 终点门':'第 '+(me.next+1)+' 门')+' · '+round(r.course.length-me.progress)+' m 至终点':'第 '+(me.next+1)+' 门 · '+round(blip(r.car,g))+' m'))
+     if(r.course.water){
+       const last=me.next===r.stations-1,left=round(r.course.length-me.progress);
+       const goal=boatEnglish?(last?'⚑ Finish':'Gate '+(me.next+1))+' · '+left+' m left':
+         (last?'⚑ 终点门':'第 '+(me.next+1)+' 门')+' · '+left+' m 至终点';
+       text(ui.goal,(r.flash>0?boatEnglish?'✓ ':'✓ 已通过　':'')+goal)
+     }else text(ui.goal,(r.flash>0?'✓ 已通过　':'')+'第 '+(me.next+1)+' 门 · '+round(blip(r.car,g))+' m')
    }
    if(r.circuit){
      const q=r.circuit,info=Circuits.profile(q,r.car.def).guide(me.progress,me.speed),en=window.parkLanguage.en;
@@ -349,7 +374,9 @@ body.cup-driving #hud.touch #mobile #leap{bottom:calc(max(15px,env(safe-area-ins
    if(hand&&r.started&&time>1&&pressed.has('gas')&&abs(r.car.sp)<.65){
      r.blockedAt??=time;
      if(time-r.blockedAt>.65){
-       text(ui.turn,'长按刹车倒车');text(ui.goal,'或点复位');ui.nav.hidden=false
+       const en=r.course?.water&&window.parkLanguage.en;
+       text(ui.turn,en?'Hold Brake to reverse':'长按刹车倒车');
+       text(ui.goal,en?'or tap Reset':'或点复位');ui.nav.hidden=false
      }
    }else{
      r.blockedAt=null;
@@ -381,5 +408,5 @@ body.cup-driving #hud.touch #mobile #leap{bottom:calc(max(15px,env(safe-area-ins
      lastTable=time;leaderboard(r,me,pos)
    }
  }
- return {paint,clear,release,resultTime}
+ return {paint,clear,release,resultTime,panels}
 })();

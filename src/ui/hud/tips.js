@@ -30,7 +30,7 @@ const GameTips=(()=>{
    if(moving){moving.style.removeProperty('--tip-y');moving=null}
  }
  function reset(){clearHeadroom();$('onToasts')?.replaceChildren()}
- function post(message,seconds){
+ function post(message,seconds,kind){
    if(message==null)return;
    const text=String(message).trim();
    if(!text)return;
@@ -39,6 +39,7 @@ const GameTips=(()=>{
    // One held key is one reminder. A different action always gets a row.
    if(prev?.raw===text&&t-prev.stamp<280){prev.stamp=t;return}
    const node=document.createElement('div');
+   if(kind)node.dataset.kind=kind;
    node.raw=text;node.stamp=t;
    UI.write(node,padActive?PadHud.format('centerTip',text):text);
    const hold=Math.max(3000,Math.round(seconds*1000)||0);

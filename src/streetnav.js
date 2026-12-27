@@ -4,6 +4,18 @@ const StreetNav=(()=>{
  const metres=d=>d>=1000?(d/1000).toFixed(1)+' km':round(d)+' m';
  let laid=0,seenRoad='',last=null,roadInfo=null;
  const blocked=()=>race||vehicle&&typeof RideEvents!=='undefined'&&RideEvents.busy(vehicle);
+ // Read the host's preferences once. Neither frame rendering nor a route
+ // update should consult storage, and leaving the street keeps the choices.
+ const preference=typeof window==='undefined'?null:window.parkOnline?.navigationLayer;
+ const layers={atlas:true,mini:true,road:true};
+ for(const name of Object.keys(layers))layers[name]=preference?.(name)!==false;
+ function visible(name){
+   return layers[name]===true
+ }
+ function setVisible(name,on){
+   if(typeof layers[name]!=='boolean'||typeof on!=='boolean'||on===layers[name])return;
+   layers[name]=on;preference?.(name,on)
+ }
  function leg(node){
     return node.edge?.r||node.road
  }
@@ -67,7 +79,7 @@ const StreetNav=(()=>{
  }
  function draw(){
    laid=0;
-   if(pin<0||gate||viewer||director||mutedUI||blocked()||!vehicle||vehicle.rig)return;
+   if(!layers.road||pin<0||gate||viewer||director||mutedUI||blocked()||!vehicle||vehicle.rig)return;
    const path=RouteLine.update(),c=vehicle,d=getMapPin();if(!path||!d)return;
    if(!d||!path)return;
    const final=hypot(c.x-d.a,c.z-d.b);
@@ -147,5 +159,5 @@ const StreetNav=(()=>{
     seenRoad=result;
     return result
  }
- return {draw,insight,guide,blocked,metres,seen:()=>[laid,seenRoad]}
+ return {draw,insight,guide,blocked,metres,visible,setVisible,seen:()=>[laid,seenRoad]}
 })();

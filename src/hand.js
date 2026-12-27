@@ -14,6 +14,33 @@ function handPart(frm,X,Y,Z,w,h,d,c,B=hard,a=0,p=0,r=0){
  B.setMatrixAt(B.count,m1.multiplyMatrices(frm,trs(partFrame,X,Y,Z,w,h,d,a,p,r)));
  B.setColorAt(B.count++,col.setHex(c))
 }
+// The receiver and the glove use the same support point in both views.
+// Build the sleeve from the grip back towards the lower left of the screen.
+const supportHand=M(),supportWrist=V(),supportBase=V();
+function drawSupportHand(root,p,sideGrip){
+ const scale=hypot(root.elements[0],root.elements[1],root.elements[2]),coat=sleeveColor();
+ const black=0x1a2330,rubber=0x253643,trim=0xe9dcc6;
+ supportHand.multiplyMatrices(root,trs(localFrame,p.x,p.y,p.z,1,1,1,sideGrip?0:.13,0,sideGrip?0:-.22));
+ supportWrist.set(-.038,-.028,.039).applyMatrix4(supportHand);
+ supportBase.set(-.338*scale,-.399,-.154);
+ const sleeve=People.art.segment(null,supportBase,supportWrist,1),w=.145*scale;
+ handPart(sleeve,0,-.384,0,w*.96,.84,w,coat);
+ handPart(sleeve,0,-.796,0,w,.158,w*1.05,rubber);
+ handPart(sleeve,0,-.747,0,w*1.02,.036,w*1.07,trim);
+ handPart(sleeve,0,-.924,0,w*.88,.16,w*.91,black);
+ const part=(x,y,z,w,h,d,t,r=0)=>handPart(supportHand,x,y,z,w,h,d,t,hard,0,0,r);
+ part(-.013,-.031,.002,.109,.073,.149,rubber);
+ part(-.06,.005,.008,.059,.094,.138,black);
+ part(-.089,.016,.009,.011,.051,.087,coat);
+ part(-.036,.045,.053,.048,.071,.069,rubber,.27);
+ part(-.031,.076,.063,.047,.032,.037,trim,.27);
+ for(let i=0;i<4;i++){
+   const z=.045-i*.034;
+   part(.032,-.045,z,.098,.049,.03,black);
+   part(.079,-.017,z,.04,.076,.03,rubber,-.08);
+   part(.094,.002,z,.016,.021,.025,coat)
+ }
+}
 /* @include ui/phone-hand.js */
 // Keep the same glove, coat and lighting as combat. In a crawl the
 // recovering arm passes outside the view, leaving the centre unobstructed.
@@ -58,7 +85,7 @@ function drawHand(){
    }
    return
  }
- if(player?.skate)return;
+ if(player?.skate||typeof Christmas!=='undefined'&&Christmas.holding())return;
  if(typeof StreetPlay!=='undefined'&&StreetPlay.hands())return;
  if(Takeover.active()||Leisure.current()||CityLife.sugar.focused())return;
  const survivalHands=typeof ArenaLoot!=='undefined'&&ArenaLoot.customHand();
@@ -85,11 +112,19 @@ function drawHand(){
  // Sight over the receiver. Tall scopes and heavy barrels need a lower
  // grip to leave room above the weapon, especially on portrait screens.
  const focus=fist||raised||tool===2?0:aimBlend*(1-clamp(lifting)*.8)*(guard?.reload>0?.18:1);
- const modelKey=guard?.slot===2?'nova':guard?.gear?.k;
- const top=modelKey==='pulse'?.204:modelKey==='nova'?.284:modelKey==='rift'||modelKey==='orbit'?.313:.27;
- const grip=guard&&tool===0?.086+.753*top:.204;
- trs(palm,mix(x,.017*s,focus),mix(y,-.029-grip*s+.023*kick,focus),z+.049*focus,s,s,s,
-   mix(.29-.13*punch,.052,focus),mix(.14+(raised?.78:0),.045,focus)+kick*.24,mix(-.21+(raised?.37*sin(sim*11):0),.056,focus));
+ const carry=guard&&!fist&&!raised&&(tool===0||tool===1&&guard.slot===3);
+ const shape=carry&&HeldGear.shape(guard),load=carry?HeldGear.loading(guard):0;
+ if(carry){
+   const vortex=guard.slot===3;
+   const left=vortex?.168*s:0;
+   const lateral=vortex?left+.056:x*.841;
+   const height=y-.57*s*(shape.top-.211)-.044*load;
+   trs(palm,mix(lateral,left,focus),mix(height,-.037-shape.top*s+.015*kick,focus),z-.027+.05*focus,s,s,s,
+     (vortex?.036:.29)*(1-focus),.107*(1-focus)+kick*.091-.127*load,-.16*(1-focus)-load*.353)
+ }else{
+   trs(palm,mix(x,.017*s,focus),mix(y,-.029-.204*s+.023*kick,focus),z+.049*focus,s,s,s,
+     mix(.29-.13*punch,.052,focus),mix(.14+(raised?.78:0),.045,focus)+kick*.24,mix(-.21+(raised?.37*sin(sim*11):0),.056,focus))
+ }
  const piece=handPart;
  if(CityLife.sugar.first(piece,color)){
    glowHand.intensity=0;
@@ -113,16 +148,16 @@ function drawHand(){
  piece(palm,-.074,.004,-.007,.04,.074,.092,color,hard,.27);
  for(let i=0;i<4;i++){
    const q=(i-1.5)*.039,k=1-abs(i-1.5)*.112;
-   finger.multiplyMatrices(palm,trs(localFrame,q,.013,-.082,.94,k,k,-q*2.9,fist?1.37:.48+sin(sim*1.47+i)*.049,0));
+   finger.multiplyMatrices(palm,trs(localFrame,q,.013,-.082,.94,k,k,-q*2.9,fist?1.37:carry?.827:.48+sin(sim*1.47+i)*.049,0));
    piece(finger,0,0,-.03,.037,.045,.067,black);piece(finger,0,.006,-.032,.039,.044,.044,color);
-   let f=limb.multiplyMatrices(finger,trs(localFrame,0,0,-.063,1,1,1,0,fist?1.57:.47,0));
+   let f=limb.multiplyMatrices(finger,trs(localFrame,0,0,-.063,1,1,1,0,fist?1.57:carry?1.34:.47,0));
    piece(f,0,0,-.038,.033,.04,.071,rubber);piece(f,0,.014,-.047,.035,.026,.035,ivory);
    piece(f,0,.001,-.076,.032,.036,.016,black);
  }
  piece(palm,-.099,.043,-.046,.05,.061,.093,black,hard,.32,.57);
  piece(palm,-.112,.078,-.071,.051,.061,.056,ivory,hard,.48,.25);
  piece(palm,-.111,.096,-.087,.048,.039,.049,rubber,hard,.3,.23);
- if(guard&&tool===0){drawGear(piece,palm)}else if(tool===2&&(!guard||guard.slot===1)){
+ if(carry){drawGear(piece,palm)}else if(tool===2&&(!guard||guard.slot===1)){
    const box=M().multiplyMatrices(palm,trs(localFrame,-.022,.151,-.129,.18,.18,.18,-.27,.15,.14));
    for(let j=0;j<4;j++){
       const y=(j-1.5)*.25;
@@ -202,6 +237,7 @@ function shadowsUnder(){
  if(vehicle?.wyrm)blob(vehicle.x,vehicle.y,vehicle.z,6.12,8.3,-vehicle.a);
  monsterShadows(blob);for(let n of crowd)if(!n.seated&&!n.streetDown)blob(n.x,n.y,n.z,1,.71);
  CityLife.shadows(blob);
+ if(typeof Christmas!=='undefined')Christmas.shadows(blob);
  if(typeof StreetEvents!=='undefined')StreetEvents.shadows?.(blob,chassis);
  for(let c of cars)chassis(c);
  if(!vehicle)blob(player.x,player.y,player.z,.89,.68);

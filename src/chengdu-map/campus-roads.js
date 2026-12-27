@@ -28,8 +28,10 @@ function* campusRoads(){
  yield;
  // The two campus approaches land on existing at-grade vertices of the
  // ring, flanking its water crossing. Do not put road traffic on the bridge.
+ // Set the middle of the north approach back from the long surveyed
+ // facade. Keep both ring junctions and the full two-way cross-section.
  lane(51403,'知识广场北路','residential',2,7.2,false,[
-   [-6855.9,-2040.8],[-6873.3,-2037.8],[-7074.2,-1891.5],[-7116,-1854.6]
+   [-6855.9,-2040.8],[-6870.5,-2033.9],[-7071.4,-1887.6],[-7116,-1854.6]
  ]);
  lane(51404,'知识广场东路','residential',2,7.2,false,[
    [-6775,-1996.9],[-6790.1,-1995.2],[-6963.6,-1866.7],[-7050,-1800.7],[-7060,-1802.1]

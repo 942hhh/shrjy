@@ -26,7 +26,7 @@ body.playingTiles :is(#hud,#battle,#grain,#marks,#atlasQuick,#mapTarget){visibil
 .teaSeat.won{background:#794935ed}
 .tS0{left:2.4%;bottom:4%}.tS1{right:2.4%;top:49%}.tS2{left:50%;top:11%;transform:translateX(-50%)}.tS3{left:2.4%;top:49%}
 .teaBank{font-variant-numeric:tabular-nums;white-space:nowrap;color:#ffda82}
-.teaBank i{display:inline-grid;place-items:center;color:#664014;background:#f7c955;border-radius:50%;width:1.33em;height:1.33em;font:900 .84em "Microsoft YaHei",sans-serif;border:1px solid #fceb9b;vertical-align:middle}
+.teaBank svg.rongNote{width:1.9em;height:1.2em;vertical-align:-.23em}
 .pauseTop .teaBank{font-size:13px;margin-left:auto;margin-right:1em}
 #teaModal{inset:0;display:grid;place-items:center;pointer-events:none;background:linear-gradient(0deg,#03170e5e,#0000000a)}
 .teaPanel{pointer-events:auto;padding:clamp(15px,2.3vw,36px);width:min(480px,94vw);max-height:74dvh;overflow:auto;touch-action:pan-y!important;background:linear-gradient(132deg,#12382ffc,#0b241ffc);box-shadow:0 20px 50px #021a1560;border:1px solid #f8dfa387;border-radius:18px}

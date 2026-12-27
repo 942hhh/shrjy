@@ -16,6 +16,7 @@ const OutfitData=/*@gear-catalog*/{};
 const OutfitTone=Object.fromEntries(Object.entries(OutfitData.catalog).map(([k,v])=>[k,parseInt(v.color.slice(1),16)]));
 const Pack=(()=>{
  const baseKeys=Object.keys(arsenal);
+ const inParty=()=>typeof Christmas!=='undefined'&&Christmas.area();
  const prev=new WeakMap();
  const vehicleInfo=['越野 · 水面漂浮','低趴 · 后驱','极速 · 跑山','旅行 · 全地形','大型 · 城市客运','工程 · 开挖地形','重型 · 冲撞','重型 · 履带','警灯 · 城市巡游','应急 · 补血','消防 · 水柱灭火','江面 · 漂移','旋翼 · 悬停','飞行 · 高速'];
  const slotTips=['','在地面搭建，可叠放或拆除','拾取蛛后掉落的金箱，解锁无限子弹','聚拢周围碎片，再按一次抛出','瞄准路人、小怪和载具投出，收服后可随时放出','41 层地标，瞄准地面放置','使用后恢复 32 生命和 12 护盾'];
@@ -23,6 +24,30 @@ const Pack=(()=>{
  /* @include ui/gear.js */
  /* @include ui/wardrobe.js */
  /* @include ui/pack-items.js */
+ /* @include ui/pack-shelf.js */
+ function stockSolo(g){
+    if(!g.rushMode||Online.active||Online.arena)return;
+    // This kit and the cell array were cloned at the mode boundary. Nothing
+    // granted here is sold to the street or written back into the challenge.
+    g.kit.stocked=true;
+    for(const [key,item] of Object.entries(catalog)){
+       if(!g.kit.items[key]&&g.kit.wear[item.slot]!==key)g.kit.items[key]=1
+    }
+    g.kit.rev++;
+    g.fishMeals=Math.max(1,g.fishMeals||0);g.mahjong=Math.max(1,g.mahjong||0);
+    refresh(g);
+    for(const id of SoloRides.keys()){
+       const key='car-'+id;
+       if(g.packNoticed.has(key))continue;
+       g.packCells[vacancy(g.packCells,true)]=key;g.packNoticed.add(key)
+    }
+    // Keep the nine shortcuts, and group the initial storage view once.
+    // Later swaps and captured companions stay exactly where the player puts them.
+    const rows=g.packCells.slice(10);
+    const priority=id=>id?groupOrder.indexOf(group(id)):groupOrder.length;
+    rows.sort((a,b)=>priority(a)-priority(b));
+    g.packCells.splice(10,rows.length,...rows);g.packOrder++
+ }
  function refresh(g,force=true){
     if(!g?.packCells||Online.arena)return;
     if(force)delete g.specialStamp;
@@ -57,11 +82,13 @@ const Pack=(()=>{
  const selected=g=>AutoEquip.held(g)||(g.slot===4?activeOrb(g):g.slot===5&&g.planPick?'plan-'+g.planPick:g.slot===0?'path-'+g.path:g.slot===8?'car-'+g.stockPick:g.slot===7?'car-4':'slot-'+g.slot);
  function heldStatus(g,id){
     const item=details(g,id);
+    if(id==='skewer-0'||id.startsWith('tofu-'))return [...item.slice(0,4),txt('吃掉','Eat')];
     const action=id.startsWith('reserve-')?txt('查看','Inspect'):id==='slot-6'||id==='wear-med'||id==='meal-0'?txt('使用','Use'):txt('穿戴','Wear');
     return [item[0],item[1],item[2],item[3],action]
  }
  function useCarried(g,id){
     if(!g.packCells.includes(id))return;
+    if(id==='skewer-0')return Skewer.swing(g);
     if(id.startsWith('reserve-')){
        openBag();showInfo(g,g.packCells.indexOf(id));return
     }
@@ -69,6 +96,7 @@ const Pack=(()=>{
  }
  function shortcut(g,id,verb){
     refresh(g);
+    if(id==='skewer-0'&&AutoEquip.held(g)===id)return Skewer.controls(g);
     const i=g.packCells.indexOf(id);
     if(AutoEquip.held(g)===id){
        const action=heldStatus(g,id)[4];
@@ -92,7 +120,9 @@ const Pack=(()=>{
  }
  function describeItem(g,key){
     if(!key)return null;
-    if(key===skateKey)return ['skate',txt('滑板','Skateboard'),Number(hasSkate(g)),'#d4dbe4',
+    if(key==='skewer-0')return Skewer.detail(g);
+    if(key.startsWith('tofu-'))return Tofu.detail(g,key.slice(5));
+    if(key===skateKey)return ['skate',txt('滑板','Skateboard'),g.rushMode?'∞':Number(hasSkate(g)),'#d4dbe4',
        txt('在前方空地放下，走近滑板即可互动','Place on clear ground ahead. Walk up to interact.'),
        txt('代步','Ride'),hasSkate(g)];
     const [kind,id]=key.split('-'),i=Number(id);
@@ -100,7 +130,7 @@ const Pack=(()=>{
     if(key==='pact'){
        const can=Firefriend.ready(g);
        return ['pact','烬羽 · 龙盘',can?'∞':'锁','#ffc453',
-          can?(touchUI?'轻点召唤，走近后点骑乘':'点击召唤，走近后按提示骑乘'):'爽打模式开启作弊后可召唤',
+          can?(touchUI?'轻点召唤，走近后点骑乘':'点击召唤，走近后按提示骑乘'):txt('单人背包开启全物品后可召唤','Select All items in your solo bag to summon'),
           can?'坐骑':'未解锁',can]
     }
     if(kind==='path'){
@@ -110,15 +140,15 @@ const Pack=(()=>{
     }
     if(kind==='car'){
        const rank=g.rideRanks?.[i]||1,qty=g.rushMode||i===4?'∞':g.stock[i];
-       const detail=qty?vehicleInfo[i-4]+(rank>1?'　·　耐久 +'+((rank-1)*15)+'%':''):'钥匙已用完，探索街区或击退怪物可补充';
+       const detail=i>=100?SoloRides.note(i):qty?vehicleInfo[i-4]+(rank>1?'　·　耐久 +'+((rank-1)*15)+'%':''):'钥匙已用完，探索街区或击退怪物可补充';
        return [rideGlyph(i),rideName(i),qty,i===4?'#c8f38f':i<10?'#91ecd4':i>=15?'#87d4ff':'#ffc676',detail,'Lv.'+rank,!!qty]
     }
     if(key==='slot-4')return ['fist','拳头','∞','#d4dbe4',touchUI?txt('近身攻击','Melee'):'近身攻击 · 固定快捷键 1','近战',true];
     if(kind==='orb')return orbDetail(id);
     if(key==='slot-5')return ['crown',plans[0][0],'∞','#ffdc8a',slotTips[5],'建造',true];
    if(key==='plan-1')return ['d4',plans[1][0],'∞','#ffc263','五层双翼与 B1 车库 · 放下时清理范围内的物件','建造',true];
-   if(key==='plan-2')return ['mahjong','麻将桌',g.mahjong||0,'#67ecc7',g.mahjong?'找平面放下 · 靠近可开打或收回':'已摆好 · 靠近可开打或收回','家具',!!g.mahjong];
-    if(kind==='meal')return ['food','随身鱼干',g.fishMeals||0,'#88ffcb','恢复 9 生命，受伤时也会自动使用','补给',g.fishMeals>0];
+   if(key==='plan-2')return ['mahjong','麻将桌',g.rushMode?'∞':g.mahjong||0,'#67ecc7',g.mahjong?'找平面放下 · 靠近可开打或收回':'已摆好 · 靠近可开打或收回','家具',!!g.mahjong];
+    if(kind==='meal')return ['food','随身鱼干',g.rushMode?'∞':g.fishMeals||0,'#88ffcb','恢复 9 生命，受伤时也会自动使用','补给',g.fishMeals>0];
     const a=slotStatus(g,i);
     return [a[0],a[1],a[2],a[3],i===2&&hasNova(g)?'已解锁无限子弹':slotTips[i],i===2&&hasNova(g)?'Lv.'+novaRank(g):'',a[2]!==0]
  }
@@ -133,7 +163,8 @@ const Pack=(()=>{
           '<button type="button" id="packToggle" aria-controls="packSurface"><b>0</b><i>'+glyph('bag')+'</i></button>';
        $('packToggle').onclick=e=>{e.preventDefault();bootSound();pick(9);e.currentTarget.blur()}
     }
-    const key=[padActive,touchUI,gate==='pack',window.parkLanguage?.en,g.slot,g.orbMode,g.orbVersion,g.path,g.gear.name,g.gear.rank,g.trial,g.rushMode,g.crowns,g.firstAid,blockID,g.clip,!!vehicle,
+    if(inParty())return Christmas.belt(belt);
+    const key=[padActive,touchUI,gate==='pack',window.parkLanguage?.en,g.slot,AutoEquip.held(g),g.orbMode,g.orbVersion,g.path,g.gear.name,g.gear.rank,g.trial,g.rushMode,g.crowns,g.firstAid,blockID,g.clip,!!vehicle,
        g.kit?.rev,player.character,g.packOrder,g.planPick,g.mahjong,g.stockPick,g.emberPact,g.fishMeals,g.packNews,...g.stock,...g.rideRanks,...baseKeys.map(k=>g.unlocked[k])].join('-');
     if(prev.get(g)===key&&belt.dataset.sig===key)return;
     prev.set(g,key);belt.dataset.sig=key;
@@ -165,12 +196,19 @@ const Pack=(()=>{
     if(label)label.textContent=padActive?'LB':k>=0&&k<10?String((k+1)%10):'I'
  }
  function choose(g,id,fromBag=false,keepOpen=false){
+    if(inParty())return;
     if(id===skateKey){
        if(!hasSkate(g)||!g.packCells.includes(id)||typeof SkateStreet==='undefined'||!SkateStreet.place())return false;
        if(fromBag&&gate==='pack')closeSheet(true);
        return true
     }
     if(id&&AutoEquip.held(g)!==id)AutoEquip.cancel();
+    if(id==='skewer-0')return Skewer.hold(g);
+    if(id?.startsWith('tofu-')){
+       Tofu.eat(g,id.slice(5));
+       if(!Online.active&&gate==='pack')redraw(g);
+       return
+    }
     if(id==='slot-4'||id?.startsWith('orb-')||id==='plan-2'){
        if(vehicle)return toast(touchUI?'请先下车，再使用工具':'请先下车，再使用工具');
        if(fromBag&&!keepOpen)closeSheet(true);
@@ -183,7 +221,8 @@ const Pack=(()=>{
     if(id==='meal-0'){
        if(!g.fishMeals||g.hp>=g.maxHP)return toast('生命已满，已保留鱼干');
        if(Online.active)return Online.send({t:'field.snack',rev:g.fishRev});
-       g.fishMeals--;plusLife(g,9,'鱼干');refresh(g);
+       if(!g.rushMode)g.fishMeals--;
+       plusLife(g,9,'鱼干');refresh(g);
        if(gate==='pack')redraw(g);else syncUI();
        return
     }
@@ -246,6 +285,7 @@ const Pack=(()=>{
     }
     if(gate||paused)return;
     if(Online.arena)return i===9?ArenaKit.toggle():ArenaKit.select(i);
+    if(inParty())return Christmas.pick(i);
     if(i===9)return openBag();
     const id=g.packCells?.[i];
     if(!id){openBag();return}
@@ -254,6 +294,7 @@ const Pack=(()=>{
  function wheel(dir){
     const g=guard;if(!g||gate)return;
     if(Online.arena)return ArenaKit.wheel(dir);
+    if(inParty())return Christmas.cycle(dir);
     const keys=g.packCells,cur=keys.indexOf(selected(g)),start=cur>=0&&cur<10?cur:dir>0?-1:0;
     for(let i=1;i<=10;i++){
        const k=(start+dir*i+20)%10,id=keys[k];
@@ -280,17 +321,20 @@ const Pack=(()=>{
  }
  const gridCell=i=>$('packGrid').querySelector('[data-cell="'+i+'"]');
  function cells(g){
-    return g.packCells.map((id,i)=>{
+    const large=largePack(g);
+    const rows=g.packCells.map((id,i)=>{
        // Index 9 stays reserved in saves and on the wire. It has no inventory cell.
        if(i===9)return '';
        const a=details(g,id),hot=i<(touchUI?5:9),active=id===selected(g);
        const pin=hot&&!touchUI?'<b>'+((i+1)%10)+'</b>':'';
-       const title=(touchUI?(hot?txt('快捷格','Quick slot'):txt('道具','Item')):hot?'快捷键 '+(i+1):'背包 '+i)+'　'+(a?a[1]+' · '+ItemGrade.name(a[7])+(a[5]?' '+a[5]:''):'空位');
-       return '<button type="button" data-cell="'+i+'" aria-label="'+title+'" aria-pressed="'+active+'"'+
+       const title=(touchUI?(hot?txt('快捷格','Quick slot'):txt('道具','Item')):hot?txt('快捷键 ','Shortcut ')+(i+1):txt('背包 ','Bag ')+i)+'　'+(a?a[1]+' · '+ItemGrade.name(a[7])+(a[5]?' '+a[5]:''):txt('空位','Empty'));
+       const hidden=large&&i>=10&&shelfGroup&&group(id)!==shelfGroup;
+       return '<button type="button" data-cell="'+i+'" aria-label="'+title+'" aria-pressed="'+active+'"'+(hidden?' hidden':'')+
         (id?' data-grade="'+a[7]+'" data-go="bag-'+id+'"':'')+' style="--tone:'+(a?.[3]||'#647b8f')+'" class="pkCell'+(hot?' quick':'')+
         (locked(i)?' fixed':'')+(active?' current':'')+(!id?' vacant':spent(id,a)?' spent':'')+'">'+pin+
-        (a?'<i>'+itemArt(id,a[0])+'</i><em>'+a[2]+'</em>':'')+'</button>'
-    }).join('')
+        (a?'<i>'+itemArt(id,a[0])+'</i><em>'+a[2]+'</em>'+(large&&i>=10?modelBadge(id):''):'')+'</button>'
+    });
+    return large?shelf(rows):rows.join('')
  }
  function exchange(g,i,j){
     if(locked(i)||locked(j))return put('packStatus',txt('拳头的位置固定','Fists stay in place'));
@@ -298,9 +342,10 @@ const Pack=(()=>{
     const box=g.packCells;
     [box[i],box[j]]=[box[j],box[i]];g.packOrder++;
     AutoEquip.reconcile(g);saveBelt(g);
-    $('packGrid').innerHTML=cells(g);
+    redrawGrid(g);
     showInfo(g,j);syncBelt(g);
     const a=gridCell(j);
+    if(a.hidden)selectGroup(g,$('packGrid').querySelector('[data-category=""]'));
     a.classList.add('landed');a.focus({preventScroll:true});
     put('packStatus',touchUI?(j<5?txt('已放入快捷栏','Added to hotbar'):txt('已收进背包','Moved to bag')):'已移动到'+(j<9?'快捷键 '+(j+1):'第 '+j+' 格'))
  }
@@ -313,10 +358,12 @@ const Pack=(()=>{
        const i=+source.dataset.cell,slot=source.dataset.wear;
        const id=slot?equipped(g,slot):g.packCells[i];
        if(slot)highlight(g,slot);else showInfo(g,i);
-       if(!id||!slot&&locked(i)||id==='slot-4')return;
-       const d=drag={pid:e.pointerId,source,i,slot,id,x:e.clientX,y:e.clientY,to:null,ghost:null};
-       if(e.pointerType==='touch')d.hold=setTimeout(()=>{
-          if(d===drag&&!d.ghost){recentDrag=true;itemMenu(g,source,d.x,d.y)}
+       const list=e.pointerType==='touch'?source.closest('#packShelf'):null;
+       if(!id&&!list||!slot&&locked(i)||id==='slot-4')return;
+       const d=drag={pid:e.pointerId,source,i,slot,id,x:e.clientX,y:e.clientY,to:null,ghost:null,
+          list,top:list?.scrollTop,at:e.timeStamp};
+       if(e.pointerType==='touch'&&id)d.hold=setTimeout(()=>{
+          if(d===drag&&!d.ghost&&!d.scrolling){recentDrag=true;itemMenu(g,source,d.x,d.y)}
        },480);
        try{source.setPointerCapture(e.pointerId)}catch{}
     }
@@ -325,6 +372,13 @@ const Pack=(()=>{
        const d=drag,x=e.clientX,y=e.clientY;
        if(!d.ghost){
           if(hypot(x-d.x,y-d.y)<6)return;
+          // A vertical swipe scrolls from any shelf cell, including an empty
+          // one. Pause briefly or start sideways to carry an item to the belt.
+          if(d.list&&(d.scrolling||!d.id||e.timeStamp-d.at<195&&abs(y-d.y)>abs(x-d.x))){
+             clearTimeout(d.hold);d.scrolling=true;
+             d.list.scrollTop=d.top+d.y-y;
+             e.preventDefault();return
+          }
           d.source.classList.add('inTransit');
           const ghost=d.ghost=document.createElement('div');
           ghost.className='packGhost';ghost.innerHTML=d.source.querySelector('i').innerHTML;
@@ -348,6 +402,7 @@ const Pack=(()=>{
        move(e);
        const d=drag;
        resetDrag();
+       if(d.scrolling){e.preventDefault();recentDrag=true;return}
        if(d.ghost){
           e.preventDefault();recentDrag=true;swap=-1;
           if(!d.to||d.to===d.source)return;
@@ -364,6 +419,10 @@ const Pack=(()=>{
     surface.addEventListener('pointercancel',resetDrag);
     surface.addEventListener('lostpointercapture',resetDrag);
     surface.addEventListener('click',e=>{
+       const category=e.target.closest('[data-category]');
+       if(category){
+          e.stopPropagation();selectGroup(g,category);return
+       }
        const el=target(e);
        if(!el)return;
        if(recentDrag&&e.detail!==0){recentDrag=false;e.preventDefault();e.stopPropagation();return}
@@ -383,12 +442,10 @@ const Pack=(()=>{
     grid.addEventListener('focusin',e=>{const el=target(e);if(el)showInfo(g,+el.dataset.cell)});
     grid.addEventListener('keydown',e=>{
        const el=target(e);if(!el)return;
-       const i=+el.dataset.cell,shift={ArrowRight:1,ArrowLeft:-1,ArrowUp:-10,ArrowDown:10}[e.code];
-       if(shift){
+       const i=+el.dataset.cell;
+       if(['ArrowRight','ArrowLeft','ArrowUp','ArrowDown'].includes(e.code)){
           e.preventDefault();e.stopPropagation();
-          let next=i;
-          do{next=(next+shift+g.packCells.length)%g.packCells.length}while(next===9);
-          gridCell(next).focus()
+          stepCell(el,e.code)?.focus()
        }else if(e.code==='Space'||e.code==='Escape'&&swap>=0){
           e.preventDefault();e.stopPropagation();if(e.repeat)return;
           if(swap<0){
@@ -410,7 +467,8 @@ const Pack=(()=>{
  },true);
  function open(tab=0){
     const g=guard;if(!g||g.ended||gate&&!['pack','pause','fleet','clothes'].includes(gate))return;
-    resetDrag();recentDrag=false;swap=-1;
+    if(inParty())return Christmas.pick(9);
+    resetDrag();recentDrag=false;swap=-1;shelfGroup='';
     if(!Online.active&&!g.kit.stocked){
       g.kit.stocked=true;
       for(const k of ['cap','aqua','lemon','trail']){
@@ -420,21 +478,25 @@ const Pack=(()=>{
     }
     refresh(g);g.packNews=false;
     const bag=g.packCells;
-    const note=padActive?txt('A 使用　X 交换　Y 操作　B 返回','A Use　X Swap　Y More　B Back'):touchUI?txt('拖动装备 · 长按操作','Drag to equip · Hold for more'):txt('拖动换装 · 右键操作','Drag to equip · Right-click for options');
+    const note=padActive?txt('A 使用　X 交换　Y 操作　B 返回','A Use　X Swap　Y More　B Back'):touchUI?
+      largePack(g)?txt('上下滑动 · 按住拖动 · 长按操作','Swipe · Hold to drag or open menu'):txt('拖动装备 · 长按操作','Drag to equip · Hold for more'):
+      txt('拖动换装 · 右键操作','Drag to equip · Right-click for options');
     const account=Online.me||Online.solo;
     const shop=account?'<span id="packMoney">'+Online.money(account.cash)+'</span><button type="button" id="wearShop">'+txt('装备商店','Gear shop')+' ↗</button>':'';
     const footer=Online.active?shop:shop+
-      '<button data-go="bag-site-32"'+(vehicle||playing(g)?' disabled':'')+'>'+txt('滨河空地','Riverbank')+' ↗</button><button data-go="boost">'+(g.rushMode?'恢复常规进度':touchUI||padActive?'火力全开':'火力全开　F2')+'</button>';
-    openSheet('pack','<section class="packWindow" aria-label="随身背包">'+
-      '<header><div class="packMark">'+glyph('bag')+'</div><h2>'+txt('装备与背包','Inventory')+'</h2><span class="packCount" id="packCount" data-label="'+txt(Online.active?'负重':'已用',Online.active?'Load':'Used')+'">'+gauge(g)+'</span><button id="packClose" data-go="resume" aria-label="收起背包">收起'+(touchUI?'':' <kbd>I</kbd>')+' <span>⌄</span></button></header>'+
-      '<div id="packSurface"><div class="wearItems"><div class="packCaption"><b>快捷栏</b><span id="packStatus" aria-live="polite">'+note+'</span></div>'+
-      '<div id="packGrid" aria-label="'+(bag.length/10)+' 行 10 列">'+cells(g)+'</div>'+
+      '<button data-go="bag-site-32"'+(vehicle||playing(g)?' disabled':'')+'>'+txt('滨河空地','Riverbank')+' ↗</button><button data-go="boost">'+
+      (g.rushMode?txt('恢复常规进度','Resume challenge'):txt('开启全物品','All items')+(touchUI||padActive?'':'　F2'))+'</button>';
+    openSheet('pack','<section class="packWindow'+(largePack(g)?' largePack':'')+'" aria-label="'+txt('随身背包','Inventory')+'">'+
+      '<header><div class="packMark">'+glyph('bag')+'</div><h2>'+txt('装备与背包','Inventory')+'</h2><span class="packCount" id="packCount" data-label="'+txt(Online.active?'负重':'已用',Online.active?'Load':'Used')+'">'+gauge(g)+'</span><button id="packClose" data-go="resume" aria-label="'+txt('收起背包','Close inventory')+'">'+txt('收起','Close')+(touchUI?'':' <kbd>I</kbd>')+' <span>⌄</span></button></header>'+
+      '<div id="packSurface"><div class="wearItems"><div class="packCaption"><b>'+txt('快捷栏','Hotbar')+'</b><span id="packStatus" aria-live="polite">'+note+'</span></div>'+
+      '<div id="packGrid" role="group" aria-label="'+txt('快捷栏与背包物品','Hotbar and stored items')+'">'+cells(g)+'</div>'+
       '<div id="packDetail" aria-live="polite"></div></div><div id="wearBench">'+paper(g)+'</div></div>'+
       '<footer>'+footer+'</footer></section>');
     bindGrid(g);
     const target=typeof tab==='string'&&tab.startsWith('wear-')?bag.indexOf(tab):-1;
     const idx=target>=0?target:tab===1?bag.indexOf(g.planPick===1?'plan-1':'slot-5'):tab===2?bag.indexOf('car-'+g.stockPick):bag.indexOf(selected(g));
     showInfo(g,idx<0?0:idx);paint(g);
+    if(largePack(g)&&idx>=10)gridCell(idx).scrollIntoView({block:'nearest',behavior:'instant'});
     if(target>=0){
       const cell=gridCell(target);
       cell.dataset.purchase='';
@@ -471,7 +533,7 @@ const Pack=(()=>{
     if(cancel||i==null||locked(+i)||!guard.packCells[i])return false;
     swap=+i;el.classList.add('arrive');put('packStatus','移动到目标格，X 交换　B 取消');return true
  }
- return {shopSolo,shopSelect,giftRider,canGain,roomFor,gained,placeGain,saveBelt,flushGain,syncKit,itemName,txt,description,open,action,paint,pick,wheel,shortcut,resetDrag,selected,actionPrimary,swapCell,itemOptions,refresh,heldStatus,useCarried}
+ return {shopSolo,shopSelect,giftRider,canGain,roomFor,gained,placeGain,saveBelt,flushGain,syncKit,itemName,txt,description,open,action,paint,pick,wheel,shortcut,resetDrag,selected,actionPrimary,swapCell,itemOptions,refresh,heldStatus,useCarried,stockSolo}
 })();
 function openBag(tab){if(Online.arena)return ArenaKit.toggle();Pack.open(tab)}
 function bagAction(action){Pack.action(action)}

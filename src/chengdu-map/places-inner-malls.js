@@ -129,7 +129,7 @@ function* sections(){
    }
  }
 }
-function drawMap(g,x,z,rx,rz,alpha){
+function drawMap(g,x,z,rx,rz,alpha,shellTone){
  if(alpha<=0)return;
  for(const site of locations){
    if(abs(site.x-x)>rx+site.rx||abs(site.z-z)>rz+site.rz)continue;
@@ -137,8 +137,8 @@ function drawMap(g,x,z,rx,rz,alpha){
    for(const h of site.retail){
      if(plots.get(h.key)?.lots[0]?.down)continue;
      g.save();g.translate(h.x,h.z);g.rotate(h.a);
-     g.fillStyle='#b09b8a';g.fillRect(-h.w*.5,-h.d*.5,h.w,h.d);
-     g.fillStyle='#94b6c5';g.fillRect(-h.w*.129,-h.d*.129,h.w*.258,h.d*.258);
+     g.fillStyle=shellTone||'#b09b8a';g.fillRect(-h.w*.5,-h.d*.5,h.w,h.d);
+     if(!shellTone){g.fillStyle='#94b6c5';g.fillRect(-h.w*.129,-h.d*.129,h.w*.258,h.d*.258)}
      g.restore()
    }
    g.restore()

@@ -62,7 +62,9 @@
     if(act==='chat')act='call';
     if(r.turns&&phase===0)act=['watch','sip','stretch','call'][n.id%4];
     if(n.courier)act=phase?'route':'call';
-    const target=first?{x:-94,z:168}:null;
+    const scenic=n.outing?.target;
+    if(scenic)act='photo';
+    const target=first?{x:-94,z:168}:scenic;
     pose(n,act,first?2.53:1.61+(r.key%4)*.22,target);
     r.turns++;r.at=sim+10.8+(r.key*5+r.turns*3)%12;
     hold(n,r)

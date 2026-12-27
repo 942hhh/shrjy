@@ -14,6 +14,7 @@ const seasons=[
 ];
 function coach(id){
  if(id===35&&!classic[id])return rongguang();
+ if(id===40&&!classic[id])return summitCoupe();
  if(classic[id]||!seasons[id-24])return classic[id];
  const f=drivingProfiles[id],{w,d,h,axle,track,r,tyre}=f,H=d*.5,W=w*.5,A=axle*.5;
  const [rim,rise,a,b,c,z,top,U,V,F,R,pitch,taper,tail]=seasons[id-24];
@@ -32,6 +33,7 @@ function coach(id){
 // signatures into a shared shell. No textures or extra passes for trim.
 function coachMask(g,p,level){
  if(p.id===35)return vanMask(g,p,level);
+ if(p.id===40)return summitMask(g,p,level);
  const {W,H,id,rise,roof,cabin}=p,near=!level,front=p.slices[0],back=p.slices.at(-1);
  const F=front[3],R=back[3],S=front[1],T=back[1],mid=rise+.112;
  const limo=id===31,coach=id===25,heavy=id===26,sport=id===29,shuttle=id===30,ev=id===27||id===28||shuttle;

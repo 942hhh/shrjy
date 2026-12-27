@@ -105,8 +105,8 @@ function strain(p,r,amp,quiet=false,impact=false,creature=false,shot=null){
 function cutStone(p,r,amp=6,quiet=false,street=false){
  if(RaceProtection.absorb(p,r+.07)||SchoolGuard.target(null,p))return 0;
  const saved=seed,send=Soil.emit(p,r,amp,quiet);
- const count=RubbleNet.metro(p,r,send,quiet)+(RubbleNet.active||street?RubbleNet.dig(p,r,send,quiet,street):
-   Longquan.land(p.x,p.z)?Longquan.dig(p,r,send):Peak.dig(p.x,p.y,p.z,r,send));
+ const count=RubbleNet.metro(p,r,send,quiet)+(!RubbleNet.active&&Longquan.land(p.x,p.z)?Longquan.dig(p,r,send):
+   RubbleNet.active||street?RubbleNet.dig(p,r,send,quiet,street):Peak.dig(p.x,p.y,p.z,r,send));
  send.flush();seed=saved;
  if(!count)return 0;
  stats.earth=(stats.earth||0)+count;stats.broken+=count;

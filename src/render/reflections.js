@@ -2,6 +2,7 @@
 // plane independent of look direction. A shore blends over a few car lengths.
 const planarView=(()=>{
  const level=uniforms.mirrorLevel={value:0};
+ const reflecting=uniforms.mirrorPass={value:false};
  const origin=uniforms.mirrorOrigin={value:V()},rotation=M();
  const aim=V(),axis=V(),basis=new T.Quaternion(),look=new T.Quaternion();
  let ready=false,px=NaN,pz=NaN,plane=0;
@@ -88,9 +89,12 @@ const planarView=(()=>{
      for(const f of fxLayers)f.visible=false;
      for(const b of groups)b.mesh.visible=b.mirror;
      level.value=h;
-     uniforms.reflMap.value=null;
-     renderer.setRenderTarget(refl);renderer.clear();renderer.render(scene,mirror);
-     uniforms.reflMap.value=refl.texture;
+     uniforms.reflMap.value=null;reflecting.value=true;
+     try{
+       renderer.setRenderTarget(refl);renderer.clear();renderer.render(scene,mirror)
+     }finally{
+       reflecting.value=false;uniforms.reflMap.value=refl.texture
+     }
      reflectDirty=false
    }
    uniforms.mirrorOn.value=clamp((p.y-h-.042)*4)

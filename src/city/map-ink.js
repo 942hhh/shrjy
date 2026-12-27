@@ -28,6 +28,7 @@ const CityChart=(()=>{
    for(const p of ink.bank)g.stroke(p)
  }
  function draw(g,x,z,rx,rz,pixels){
+   if(typeof CDTerrain!=='undefined')CDTerrain.coverMap?.(g,x,z,rx,rz);
    const l=max(west,x-rx-6),r=min(east,x+rx+6);
    const t=max(north,z-rz-6),b=min(coast,z+rz+6);
    if(l>=r||t>=b)return;

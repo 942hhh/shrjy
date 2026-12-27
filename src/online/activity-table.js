@@ -19,8 +19,8 @@ function hiddenMeshes(s,prior){
 }
 function receipt(showBalance=true){
  const {gain,fee}=network;
- const summary=fee?'实际收支　<strong class="'+(gain<0?'minus':'plus')+'">'+sign(gain)+' 元</strong>':'练习局，不计收支';
- const detail=fee?'<p>开局预留 ¥'+fee+'，结算退回 ¥'+(fee+gain)+'。积分按收支上限分摊。</p>':'';
+ const summary=fee?'实际收支　<strong class="'+(gain<0?'minus':'plus')+'">'+(gain>0?'+':'')+Online.money(gain)+'</strong>':'练习局，不计收支';
+ const detail=fee?'<p>开局预留 '+Online.money(fee)+'，结算退回 '+Online.money(fee+gain)+'。积分按收支上限分摊。</p>':'';
  return '<div class="teaReceipt"><span>'+summary+'</span>'+(showBalance?'<span>余额 '+balance()+'</span>':'')+'</div>'+detail
 }
 function unseat(id){
@@ -64,7 +64,7 @@ function remote(m){
  if(m.seats&&s.phase==='end'){
    const en=window.parkLanguage?.en;
    const title=(en?'Last hand · ':'上局 · ')+sign(s.ps[0].delta)+(en?' points':' 分')+
-     (m.fee?(en?' · Cash ':' · 实际收支 ')+sign(m.gain)+(en?' yuan':' 元'):'');
+     (m.fee?(en?' · Net ':' · 实际收支 ')+(m.gain>0?'+':'')+Online.money(m.gain):'');
    const rows=s.ps.map((p,i)=>'<div><b>'+names[i]+'</b><span>'+sign(p.delta)+'</span></div>').join('');
    TableSeats.end(m,title,(m.fee?receipt(false):'')+rows)
  }

@@ -39,16 +39,16 @@
    const key='a'+(model.avenue*100+n),[x,z]=point(u,v);
    section(()=>fn(x,z),key);
    const b=plots.get(key)?.lots[0];
-   if(b)model.chunxi.push({b,x,z,w,d,a,ink})
+   if(b)model.chunxi.push({b,x,z,w,d,a,ink,building:key!=='a13511'&&key!=='a8201'})
  }
- function drawMap(g,x,z,rx,rz,alpha){
+ function drawMap(g,x,z,rx,rz,alpha,shellTone){
    if(alpha<=0)return;
    for(const s of groups){
      if(abs(x-s.x)>rx+s.rx||abs(z-s.z)>rz+s.rz)continue;
      g.save();g.globalAlpha*=alpha;g.translate(s.x,s.z);g.rotate(s.angle);
      for(const o of s.chunxi)if(!o.b.down){
        g.save();g.translate(o.x,o.z);g.rotate(o.a);
-       g.fillStyle=o.ink;g.fillRect(-o.w/2,-o.d/2,o.w,o.d);g.restore()
+       g.fillStyle=o.building&&shellTone||o.ink;g.fillRect(-o.w/2,-o.d/2,o.w,o.d);g.restore()
      }
      g.restore()
    }

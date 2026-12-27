@@ -1,6 +1,6 @@
 function maltPanel(s){
  const messages={
-   funds:['余额不足，还要攒点零钱。','Not enough coins. Come back with ¥5.'],
+   funds:['需要 5 蓉币，再攒点零钱吧。','You need 5 Rongbi.'],
    away:['请站到摊前再试。','Stand in front of the cart.'],
    damaged:['糖摊正在修理，稍后再来吧。','The cart is being repaired. Try again later.'],
    storage:['钱包暂时不可用，这次没扣款。','Wallet unavailable. No charge.'],
@@ -50,7 +50,7 @@ function maltPanel(s){
    show(retry,s.phase==='error'&&s.why!=='funds'&&s.why!=='away');
    let status='',tip='';
    if(choose){
-     const amount='  ¥'+price;
+     const amount='  '+Online.money(price);
      button(red,lang('买红色糖','Buy red')+amount);
      button(green,lang('买绿色糖','Buy green')+amount);
      red.disabled=green.disabled=poor;

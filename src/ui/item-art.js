@@ -15,7 +15,25 @@ const ItemArt=(()=>{
  const scope=shell('M34 20v-9h6l4 2h10l3-3h7v12h-7l-3-3H44l-5 2Z',edge)+path('M57 13h5v6h-5ZM36 14h4v4h-4Z')+line('M46 12v-2h4v2',steel,2.5);
  const casework=shell('M23 23h33l6 7-5 9H24l-4-5Z',steel)+path('M23 26h33v8H23Z')+line('M24 27h18m3 0h6',light,1.5)+groove(29,30,3,4,5)+path('M40 31h15v5H40Z',panel);
  const muzzle=shell('M72 26h25v-3h11v13H97v-3H72Z',edge)+line('M80 28h18m5-2v6',light,2.3)+line('M94 25v-7h3',ink,3);
+ // A pressed block on a green leaf. The same wooden tray shows loose
+ // curds after a knock so the two stacks are legible on small screens.
+ const tray=shell('M3 36 46 14 109 28 108 40 68 63 6 48Z','#a76637')+
+   path('M4 36 46 15 108 28 67 53Z','#e7b572')+line('M6 40 67 56 107 32M67 55V62','#683f31',1.8)+
+   path('M10 37Q38 13 96 27Q82 52 10 37Z','#4b9358')+line('M10 37 92 28','#92c866',1.4);
+ const curd=(x,y,r)=>wrap(shell('M0 0 9 -7 20 -4 23 7 14 14 2 12Z','#edd8b0',1.7)+
+   path('M0 0 9 -7 20 -4 13 4Z','#fff9dd')+path('M13 4 20 -4 23 7 14 14Z','#c3a884'),
+   'translate('+x+' '+y+') rotate('+r+')');
  const art={
+ tofu:tray+shell('M20 17 49 4 92 13 92 34 64 47 20 37Z','#f6e7c6')+
+   path('M20 17 49 4 92 13 64 27Z','#fffbe6')+path('M64 27 92 13V34L64 47Z','#c9b899')+
+   line('M26 21 58 28M69 29 87 20','#fffdf6',1.8)+
+   line('M32 29h1M38 32h1M57 36h1M29 25h1M77 33h1','#cab18c',2.1)+
+   path('M58 10 74 14 65 19 49 16Z','#c94433')+line('M57 14 64 16M61 12 67 14','#fff8db',1.4),
+ crumbs:tray+curd(39,18,12)+curd(65,20,-7)+curd(21,27,-21)+curd(52,27,-5)+
+   curd(75,27,17)+curd(34,31,12)+curd(51,38,-15)+circle(87,18,3,'#ffeac7',ink,1.4)+circle(24,37,3,'#fffce6',ink,1.4),
+ skewer:wrap(line('M7 33h98',ink,8)+line('M7 33h98','#f2cc86',4)+
+   Array.from({length:5},(_,i)=>circle(37+i*14,33,8.2,'#e63821')+circle(35+i*14,30,2.25,'#fffae1','none')).join(''),
+   'rotate(-28 56 33)'),
  pulse:wrap(handle(28,35)+shell('M15 15h13l4-6h13l5 6h37l9 6v13h-8v5H57l-5-4H15Z',panel)+
    path('M16 16h68l7 6v7H16Z')+path('M16 16h68l5 4H16Z',light)+
    shell('M81 22h15v8H81Z',edge,1.6)+line('M88 24h6M55 23H74',ink,3)+groove(24,20,5,5,7)+path('M58 31h26v4H58ZM30 11h12v3H30Z')+
@@ -73,17 +91,21 @@ const ItemArt=(()=>{
    shell('M41 10h48l12 9v23L89 51H41Z',edge)+line('M45 16h45M44 29h50M45 43h45',ink,5)+line('M49 11v38M60 11v38',tint,5)+circle(89,30,21,panel)+
    Array.from({length:6},(_,i)=>wrap(circle(89,17,4.7,ink,steel,1.5),'rotate('+i*60+' 89 30)')).join('')+circle(89,30,6,light);
  const tire=x=>circle(x,50,12,ink,edge,1.4)+circle(x,50,6.7,steel)+circle(x,50,2.4,panel,'none');
- const wheels=tire(27)+tire(86);
+ const sedanWheels=tire(27)+tire(86);
  const auto=(top,glass,details='')=>shell('M6 49V32L16 29'+top+' 99 32 106 39V49Z')+
-   shade('M6 40h100v9H6Z')+path(glass,panel)+line('M14 32h75',light,1.6)+line('M8 46h93M48 35v9m6-8h8',panel,2.2)+path('M93 34h9v5h-9Z',light)+details+wheels;
+   shade('M6 40h100v9H6Z')+path(glass,panel)+line('M14 32h75',light,1.6)+line('M8 46h93M48 35v9m6-8h8',panel,2.2)+path('M93 34h9v5h-9Z',light)+details+sedanWheels;
  art.car=auto(' 32 16H69L88 30','M23 29l12-10h12v10ZM51 19h16l14 10H51Z');
  art.coupe=auto(' 48 20H69L88 30','M32 29l17-7h17l12 7Z',line('M7 33l-3-8h14M41 41l27-6',ink,3));
+ art.ae86=shell('M5 49V29H16L40 15H67L83 29L99 31L106 38V49Z',light)+
+   path('M23 29L41 18H44L41 29ZM48 18H65L77 29H45Z',panel)+path('M6 40H106V49H6Z',ink)+
+   line('M4 26H18L23 29M39 39V31H72V39',ink,2.4)+path('M5 32H16V39H5Z',tint)+
+   line('M46 35H65',ink,2.5)+shell('M89 30L93 23H101V32Z',light,2)+path('M97 34H105V39H97Z',tint)+sedanWheels;
  art.jeep=auto(' 18 11H72L88 29','M23 15h22v14H21ZM50 15h20l12 14H50Z',line('M4 27v14M19 10h55',edge,4));
  art.van=auto(' 16 9H73L88 30','M19 13h12v15H19Zm16 0h18v15H35Zm22 0h14l11 15H57Z');
  art.aidvan=auto(' 16 6H65V19H81L90 30','M69 22h10l6 7H69Z',path('M29 10h8v6h7v7h-7v6h-8v-6h-7v-7h7Z',panel));
  art.cruiser=art.car+shell('M41 9h25v7H41Z',tint)+path('M43 10h9v4h-9Z',light);
  art.rescue=art.van+line('M16 10h54M20 26h40m-39-6h39',light,3)+shell('M76 11h7v7h-7Z');
- art.coach=shell('M4 45V15l5-5h91l8 7v33H6Z')+path('M8 17h83v15H8ZM95 17h8v26h-8Z',panel)+line('M23 16v17m16-17v17m16-17v17m16-17v17',tint,3)+line('M10 37H90',steel,3)+wheels;
+ art.coach=shell('M4 45V15l5-5h91l8 7v33H6Z')+path('M8 17h83v15H8ZM95 17h8v26h-8Z',panel)+line('M23 16v17m16-17v17m16-17v17m16-17v17',tint,3)+line('M10 37H90',steel,3)+sedanWheels;
  art.track=shell('M7 32h73l12 9-7 13H13L4 42Z',panel)+shell('M15 31l9-17h31l8 9 42-2v7l-44 4Z')+
    path('M27 17h20v7H24Z',steel)+[20,39,58,77].map(x=>circle(x,42,7,edge,ink,1.5)).join('');
  art.shovel=shell('M8 39V21h16V9h23l4 28h16l8 10-7 10H11L3 48Z')+path('M28 13h16v16H28ZM13 41h48l5 11H9Z',panel)+line('M51 32 67 7l26 25',ink,11)+line('M51 32 67 7l26 25',tint,6)+shell('M86 31l15 5 6-1-6 13H84Z',edge);
@@ -92,6 +114,30 @@ const ItemArt=(()=>{
    path('M80 22Q95 23 99 35H77ZM56 23h16v11H50Z',panel)+line('M16 8h87M64 8v11M49 55h52M59 47v7m27-7v7',steel,3.7)+circle(12,32,7,ink)+line('M4 24l16 16M4 40l16-16',tint,2.8);
  art.jet=shell('M6 12l25 11 14-1-12-18h13l25 18h16l20 10-20 10H71L46 60H33l12-18-14-1L6 52l8-20Z')+path('M61 31l18-6 13 6-13 6Z',panel)+line('M19 31h38M35 18l24 8M35 46l24-8',light,2.8)+shade('M14 32h94L75 42 47 60H33l12-18H30L6 52Z');
  art.bike=circle(25,46,15,panel,steel,3)+circle(87,46,15,panel,steel,3)+line('M25 46 44 19 57 46Z M44 19l33 1-20 26M87 46 73 10H62M33 15h14',tint,5)+circle(57,46,4,light);
+ // Colour comes from the driving profile. Keep the wheelbase, tail and
+ // cab readable when a whole shelf of keys is visible on a phone.
+ const wheels=(left=22,right=89,r=11)=>[left,right].map(x=>circle(x,47,r,ink,steel,2.5)+circle(x,47,r*.47,edge)).join('');
+ art.taxi=art.car+shell('M44 10h22v7H44Z',light)+path('M36 37h6v5h-6zm6-4h6v4h-6zm6 4h6v5h-6zm6-4h6v4h-6zm6 4h6v5h-6z',ink);
+ art.pickup=shell('M4 26h42V10h28l14 16 18 6v15H5Z')+path('M53 15h17l10 12H53Z',panel)+line('M7 34h35M48 14v28',edge,3)+wheels();
+ art.scooter=wheels(22,89,10)+line('M89 47 78 11h-9',steel,5)+shell('M4 40l17-14h17l10 13h17l8-19h12l-9 27H44l-9-7Z')+shell('M12 23h32v7H12Z',panel)+circle(85,17,6,light);
+ art.moto=wheels(23,88,14)+line('M23 47 50 41 65 18M88 47 69 12',steel,5)+shell('M5 16l33 8 16-9h13l13-8 18 17-25 2-9 21H44L32 32Z')+shade('M37 30h38L61 46H47Z')+line('M57 23h6M83 17l6 4',light,3);
+ art.cruisingBike=wheels(20,91,13)+line('M20 47 48 49 69 21M91 47 69 9h-7',steel,5)+shell('M4 29q16-15 32-1l10 1q7-17 24-8l-8 15H40L24 28Z')+circle(78,19,6,light)+shell('M39 34h24l-5 13H44Z',edge)+line('M16 54h48',steel,4);
+ art.tourScooter=art.scooter+shell('M3 9h26v14H3Z',panel)+line('M5 12h21M78 11l5-8',steel,3);
+ art.advScooter=art.scooter+shell('M76 13 74 3h8l8 14Z',light)+line('M30 36l15 7h23l10-17h12',steel,3);
+ art.roadKing=art.cruisingBike+shell('M5 25h29v19H5Z',light)+line('M7 31h24M74 10V3',steel,3);
+ art.streetTwin=wheels(23,88,13)+line('M23 47 54 41 66 21M88 47 75 12h-9',steel,5)+shell('M6 15l34 8 10-9h20l-7 13-20 5Z')+line('M35 26l20 20 10-22-18 15-4-10','#ff690a',4)+shell('M77 12l11 5-3 11-10-9Z',light);
+ art.trackTriple=art.moto+line('M15 23l19 5M43 38l28-10M82 23h14','#39b7ff',4);
+ art.raceV4=art.moto+line('M51 30l-4 9m13-9-4 9M77 21l15 1',ink,3)+line('M38 24h13',light,2);
+ art.formula=shell('M3 14h25v8H12v12h19l12-10h18l10 11 34 6v7H7Z')+path('M36 32h23l-3 6H32Z',panel)+line('M11 16v26m24 1h38',steel,3)+wheels(23,87,12);
+ art.kart=shell('M5 21h20l7 15h28l10-8h21l15 12v7H8Z')+line('M36 38 31 17h9l6 14M62 37 73 18m-9-6 17 11',steel,6)+path('M10 25h12l3 9H12Z',panel)+wheels(23,87,10);
+ art.trike=shell('M4 15h54v23H5Z')+line('M10 21h42m-38 5v9m12-9v9m12-9v9',panel,4)+line('M10 41h60l7-22M89 47 73 9h-9',steel,4)+shell('M55 24h16v7H55Z')+wheels(26,89,10);
+ art.rickshaw=shell('M6 45V11h61l13 28 12 5H6Z')+path('M13 16h19v16H13Zm25 0h22l9 16H38Z',panel)+line('M5 9h62m11 12 12 25',steel,5)+wheels(24,90,10);
+ art.bumper=shell('M8 35h25l5-19h14l6 14h26l17 11v7H8Z')+line('M21 36 15 5M74 32l-5-12m-6 0h13',steel,4)+shell('M4 46h104v10H4Z',panel)+path('M80 35h8l6 5H82Z',light);
+ art.tipper=shell('M3 10h60l-6 24H15ZM65 15h24l14 14v15H65Z')+path('M72 19h15l9 10H72Z',panel)+line('M18 16l6 13m10-13 4 13m12-13v13M13 39h52',steel,4)+wheels(21,84,11)+circle(47,47,11,ink,steel,2.5)+circle(47,47,5,edge);
+ art.kayak=shell('M3 33Q54 19 109 33 57 54 3 33Z')+shade('M5 34h102Q56 52 5 34Z')+line('M29 57 83 7',steel,4)+path('M14 57l14-15 10 9-16 10ZM97 8 82 23l-8-9L90 3Z');
+ art.raft=shell('M6 31h82l18 16-83 5Z','#ca8c4f')+line('M15 37l78-1M21 44l78-2M31 31l12 18M66 31l13 16',panel,3)+line('M20 53 79 6',steel,4)+path('M9 55 22 41l12 9-18 11Z');
+ art.row=shell('M5 26h102L92 45H22Z','#d19962')+shade('M14 36h87l-9 10H23Z')+line('M16 29h79',steel,3)+line('M17 56 56 10M54 56 93 10',tint,5);
+ art.yacht=shell('M4 34h36l65-7-15 20H20Z')+shell('M21 31l12-16h27l20 13Z',light)+path('M34 19h23l12 8H29Z',panel)+line('M42 14V4h15M9 55q11-7 26 0t30 0 30 0',steel,4)+line('M25 40h54',panel,3);
  art.pact=shell('M9 12 40 25 32 6 54 20 61 8 66 23 95 14 82 30 104 36 82 53 55 49 70 58 33 56 22 47 41 34 9 45 17 31Z')+shade('M22 47l31-8 16 10-22-2 13 10H34Z')+line('M61 30l10-1-4 5M79 42l14-5',panel,3);
  art.bag=shell('M35 12h11V5h21v7h10l6 11v29l-7 7H34l-6-7V23Z',panel)+shell('M15 28h12v26H15ZM83 28h12v26H83Z',edge)+path('M37 14h35l6 12v25H33V26Z')+shade('M34 26h44v11H34Z')+shell('M39 37h33v17H39Z',edge)+line('M43 41h24M42 22h27',light,2.6)+line('M48 26h14v5H48Z',ink,2.2);
  art.wearbody=shell('M42 7q13 9 27 0l18 8 16 18-14 12-11-11v23H33V34L22 45 8 33l16-18Z')+shade('M42 8l14 18 13-18 9 4-7 22 7 24H53V26L32 12Z')+line('M42 8l14 16 13-16M56 24v31M36 39h12m15 0h12',panel,3);
@@ -157,5 +203,5 @@ const ItemArt=(()=>{
    const tone=dye&&/^#[0-9a-f]{6}$/i.test(dye)?' color="'+dye+'"':'';
    return '<svg class="'+cls+'" data-art="'+id+'"'+tone+' viewBox="0 0 112 66" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round">'+art[id]+'</svg>'
  }
- return {svg}
+ return {svg,content:key=>Object.hasOwn(art,key)?art[key]:''}
 })();

@@ -19,8 +19,18 @@
 #splash .releaseLine{display:flex;gap:10px;align-items:center;margin-bottom:10px;line-height:1.35;font-weight:700;font-size:clamp(12px,.98vw,17px)}
 #loadVersion{display:inline-block;padding:2px 7px;border-radius:4px;border:1px solid #d6e5fb66;color:white;background:#0c172c99;letter-spacing:.045em;font:700 12px/1.35 var(--num)}
 .parkAddress{color:#d5ecff;letter-spacing:.055em;font:600 13px/1.2 var(--num);white-space:nowrap;text-transform:none}
-.modeHeading .parkAddress{margin-left:10px;padding-left:10px;border-left:1px solid #bee1ff55}
-@media(max-height:460px) and (max-width:640px),(max-width:345px){.modeHeading .parkAddress{display:none}}
+/* Size the brand against the space left by the current language button. */
+.modeHeading.modeBrand{
+ display:flex;align-items:center;justify-content:flex-start;gap:0;min-width:0;white-space:nowrap;container-type:inline-size
+}
+.modeHeading.modeBrand span{
+ flex:none;font-size:min(29px,9.6cqw);line-height:1.15;letter-spacing:.01em;font-weight:900
+}
+:root:lang(en) .modeHeading.modeBrand span{font-size:min(26px,8.7cqw)}
+.modeBrand .parkAddress{
+ margin-left:min(14px,4cqw);padding-left:min(14px,4cqw);border-left:1px solid #bee1ff70;
+ font-size:min(18px,6cqw);letter-spacing:.035em;line-height:1.2
+}
 #updating{color:#ffd74b}
 #loadTrack{height:7px;background:#abbcce47;border-radius:2px}
 #loadTrack i{background:linear-gradient(90deg,#ffb22c,#ffe76e)}

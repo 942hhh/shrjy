@@ -323,7 +323,7 @@ const Subway=(()=>{
    const x=round((n.head.x+1)*W*.5),y=round((1-n.head.y)*H*.5),bottom=(1-n.feet.y)*H*.5;
    if(y>H-(H<=480&&W>=580?99:W<=575||H<=520?138:180))return false;
    const hit=s.target=n.hit;hit.x=x;hit.y=y;hit.bottom=bottom;hit.r=max(24,(bottom-y)*.215);
-   const action=!OrbTeam.free()?'背包已满':!OrbTeam.count?'球已用完':(padActive?'X ':touchUI?'点按':'V ')+'投球　余'+OrbTeam.count;
+   const action=!OrbTeam.free()?'背包已满':!OrbTeam.count?'球已用完':(padActive?'X ':touchUI?'点按':'V ')+'投球　余'+(OrbTeam.count===Infinity?'∞':OrbTeam.count);
    put('metroCatch','程序员　'+action);
    if(tag.cx!==x||tag.cy!==y){
      tag.cx=hit.x;tag.cy=hit.y;

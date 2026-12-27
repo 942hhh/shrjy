@@ -12,14 +12,17 @@ function setHour(hour=Math.random()*24,frozen=false){
  s.minute=s.night=s.paint=-1;s.hour=s.start;
  reflectDirty=shadowDirty=true
 }
-const daySeconds=360;
+const daySeconds=600;
 // Keep a single unwrapped local time for both the dial and calendar. A
 // subtraction of two fractional hours can otherwise miss an exact bell or
 // leave a cancelled event latched across midnight after using the phone.
-const dayTicks=daySeconds*1e6;
+// A minute of a 600-second day spans 416666 2/3 microseconds. Count
+// ticks per game minute so an exact phone selection cannot round down
+// into the preceding minute, even when the dial remains frozen.
+const dayTicks=1440*1e6;
 function localDayTicks(){
  const elapsed=skyTime.frozen?0:sim-skyTime.offset;
- return Math.round((skyTime.start*(daySeconds/24)+elapsed)*1e6)
+ return Math.round(skyTime.start*(dayTicks/24)+elapsed*(dayTicks/daySeconds))
 }
 function inGameTime(){
  if(Online.active)return Online.hour;
@@ -85,6 +88,7 @@ function paintLampAtlas(n){
    d.setTransform(r*u*cos(angle),r*u*sin(angle),-b*u*sin(angle),b*u*cos(angle),w+(x-a.x)*u,w+(z-a.z)*u);
    const g=d.createRadialGradient(0,0,.011,0,0,1);g.addColorStop(0,tone);g.addColorStop(1,'rgba(0,0,0,0)');d.fillStyle=g;d.fillRect(-1,-1,2,2);
  }
+ if(typeof Christmas!=='undefined')Christmas.lights(source);
  for(const l of lamps){
    if(l.o.dead||l.o.falling||abs(l.x-p.x)>86||abs(l.z-p.z)>86)continue;
    const r=l.y>10?17.21:l.via?12.5:10.13;source(l.x,l.z,r,r,l.via?'#c8e8ffe4':l.walkLight?'#ffcf8f45':l.calyx?'#ffcf8f8d':'#ffcf8fed')

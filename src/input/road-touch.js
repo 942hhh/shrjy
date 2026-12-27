@@ -50,8 +50,8 @@ const RoadTouch=(()=>{
    const next=!on?'':passenger?'passenger':race?.cup?'cup':raceDriving()||!guard?'sport':'road';
    if(next!==mode||owner!==(on?vehicle:null)){
      if(stickID!==null||fingers.size||mode==='cup')reset();
-     owner=on?vehicle:null;mode=next;
-     if(!owner||passenger){stick.removeAttribute('aria-label');language=null}
+     owner=on?vehicle:null;mode=next;language=null;
+     if(!owner||passenger)stick.removeAttribute('aria-label');
      panel.classList.toggle('roadWheel',!!owner&&!passenger);
      panel.classList.toggle('coRider',!!passenger);
      panel.classList.toggle('trackWheel',next==='sport');
@@ -62,7 +62,7 @@ const RoadTouch=(()=>{
    const reverse=reverseGear(owner),en=!!window.parkLanguage?.en;
    if(language!==en||reverse!==backing){
      if(language!==en){
-       gas.lastElementChild.textContent=en?'Gas':'油门';
+       gas.lastElementChild.textContent=owner.style===15?(en?'Pedal':'蹬'):(en?'Gas':'油门');
        brake.lastElementChild.textContent=en?'Hold for R':'长按倒车';
        brake.setAttribute('aria-label',en?'Brake, hold to reverse':'刹车，按住可倒车');
        stick.setAttribute('aria-label',en?'Slide left or right to steer':'左右滑动转向')

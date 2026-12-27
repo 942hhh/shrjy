@@ -9,6 +9,7 @@ const PadMenu=(()=>{
    const sheet=$('sheet');
    if(gate==='pack')return $('gearMenu')||sheet;
    if(gate==='mahjong')return sheet.querySelector('#teaModal:not([hidden]) .teaPanel')||sheet;
+   if(gate==='dice')return sheet.querySelector('.bluffPanel')||sheet;
    if(gate==='landlord')return sheet.querySelector('.ddPanel')||sheet;
    if(gate==='phone')return $('iosDrawer')||sheet;
    if(gate==='angling')return sheet.querySelector('#fishPages:not([hidden])')||sheet;
@@ -22,7 +23,7 @@ const PadMenu=(()=>{
    if(el.dataset.part)return 'outfit='+el.dataset.part+':'+el.dataset.look;
    for(const key of ['akSlot','akTake','akDo'])if(el.dataset[key]!=null)return key+'='+el.dataset[key];
    if(el.dataset.mn)return 'mn='+el.dataset.mn+':'+(el.dataset.ref||'');
-   for(const k of ['tile','card','cell','wear','ma','dd','chair','exitActivity','go','cup','stage','district','st','orb','view',
+   for(const k of ['tile','card','cell','wear','ma','dd','die','chair','exitActivity','go','cup','stage','district','st','orb','view',
      'act','app','netrace','field','avatar','motor','garage','near','track','club','clubOpen']){
      if(el.dataset[k]!=null)return k+'='+el.dataset[k]
    }
@@ -41,7 +42,7 @@ const PadMenu=(()=>{
    if(id!==last||host!==lastRoot){
      focus(null);last=id;lastRoot=host;sig='';tableReady=false
    }
-   const table=gate==='mahjong'||gate==='landlord';
+   const table=gate==='mahjong'||gate==='landlord'||gate==='dice';
    if(!force&&current?.isConnected&&!current.disabled&&(tableReady||!table)&&
       (gate!=='arenaKit'&&gate!=='phone'||!current.closest('[inert]')))return;
    const nodes=items();
@@ -59,7 +60,7 @@ const PadMenu=(()=>{
      if(gate==='arenaKit')return prefer('[data-ak-slot].akFocus')||prefer('#akClose');
      if(gate==='deskPC')return prefer('.pc-needed,.pc-inbox:has(i)')||prefer('[data-pc=order],[data-pc=wage],[data-pc=again],[data-pc=agent]')||prefer('[data-pc=inbox],[data-pc=side]');
      if(gate==='phone'){
-       if(nodes.includes(document.activeElement)&&document.activeElement.matches('[data-app]'))return document.activeElement;
+       if(nodes.includes(document.activeElement)&&document.activeElement.matches('[data-app],#phoneSettings button'))return document.activeElement;
        if($('iosDrawer'))return prefer('[data-app]');
        if($('csState'))return prefer('#csSignup,#csCancel')||prefer('#csState');
        if(Online.page==='天府通')return prefer('.onApps .ds-grid [data-app]');
@@ -68,6 +69,7 @@ const PadMenu=(()=>{
      }
      if(gate==='angling')return prefer('#fishAgain');
      if(table&&$('tableSeats'))return prefer('[data-chair=back]')||prefer('[data-chair=join],[data-chair=ready],[data-chair=call]')||nodes[0];
+     if(gate==='dice')return prefer('[data-die=back],[data-die=again],[data-die=shake],[data-die=bid]')||prefer('[data-die=peek],[data-die=open]');
      if(gate==='mahjong')return prefer('[data-ma=go],[data-ma=back]')||cards;
      if(gate==='landlord')return prefer('[data-dd=back],[data-dd=again]')||prefer('.ddActions [data-dd^=bid]')||cards;
      if(gate==='ideas')return prefer('[data-go=page-main],#ideaBack');
@@ -201,7 +203,7 @@ const PadMenu=(()=>{
    if(gate==='ideas')return; // Text and submission stay under direct user control.
    ready();
    if(abs(r.y)>.12){
-      const scroller=[current?.parentElement,...root().querySelectorAll('#onContent,.bScroll,.onAuth,.arPanel,.akInner,.controlList,.stList,.teaPanel,.ddPanel,.pausePanel,.window'),root()]
+      const scroller=[current?.parentElement,...root().querySelectorAll('#onContent,.bScroll,.onAuth,.arPanel,.akInner,.controlList,.stList,.teaPanel,.bluffPanel,.ddPanel,.pausePanel,.window'),root()]
        .find(el=>el&&el.scrollHeight>el.clientHeight+2&&/(auto|scroll)/.test(getComputedStyle(el).overflowY));
      if(scroller)scroller.scrollTop+=r.y*dt*590
    }
@@ -209,6 +211,11 @@ const PadMenu=(()=>{
      const dir=tap(5)?1:-1;
      if(!phoneTurn(dir))move('',dir);
      return
+   }
+   if(gate==='dice'&&root()===$('sheet')&&!$('tableSeats')){
+     if(tap(2)){act('[data-die=peek]');return}
+     if(tap(3)){act('[data-die=bid],[data-die=shake],[data-die=again]');return}
+     if(tap(7)){act('[data-die=open]');return}
    }
    if(table&&root()===$('sheet')){
       if(tap(2)){act('[data-dd=hint],[data-ma=suggest]');return}

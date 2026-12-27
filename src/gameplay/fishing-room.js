@@ -5,7 +5,8 @@ function castRoom(s){
  const {x,y,z}=s.target;
  s.req=++castRequest;s.waiting=true;s.deadline=performance.now()+8500;
  s.inputs='';s.accum=0;
- if(!Online.send({t:'field.cast',req:s.req,x,y,z}))fail(s,'正在重连，请重新抛竿')
+ // Older clients have no meshes or journal entries for quayside finds.
+ if(!Online.send({t:'field.cast',req:s.req,x,y,z,quay:atQuay(s.target)?1:undefined}))fail(s,'正在重连，请重新抛竿')
 }
 function fail(s,text){
  s.waiting=s.settling=s.awarded=false;s.phase='lost';s.time=0;
@@ -38,9 +39,10 @@ function roomStep(s,t){
  }
 }
 function syncNet(g,bag){
- if(bag.species!=null&&g.seenSpecies!==bag.species){
-   g.seenSpecies=bag.species;
-   g.creel=new Set(catalog.flatMap((v,i)=>bag.species&1<<i?[i]:[]))
+ const known=bag.species|((bag.quayFinds||0)<<firstFind);
+ if(bag.species!=null&&g.seenSpecies!==known){
+   g.seenSpecies=known;
+   g.creel=new Set(catalog.flatMap((v,i)=>known&1<<i?[i]:[]))
  }
  if(bag.tables===undefined&&g.tableState===undefined)return;
  if(g.tableState===bag.tables)return;

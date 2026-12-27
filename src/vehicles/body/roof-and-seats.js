@@ -98,7 +98,7 @@ function roofline(g,v,p,level){
  // Shape side glass and the neighbouring windscreen posts with the same
  // curve so the fastback stays sealed when the rear glass slopes away.
  const fast=id===2||id===6||id===7||id===27||id===28||id===30;
- const dip=id===2?.082:id===7?.065:id===27?.05:id===28?.043:id===30?.027:0;
+ const dip=id===2?.082:id===7?.065:id===27?.05:id===28?.043:id===30?.027:id===40?.032:0;
  const arch=(t,rear)=>!fast?0:4*t*(1-t)*(rear?(id===2?.088:id===30?.03:.055):id===30?.073:id===6?.066:.041);
  const base=(s,z)=>[s*(profile(p,z)[0]*.929),belt(p,z)+.006,z];
  const top=(s,z)=>{
@@ -147,7 +147,7 @@ function roofline(g,v,p,level){
           windscreens[id]=sets;
           g.box(0,roof-.123,b+.068,.241,.061,.063,ink)
        }
-       if(close&&rear&&(id===0||id===7||id===35))rearPanes[id]=sets;
+       if(close&&rear&&(id===0||id===7||id===35||id===40))rearPanes[id]=sets;
     }
     g.link(topRow,topRow.map(v=>upward(v,-.071)),id===4?ink:body);
     if(id!==4)g.link(topRow,topRow.map((u,j)=>upper(j*2/n-1,rear?1:0)),body);
@@ -194,6 +194,7 @@ function roofline(g,v,p,level){
     const zFor=(t,h)=>mix(mix(a,b,h),mix(d,c,h),t);
     let intervals=race?[0,.328,.624,.844,1]:p.estate?[0,.304,.469,.635,.806,.902,1]:[0,.253,.482,.738,1];
     if(id===35)intervals=[0,.181,.448,.586,.731,.854,1];
+    if(id===40)intervals=[0,.255,.542,.803,1];
     if(far)intervals=[0,.47,1];
     for(let i=0;i<intervals.length;i++){
        const t=intervals[i],z=lerp3(lower(mix(a,d,t)),top(s,mix(b,c,t)),.458);
@@ -241,10 +242,10 @@ function cabin(g,p,level){
  g.box(0,base,.091,1.528,.161,d-a,black,matte);
  g.box(0,y-.222,z+.122,.301,.224,1.42,carbon,matte);
  const dash=belt(p,a)-.097;
- g.box(0,dash-.109,a+.102,id===35?1.488:1.613,.239,.582,iron,matte,0,.139);
- g.box(0,dash+.017,a+.145,id===35?1.527:1.641,.071,.484,carbon,matte,0,.098);
+ g.box(0,dash-.109,a+.102,id===40?1.414:id===35?1.488:1.613,.239,.582,iron,matte,0,.139);
+ g.box(0,dash+.017,a+.145,id===40?1.442:id===35?1.527:1.641,.071,.484,carbon,matte,0,.098);
  g.box(0,dash-.015,a+.412,.425,.229,.053,ink,matte,0,-.241);
- const seat=id===3||id===4?0x64493a:id===6?0x783c2e:id===2?0x65313a:0x283441;
+ const seat=id===40?0x804839:id===3||id===4?0x64493a:id===6?0x783c2e:id===2?0x65313a:0x283441;
  for(let s of both){
    let x=s*p.chair;
    g.box(x,y-.261,z,.471,.132,.481,seat,matte);
@@ -282,6 +283,8 @@ function cabin(g,p,level){
 }
 // Kept independent from static upholstery so all occupants share the city's palette.
 function sit(c,m,person,side,x,y,z,level=0,field=false,recline=0){
+ // Seat and steering column follow the inner door support together.
+ if(c.hull<c.hullMax&&strike(c)?.focus)x+=.66*pressedOffset(c,Math.sign(x)*c.def.w*.49,y,z).x;
  const driver=side<0,lean=(c.turn||0)*(driver?1:.49);
  if(!level&&driver){
     fit(m,E,x,y+.017,z-.389,1,1,1,0,.242,lean*1.834);

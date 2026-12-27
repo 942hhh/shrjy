@@ -25,7 +25,8 @@ function description(k){
  if(a.bound)return txt('首单赠送，可自由换穿，不可出售或丢弃','First order gift. Change outfits any time. Cannot sell or drop.');
  if(a.suit)return txt('套装占用裤子栏，脱下后恢复原裤子','Locks the pants slot. Take off to restore your pants.');
  if(a.cut)return txt('穿上后，换下的衣物会放回背包','Wear to return your previous item to the bag.');
- return a.size?txt('负重上限 '+packSize(k)+' 件，首个背包自动穿戴','Carry '+packSize(k)+' items. First pack auto-equips.'):
+ if(a.size&&!Online.active)return txt('单人背包不限格，换背包只改变外观','Unlimited solo storage. Packs change your look.');
+ return a.size?txt('负重上限 '+a.size+' 件，首个背包自动穿戴','Carry '+a.size+' items. First pack auto-equips.'):
   a.hp?txt('恢复 '+a.hp+' 生命，冷却 15 秒','Restore '+a.hp+' HP. Cooldown 15s.'):
   txt('改变角色外观，属性不变','Cosmetic only')
 }
@@ -73,6 +74,7 @@ function shopSolo(kind,k,site){
  return '购入 '+name
 }
 function shopSelect(k){
+ if(inParty())return;
  const g=guard;
  if(!Online.solo?.hp||!g.unlocked[k]||!Object.hasOwn(arsenal,k))return;
  delete g.pendingGain;
@@ -106,19 +108,22 @@ function syncKit(g,m){
  const wanted=new Set(['slot-4',...Object.keys(m.ammo).map(k=>'path-'+k),
    ...Object.keys(g.kit.items).map(k=>'wear-'+k),...Object.keys(g.reserveAmmo).map(k=>'reserve-'+k)]);
  g.mahjong=m.mahjong||0;g.fishMeals=m.fishMeals||0;g.fishRev=m.fishRev||0;
+ const prevSkewer=g.skewer?.rev,prevTofu=g.tofu?.rev;
+ g.skewer=m.skewer||null;
+ g.tofu=m.tofu||null;
  // Restore ownership before filtering the first belt, including a board
  // the player moved to a shortcut in an earlier visit.
  if(Number.isInteger(m.skateboard))g.skateboard=m.skateboard;
- special(g,id=>wanted.add(id));
- let changed=before!==g.kit.rev,skateLayout=false;
+ let changed=before!==g.kit.rev||prevSkewer!==g.skewer?.rev||prevTofu!==g.tofu?.rev,skateLayout=false;
  if(g.restoreBelt){
    delete g.restoreBelt;
-   if(Array.isArray(m.belt)){
-     g.packCells=m.belt.slice(0,50);
+   if(Array.isArray(m.belt)||g.packCells.length>50){
+     g.packCells=Array.isArray(m.belt)?m.belt.slice(0,50):Array(40).fill(null);
      changed=true
    }
  }
  normalise(g);
+ special(g,id=>wanted.add(id));
  const arranged=g.packCells;
  for(let i=0;i<arranged.length;i++){
    if(!arranged[i])continue;
@@ -135,7 +140,7 @@ function syncKit(g,m){
  g.packNoticed=new Set(arranged.filter(Boolean));delete g.specialStamp;
  if(changed){
    placeReturn(g);g.packOrder++;
-   if(skateLayout)saveBelt(g);
+   if(skateLayout||prevTofu!==g.tofu?.rev)saveBelt(g);
    if(gate==='pack')redraw(g)
  }
 }
@@ -146,13 +151,13 @@ function kitDetail(g,kind,k){
     txt('获得对应武器后自动装入','Automatically loaded after picking up the weapon.'),txt('备用','Spare'),false]
  }
  const a=catalog[k];
- return ['wear'+a.slot,itemName(k),g.kit.items[k]||1,a.color,coveredSlot(g,a.slot)?uncoverPants():description(k),part(a.suit?'suit':a.slot),true]
+ return ['wear'+a.slot,itemName(k),a.hp&&g.rushMode?'∞':g.kit.items[k]||1,a.color,coveredSlot(g,a.slot)?uncoverPants():description(k),part(a.suit?'suit':a.slot),true]
 }
 function shortCount(g){
  return g.packCells.filter(id=>id&&!id.startsWith('wear-')&&(id!=='pact'||Firefriend.ready(g))).length+
    Object.values(g.kit.items).reduce((n,q)=>n+q,0)
 }
-// Solo starts with 40 spaces for plans and tools. Both modes gain the same pack bonus.
-function packSize(k){return (catalog[k]?.size||base)+(Online.active?0:40-base)}
-function capacity(g){return packSize(g.kit.wear.bag)}
-function roomFor(g,n=1){return shortCount(g)+n<=capacity(g)}
+// Solo inventory grows with ownership, even during an ordinary challenge.
+// Only the street room enforces carrying weight and equipment bonuses.
+function capacity(g){return Online.active?catalog[g.kit.wear.bag]?.size||base:Infinity}
+function roomFor(g,n=1){return !Online.active||shortCount(g)+n<=capacity(g)}

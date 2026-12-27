@@ -250,6 +250,13 @@ lex(`
 分辨率|Resolution
 抗锯齿|Anti-aliasing
 目标 60 帧|Target 60 FPS
+实际|Actual
+受限|Limited
+正在应用…|Applying…
+实际 关闭|Currently off
+轻量模式已开启。如需调整，请重新打开游戏，在模式选择页进入「游戏设置」。|Lightweight mode is on. To change it, reopen the game and go to Settings on the mode selection screen.
+轻量模式已开启，部分画质选项受限。|Lightweight mode is on and limits some graphics options.
+点按切换，立即生效，无需重启。|Tap to switch. Changes apply immediately without restarting.
 原生|Native
 流畅|Performance
 3D 画面|3D view
@@ -340,8 +347,22 @@ lex(`
 结伴|Join
 号线|Line
 点击|Click
-金币|coins
-空瓶换金币|Trade bottles for coins
+蓉币|Rongbi
+打开钱包|Open wallet
+本局余额|Balance this run
+每人本局最多输赢|Win or lose up to
+离桌后预留的|If you leave, the reserved
+不再返还|will not be refunded
+开局预留|Reserved
+本局预留|Reserved
+结算退回|Returned
+输赢各封顶|Maximum win or loss
+积分按收支上限分摊|Points are shared within the payout limit
+实际收支|Net
+余额差|Short by
+可回收物　捡起空瓶带来，每个换 1 蓉币|Return empty bottles for 1 Rongbi each
+蓉币已退回|Rongbi refunded
+空瓶换蓉币|Return bottles for Rongbi
 已捡|Collected
 走近|Approach
 再按|then press
@@ -352,7 +373,6 @@ lex(`
 加速骑行|Pedal faster
 停车|Stop
 已取消|Canceled
-金币已退回|Coins refunded
 正在编译|Compiling
 稍候再入住|Check in later
 请勿重复打卡|Already checked in
@@ -411,13 +431,13 @@ lex(`
 动力|Energy
 空瓶可捡起回收|Pick up the bottle to recycle
 捡起空瓶|Pick up bottle
-送到回收桶可换金币|Take it to a bin for coins
+送到回收桶可换蓉币|Take it to a bin for Rongbi
 可回收物|Recycling
 捡起空瓶带来|Bring empty bottles
 每个换|Each worth
 回收空瓶|Returned
 买水需要|Water costs
-空瓶可到回收桶兑换金币|Return bottles for coins
+空瓶可到回收桶兑换蓉币|Return bottles for Rongbi
 心情|Mood
 健康|Fitness
 午休|Rest
@@ -427,7 +447,7 @@ lex(`
 或移动起身|or move to stand
 每|Every
 秒恢复|s restores
-回收换金币|Recycle for coins
+回收换蓉币|Recycle for Rongbi
 饮用水|Water
 点结束取消|Tap Finish to cancel
 点按|Tap

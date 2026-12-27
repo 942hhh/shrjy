@@ -13,6 +13,9 @@ const Heap=(()=>{
    // Broken bridge debris rests on the lake bed. A street-height
    // foundation here would form a second, invisible walkable span.
    if(!deck&&typeof SouthLakes!=='undefined'&&SouthLakes.has?.(x,z))return -3.65;
+   // The wire deck remains zero. Reconstruct its raised mountain bed
+   // from the same terrain used for walking, after any excavation.
+   if(!deck&&typeof Longquan!=='undefined'&&Longquan.land?.(x,z))return Longquan.ground(x,z);
    if(deck===-1)return (CDRoads.ground(x,z,-24)??deck)-deck;
    if(typeof CDRoads!=='undefined'&&CDRoads.earth?.active&&CDTerrain.plain(x,z))
      return CDRoads.ground(x,z,.02)??0;
@@ -23,7 +26,8 @@ const Heap=(()=>{
    const low=q.deck===-1&&typeof CDRoads!=='undefined'&&CDRoads.earth?.active&&
      (CDTerrain.plain(q.x,q.z)||CDRoads.embedded(q.x,q.z));
    const lake=q.lake??=(!q.deck&&typeof SouthLakes!=='undefined'&&!!SouthLakes.near?.(q.x,q.z,SIZE*1.42));
-   if(!lake&&!low&&(q.deck||(!network||!paving.size)&&!(typeof CDRoads!=='undefined'&&CDRoads.earth?.active)))return null;
+   const hill=q.hill??=(!q.deck&&typeof Longquan!=='undefined'&&!!Longquan.land?.(q.x,q.z));
+   if(!hill&&!lake&&!low&&(q.deck||(!network||!paving.size)&&!(typeof CDRoads!=='undefined'&&CDRoads.earth?.active)))return null;
    q.bedRevision=bedRevision;
    const {x,z,deck}=q,a=soilAt(x,z,deck),b=soilAt(x+SIZE,z,deck),c=soilAt(x,z+SIZE,deck),d=soilAt(x+SIZE,z+SIZE,deck);
    return q.bed=a||b||c||d?[a,b,c,d]:null
@@ -372,7 +376,7 @@ const Heap=(()=>{
      const y=deck+offset(base,u,v)+max(0,h-.04)+w*(h<.12?.144:.037);
      const wide=panel?w*1.53:wood?w*1.6:slab?w*1.34:w;
      const depth=w*(wood?.27+s*.38:panel?.62+s*.59:.47+s*.44);
-     const tall=panel?.193:w*(slab?.24+.17*r:.45+s*.38);
+     const tall=panel?sceneDamage.lotThickness:w*(slab?.24+.17*r:.45+s*.38);
      const yaw=rand(id+8)*TAU,pitch=(s-.5)*(h<.14?.34:1.42),bank=(rand(id+3)-.5)*(h<.15?.51:2.58);
      const col=panel?(cream?s<.39?0xdcdbd4:0x435364:brick?s<.59?0x945e47:0xbdaa92:s<.54?0x394d5a:0x999ea3):
        wood?(r<.38?0x8e5731:r<.64?0xd69a5b:0xffdfad):palette[floor(rand(id+7)*8)];

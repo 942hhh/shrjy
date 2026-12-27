@@ -46,19 +46,19 @@
        for(const {x,z,w,d,a,owner} of dormitories)
          ink.push({x,z,w:w/2,d:d/2,c:cos(a),t:sin(a),parcel:owner.parcel});
        for(const {u,v,w,d,a,support} of CDData.qDecks.concat(CDData.campusSpans))
-         ink.push({x:u,z:v,w:w/2,d:d/2,c:cos(a),t:sin(a),parcel:support})
+         ink.push({x:u,z:v,w:w/2,d:d/2,c:cos(a),t:sin(a),parcel:support,span:true})
      }
      yield
    }
  }
- function drawMap(g,x,z,rx,rz,alpha){
+ function drawMap(g,x,z,rx,rz,alpha,shellTone){
    if(alpha<=0)return;
    for(const site of sitesHere){
      if(abs(x-site.x)>rx+site.rx||abs(z-site.z)>rz+site.rz)continue;
      const {border,ponds,ink,track}=site.uestc;
      g.save();g.globalAlpha*=alpha;g.translate(site.x,site.z);g.rotate(site.angle);
      g.beginPath();for(const p of border)g.lineTo(...p);g.closePath();
-     g.fillStyle='rgba(89,145,89,.42)';g.fill();g.lineWidth=1.2;g.strokeStyle='#77bd90';g.stroke();
+     g.fillStyle='rgba(89,145,89,.27)';g.fill();g.lineWidth=.65;g.strokeStyle='#77bd9068';g.stroke();
      for(const [w,p] of site.uestc.walks){
        g.lineWidth=w;g.lineJoin=g.lineCap='round';
        g.strokeStyle=w>=8?'#a7ad8c':w>4?'#7c9986':'#5e806b';g.stroke(p)
@@ -74,10 +74,11 @@
        }
        g.fillStyle='#478ba5';g.fill('evenodd')
      }
-     g.fillStyle='#b9c8c8';
+     g.fillStyle=shellTone||'#b9c8c8';
      for(const o of ink){
        if(o.parcel.down)continue;
        g.save();g.translate(o.x,o.z);g.rotate(atan2(o.t,o.c));
+       if(o.span)g.fillStyle='#b9c8c8';
        if(o.round){g.beginPath();g.arc(0,0,o.w,0,twice);g.fill()}
        else g.fillRect(-o.w,-o.d,2*o.w,2*o.d);
        g.restore()

@@ -49,6 +49,8 @@ function useAt(x,y,alt=false){
  if(player?.skate)return;
  if(typeof RiverSport!=='undefined'&&RiverSport.active())return;
  if(raceDriving()){RaceProtection.banned();return}
+ if(typeof Christmas!=='undefined'&&Christmas.use())return;
+ if(SchoolGuard.noAim(x,y))return;
  if(Online.arena)return Arena.use(Number.isFinite(x)?x:W/2,Number.isFinite(y)?y:H/2);
  if(Online.active&&(!Online.connected||!Online.me.hp||Online.me.activity||![0,4].includes(guard?.slot)&&!(guard?.slot===5&&guard.planPick===2&&guard.mahjong)))return;
  if(Leisure.current())return;

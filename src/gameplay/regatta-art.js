@@ -46,17 +46,22 @@ const RegattaArt=(()=>{
      g.fillStyle=ink;g.fillRect(0,0,768,352);
      g.fillStyle=gold;g.fillRect(0,0,131,148);
      g.textBaseline='middle';g.textAlign='center';
-     label('0'+(i+1),65,66,88,ink,119);
+     label(q.practice?'P':'0'+(i+1),65,66,88,ink,119);
      label('JINJIANG',65,122,20,ink,114);
-     const title=['Lotus Bridge','River Weave','Jinshang Sprint'][i];
+     const title=q.practice?'Jiuyan practice':['Lotus Bridge','River Weave','Jinshang Sprint'][i];
      label(en?'SPEEDBOAT  /  '+title:q.name,450,48,en?48:57,white,592);
      const action=touchUI?(en?'Tap Interact to register':'走近后点互动报名'):
        padActive?(en?'Interact to register':'走近后互动报名'):(en?'Approach to sign up':'走近后按提示报名');
      label(action,450,114,38,'#74f7de',575);
-     const {entry,rental,fee,prizes}=regattaRules();
      g.fillStyle=gold;g.fillRect(0,149,768,8);
-     label((en?'Entry ':'报名 ')+entry+(en?' + Boat ':' + 租艇 ')+rental+' = ¥'+fee,384,209,57,white,721);
-     label((en?'Prizes  ':'前三名奖金  ')+prizes.map(n=>'¥'+n).join(' / '),384,300,47,gold,717);
+     if(q.practice){
+       label(en?'Free solo practice':'单人免费练习',384,209,57,white,721);
+       label(en?'5 boats · No prizes':'五艇同场 · 无奖金',384,300,47,gold,717)
+     }else{
+       const {entry,rental,fee,prizes}=regattaRules();
+       label((en?'Entry ':'报名 ')+entry+(en?' + Boat ':' + 租艇 ')+rental+' = '+fee+(en?' Rongbi':' 蓉币'),384,209,57,white,721);
+       label((en?'Prizes  ':'前三名奖金  ')+prizes.join(' / ')+(en?' Rongbi':' 蓉币'),384,300,47,gold,717)
+     }
      face.key=key;face.map.needsUpdate=true
    }
    face.batch.add(frame)
@@ -210,7 +215,7 @@ const RegattaArt=(()=>{
    return {cue:err<-.14?(en?'↰ Left':'↰ 左转'):err>.14?(en?'↱ Right':'↱ 右转'):
      en?'↑ Ahead':'↑ 直行',distance,warning:abs(err)>.43}
  }
- function draw(tracks,r){
+ function draw(tracks,r,practice){
    const car=r?.car||vehicle||player;
    if(!car||!tracks.length)return;
    if(!r){
@@ -219,6 +224,11 @@ const RegattaArt=(()=>{
        if(d<123&&abs(car.y-q.origin.y)<38)kiosk(q,i,d)
      }
      shoreFinish(tracks.at(-1),car);
+     if(practice){
+       const d=blip(practice.origin,car);
+       if(d<123&&abs(car.y-practice.origin.y)<38)kiosk(practice,tracks.length,d);
+       shoreFinish(practice,car)
+     }
      return
    }
    if(!r.course?.water||r.finished)return;

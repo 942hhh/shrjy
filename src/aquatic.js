@@ -227,7 +227,7 @@ function tickDiving(t){
  if(g.fishMeals>0&&g.hp>0&&g.hp<=g.maxHP-5&&g.time>=(g.snackAt||0)&&g.time>g.lastHit+1.71){
    g.snackAt=g.time+1.95;
    if(Online.active)Online.send({t:'field.snack',rev:g.fishRev});
-   else{g.fishMeals--;plusLife(g,9,'鱼干');Pack.refresh(g);sfx('chime',.36)}
+   else{if(!g.rushMode)g.fishMeals--;plusLife(g,9,'鱼干');Pack.refresh(g);sfx('chime',.36)}
  }
 }
 function scareSchool(p,r,primary){
@@ -368,7 +368,7 @@ function addSnacks(n=1,g=guard){
  if(!g)return 0;
  const prev=g.fishMeals||0;
  if(Online.active||n<=0||!Pack.canGain(g,'meal-0'))return 0;
- g.fishMeals=min(9,prev+max(0,floor(n)));
+ g.fishMeals=prev+max(0,floor(n));
  if(g.fishMeals>prev)Pack.gained(g,'meal-0');
  return g.fishMeals-prev
 }

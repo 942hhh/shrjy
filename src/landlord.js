@@ -1,5 +1,5 @@
 // 浣溪茶府 · 经典三人局。出牌、过牌与两位牌友的计时都属于当前桌，
-// 不挂常驻定时器，也不动背包、麻将金币或挑战积分。
+// 不挂常驻定时器，也不动背包、麻将用的蓉币或挑战积分。
 const Landlord=(()=>{
  const D=DouDizhu,locals=['我','蓉姐','川哥'],suits=['♣','♦','♠','♥'],full=['梅花','方块','黑桃','红桃'];
  let room,s,quick=false,delay=0,round=0,selection=[],dialog='',tip='',names=locals,network=null,deadline=0;

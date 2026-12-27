@@ -53,7 +53,9 @@
    const current=id=>id==='repair'?0:offer.mods?.[id]||0;
    const selected=id=>id==='repair'?+repair:draft[id]||0;
    const active=id=>id==='repair'||!!offer.parts[id];
-   const label=(id,n)=>options[id][n+1];
+   const bikeTune=()=>offer.style>=41&&offer.style<=46;
+   const label=(id,n)=>id==='exhaust'&&bikeTune()?
+     (window.parkLanguage.en?['Stock','Quiet','Sport','High flow']:['原厂声浪','静音调校','运动调校','高流量调校'])[n]:options[id][n+1];
    const paintColor=n=>offer.finishes[n]??offer.baseColor??catalog.get(offer.style).color;
    const changed=()=>Object.keys(offer.parts).filter(id=>current(id)!==selected(id));
    const value=()=>changed().reduce((total,id)=>total+offer.parts[id][selected(id)],repair?offer.repair:0);
@@ -98,7 +100,7 @@
    function tabs(){
      el('Segments').innerHTML=categories.map(([title,...slots],i)=>slots.some(active)?
        button('tab-'+i,title+(slots.some(id=>active(id)&&selected(id)!==current(id))?'<i></i>':''),i===group):'').join('');
-     el('Parts').innerHTML=categories[group].slice(1).filter(active).map(id=>button('part-'+id,options[id][0],slot===id)).join('')
+     el('Parts').innerHTML=categories[group].slice(1).filter(active).map(id=>button('part-'+id,id==='exhaust'&&bikeTune()?(window.parkLanguage.en?'Exhaust tune':'排气调校'):options[id][0],slot===id)).join('')
    }
    function renderPicks(reset=false){
      const list=el('Choices'),sy=reset?0:list.scrollTop;
@@ -113,7 +115,7 @@
           ' aria-label="'+text+'　'+(isStock?'当前':money(price))+'"')
      }).join('');
      list.scrollTop=sy;
-     el('Tips').textContent=slot==='repair'?'车况 '+Math.floor(offer.hp)+'%　'+explain.repair:slot==='rubber'?tyres[selected(slot)]:slot==='exhaust'?soundNotes[selected(slot)]:explain[slot];
+     el('Tips').textContent=slot==='repair'?'车况 '+Math.floor(offer.hp)+'%　'+explain.repair:slot==='rubber'?tyres[selected(slot)]:slot==='exhaust'?soundNotes[selected(slot)]+(bikeTune()?(window.parkLanguage.en?' · Sound and power only. Stock pipes retained.':' · 调整声浪与动力，保留原车排气管。'):''):explain[slot];
      if(reset)list.querySelector('[aria-pressed]')?.scrollIntoView({block:'nearest',inline:'nearest'})
    }
    function footer(){

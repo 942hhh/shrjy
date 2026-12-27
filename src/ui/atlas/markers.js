@@ -1,6 +1,8 @@
 // One vector set for both canvases, the category switches and the list.
 const AtlasMarks=(()=>{
  const shapes={
+   checkin:'M3 7H7L9 4H15L17 7H21A1 1 0 0 1 22 8V18A1 1 0 0 1 21 19H3A1 1 0 0 1 2 18V8A1 1 0 0 1 3 7ZM16 12.8A4 4 0 1 1 8 12.8A4 4 0 1 1 16 12.8M18.8 9.7H19',
+   snow:'M12 2V22M3.34 7L20.66 17M3.34 17L20.66 7M9 4L12 7L15 4M9 20L12 17L15 20M4 11L7.67 9.5L7.5 5.5M16.5 18.5L16.33 14.5L20 13M4 13L7.67 14.5L7.5 18.5M16.5 5.5L16.33 9.5L20 11',
    avenue:'M3 21L8 3M21 21L16 3M12 3V6M12 10V13M12 17V21',
    monster:'M3 5L7 8L12 4L17 8L21 5L20 15L16 20H8L4 15ZM7 11L10 13M17 11L14 13M10 16H14',
    parking:'M3 3H21V21H3ZM9 17V7H13A3 3 0 0 1 13 13H9',
@@ -24,6 +26,7 @@ const AtlasMarks=(()=>{
    clothes:'M8 3Q12 9 16 3L22 6L20 12L17 10V21H7V10L4 12L2 6ZM13 11H15',
    pool:'M21 12A9 9 0 1 1 3 12A9 9 0 0 1 21 12ZM14.6 9.6A2.6 2.4 0 1 1 9.4 9.6A2.6 2.4 0 1 1 14.6 9.6ZM15 14.5A3 2.5 0 1 1 9 14.5A3 2.5 0 1 1 15 14.5Z',
    tiles:'M5 3H19V21H5ZM9 9H15V15H9ZM12 6V18',
+   xiangqi:'M22 12A10 10 0 1 1 2 12A10 10 0 1 1 22 12ZM7 8H17M11 7L8 13H16M7 16H17M13 10V19',
    tennis:'M12 5A6 7 37 1 1 9 14Q10 10 12 5ZM6 14L7 17L10 18M7 17L3 21M15 19A3 3 0 1 1 21 19A3 3 0 1 1 15 19',
    beach:'M21.5 12A9.5 9.5 0 1 1 2.5 12A9.5 9.5 0 1 1 21.5 12ZM12 12Q10 6 14 3M12 12Q17 12 20 17M12 12Q9 17 4 17M8 4Q5 8 7 13M14 7Q18 7 21 11M10 20Q14 19 16 16',
    basket:'M21.5 12A9.5 9.5 0 1 1 2.5 12A9.5 9.5 0 1 1 21.5 12ZM3 12H21M12 3V21M6 5Q12 12 6 19M18 5Q12 12 18 19',
@@ -31,7 +34,7 @@ const AtlasMarks=(()=>{
    metro:'M6 17Q4 17 4 14V6Q4 3 8 3H16Q20 3 20 6V14Q20 17 18 17ZM4 11H20M8 14H8.4M16 14H16.4M9 17L5 21M15 17L19 21',
    other:'M12 21Q4 14 4 10A8 8 0 1 1 20 10Q20 14 12 21M15 10A3 3 0 1 1 9 10A3 3 0 1 1 15 10'
  };
- const paths={},colour=k=>(AtlasPlaces.types[k]||AtlasPlaces.types.other)[2];
+ const paths={},colour=k=>k==='snow'?'#ff6976':(AtlasPlaces.types[k]||AtlasPlaces.types.other)[2];
  for(const k in shapes)paths[k]=new Path2D(shapes[k]);
  const icon=k=>'<svg viewBox="0 0 24 24" aria-hidden="true" style="color:'+colour(k)+'"><path d="'+(shapes[k]||shapes.other)+'"/></svg>';
  const circle=(g,x,y,r,c)=>{g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,TAU);g.fill()};
@@ -48,8 +51,14 @@ const AtlasMarks=(()=>{
    g.strokeStyle=bg;g.lineWidth=2.6;g.lineJoin='round';g.stroke(paths.monster);g.restore();
    g.textAlign='center';g.textBaseline='middle';g.fillStyle=bg;
    g.font='900 '+(a-5)+'px Arial';g.fillText('L'+hunt.lv,7,1-a*.43,a-3);
-   g.fillStyle=hunt.mode===3?'#dfebff':'#ffe199';
-   g.font='bold '+(a===16?10:11)+'px Arial';g.fillText(BossAtlas.caption(hunt),0,a*.45,2*a-4)
+   // The two-line marker has just 28–32 px for the reward or respawn clock.
+   const alive=hunt.mode!==3;
+   if(alive){
+     g.fillStyle='#a4f5ba';g.fillRect(-a+3,a*.45-2.5,8,5);
+     circle(g,-a+7,a*.45,1.75,'#146257');circle(g,-a+7,a*.45,1,'#ffd660')
+   }
+   g.fillStyle=alive?'#ffe199':'#dfebff';
+   g.font='bold '+(a===16?10:11)+'px Arial';g.fillText(BossAtlas.caption(hunt),alive?5:0,a*.45,2*a-(alive?14:4))
  }
  function badge(g,m,r,mini){
    const {p,x,y,selected,count}=m,k=p.kind,hunt=p.d.bounty,tint=hunt?(hunt.mode===3?'#8b9bb2':hunt.count?'#ff8161':'#f9c758'):colour(k);
@@ -58,9 +67,13 @@ const AtlasMarks=(()=>{
    if(selected){
      circle(g,0,0,r+6,'#ffcc4290');circle(g,0,0,r+4,'#ffe695')
    }
-   circle(g,0,1,r+2.3,'#041323db');circle(g,0,0,r,tint);
-   g.lineJoin=g.lineCap='round';g.strokeStyle='#082031';g.lineWidth=mini?2.65:2.22;
-   g.save();g.scale(r/14,r/14);g.translate(-12,-12);g.stroke(p.d.counter?.burger?paths.burger:paths[k]||paths.other);g.restore();
+   circle(g,0,1,r+2.3,'#041323db');circle(g,0,0,r,p.d.christmas?'#db263b':tint);
+   g.lineJoin=g.lineCap='round';g.strokeStyle=p.d.christmas?'#fff':'#082031';g.lineWidth=mini?2.65:2.22;
+   g.save();g.scale(r/14,r/14);g.translate(-12,-12);g.stroke(p.d.christmas?paths.snow:p.d.counter?.burger?paths.burger:paths[k]||paths.other);g.restore();
+   if(count===1&&p.d.checkin&&!mini&&AtlasCheckins.has(p.d.id)){
+      const v=r*.69;circle(g,v,-v,7.6,'#092335');circle(g,v,-v,6,'#70f4be');
+      g.beginPath();g.moveTo(v-3,-v);g.lineTo(v-1,-v+2);g.lineTo(v+3,-v-2);g.lineWidth=1.9;g.stroke()
+   }
    if(count>1){
       const v=r*.85,w=r*.62;
       circle(g,v,-v,w+1.1,tint);circle(g,v,-v,w,'#0b1d2e');
@@ -77,25 +90,27 @@ const AtlasMarks=(()=>{
  // anchor. It never drifts to the centre of a lake or across a road.
  function layout(pool,project,r,mini,selected,playerAt,allowed,viewport){
    const list=[],gap=mini?r*2.62:r*3.24,paired=mini?null:gateNeighbour.get(selected);
+   const destination=mini?selected:pin;
    for(const p of pool){
-     if(!AtlasPlaces.live(p))continue;
+     if(!AtlasPlaces.live(p)||mini&&p.d.checkin&&p.d.id!==destination)continue;
      const id=p.d.id,pos=project(p.x,p.z);
      if(!pos)continue;
      let rank=AtlasPlaces.types[p.kind][3]+(p.d.venue?16:boost.has(id)?7:0);
      // Wenmiao is a single destination even at city scale. Keep its name
      // and hit target separate from nearby landmarks on the full map.
      const school=!mini&&id===1647,neighbour=paired===id;
-     const direct=school||neighbour||paired!=null&&id===selected||!mini&&!!p.d.bounty;
+     const direct=!!p.d.christmas||school||!mini&&p.d.checkin&&(id===selected||id===pin)||neighbour||paired!=null&&id===selected||!mini&&!!p.d.bounty;
+     if(p.d.christmas)rank+=360;
      if(school)rank+=300;
      else if(neighbour)rank+=100;
      // Keep every camp separately selectable even in the mixed city view.
      if(!mini&&p.d.bounty)rank+=400+(p.d.bounty.count?50:0)+(p.d.bounty.mode===3?0:100);
      if(id===selected&&(mini||!p.d.bounty))rank+=1000;
-     if(id===pin)rank+=200;
+     if(id===destination)rank+=200;
      const near=playerAt?hypot(playerAt.x-pos.x,playerAt.y-pos.y):1e4;
      if(near<r*5)rank+=8;
-     const size=!mini&&p.d.bounty?huntSize(r):r;
-     list.push({x:pos.x,y:pos.y,ax:pos.x,ay:pos.y,p,rank,near,size,school,direct,selected:id===selected||mini&&id===pin,count:1})
+     const size=!mini&&p.d.bounty?huntSize(r):!mini&&p.d.checkin?r+2:r;
+     list.push({x:pos.x,y:pos.y,ax:pos.x,ay:pos.y,p,rank,near,size,school,direct,selected:id===selected,count:1})
    }
    list.sort((a,b)=>b.rank-a.rank||(mini?a.near-b.near:0)||a.p.d.id-b.p.d.id);
    const groups=[],placed=[];
@@ -144,7 +159,7 @@ const AtlasMarks=(()=>{
        if(!ok)continue
      }
      placed.push(m);
-     if(m.school)viewport?.reserve?.(m,placed);
+     if(m.school||m.p.d.christmas)viewport?.reserve?.(m,placed);
      if(mini&&placed.length>=6)break
    }
    return placed
@@ -160,9 +175,6 @@ const AtlasMarks=(()=>{
    for(let i=list.length-1;i>=0;i--)badge(g,list[i],r,mini);
    g.restore()
  }
- function pinsForRadar(){
-   const target=MapLanding.get(pin);return target?[target,...AtlasPlaces.all]:AtlasPlaces.all
- }
  function mini(g,x,z,a,s){
    if(race||Circuits.practice()||!player)return;
    AtlasPlaces.sync();
@@ -172,8 +184,10 @@ const AtlasMarks=(()=>{
      if(dx*dx+dz*dz>151**2)return;
      return {x:v*dx+u*dz,y:v*dz-u*dx}
    };
-   const sites=pinsForRadar();
-   const list=layout(sites,project,r,true,pin,{x:0,y:0},
+   const destination=StreetNav.visible('mini')?pin:-1;
+   const target=destination<0?null:MapLanding.get(destination);
+   const sites=target?[target,...AtlasPlaces.all]:AtlasPlaces.all;
+   const list=layout(sites,project,r,true,destination,{x:0,y:0},
      (X,Y)=>X*X+Y*Y<(168-r)**2&&hypot(X+149*u,Y+149*v)>r+14);
    paint(g,list,r,true);return list
  }

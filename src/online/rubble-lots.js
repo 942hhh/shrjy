@@ -191,9 +191,9 @@ const Lots=(()=>{
    return 0
  }
  function hit(b,p,power,shot=null,ram=false){
-   if(!b||b.down||shot?.claimed||RaceProtection.absorb(p,.1))return 0;
+   if(!b||b.key==='a15011'||b.down||shot?.claimed||RaceProtection.absorb(p,.1))return 0;
    if(typeof SchoolGuard!=='undefined'&&SchoolGuard.target(b,p))return 0;
-   if(ram&&!network)return 0;
+   if(ram&&!network&&typeof Online!=='undefined'&&Online.active)return 0;
    const k=b.key??key(b.x,b.z),mark=encode(b,p);
    if(network){
      // Ammunition is consumed by field.shot first. Only the room decides
@@ -218,14 +218,16 @@ const Lots=(()=>{
  }
  function blast(p,r,force,shot=null){
    if(!CDRoads.active||shot?.claimed)return 0;
-   if(!CDTerrain.plain(p.x,p.z)&&!shot?.parcel)return 0;
+   if(!CDTerrain.plain(p.x,p.z)&&!shot?.parcel&&!CDTerrain.mountain?.(p.x,p.z))return 0;
    let first=null,gap=Infinity;
    // Prefer the wall actually struck at a shared corner. Only use live
    // collision parcels in range, never a skyline mesh or an unloaded tile.
    function candidate(b){
+     if(b.key==='a15011')return;
      const x=p.x-b.x,z=p.z-b.z;
-     const d=b.rings?hypot(b.distance(p.x,p.z),max(0,-p.y,p.y-b.h)):
-       hypot(max(0,abs(x*b.co+z*b.si)-b.w),max(0,abs(z*b.co-x*b.si)-b.d),max(0,-p.y,p.y-b.h));
+     const dy=max(0,(b.datum||0)-p.y,p.y-b.h);
+     const d=b.rings?hypot(b.distance(p.x,p.z),dy):
+       hypot(max(0,abs(x*b.co+z*b.si)-b.w),max(0,abs(z*b.co-x*b.si)-b.d),dy);
      if(d<=r+.035&&(d<gap||b===shot?.parcel)){first=b;gap=b===shot?.parcel?-1:d}
    }
    CDRoads.nearLots(p.x,p.z,min(40,r+1),candidate);
@@ -255,7 +257,8 @@ const Lots=(()=>{
    if(phase===0){a.array.set(saved.points,span.begin);span.collapse=null}
    else{
      const q=saved.points,e=a.array,u=phase*phase;
-     const tilt=sin(phase*PI)*.071,dy=(b.h+11.28)*u;
+     // A raised site tips about its own foundation, not the city's origin.
+     const base=b.datum||0,tilt=sin(phase*PI)*.071,dy=(b.h-base+11.28)*u;
      const driftX=sin(b.x+b.z)*tilt,driftZ=cos(2*b.x-b.z)*tilt;
      if(shear&&b.skins&&!saved.mask){
        saved.mask=new Uint8Array(q.length/3);
@@ -266,10 +269,10 @@ const Lots=(()=>{
      }
      for(let i=0;i<q.length;i+=3){
        const v=i+span.begin,h=q[i+1],height=h-dy;
-       if(height<-.29||phase===1||shear&&(saved.mask?saved.mask[i/3]:i<(b.wallCount||4)*12)){
-         e[v]=phase===1?b.x:q[i];e[v+1]=-.29;e[v+2]=phase===1?b.z:q[i+2];continue
+       if(height<base-.29||phase===1||shear&&(saved.mask?saved.mask[i/3]:i<(b.wallCount||4)*12)){
+         e[v]=phase===1?b.x:q[i];e[v+1]=base-.29;e[v+2]=phase===1?b.z:q[i+2];continue
        }
-       e[v]=q[i]+driftX*h;e[v+2]=q[i+2]+driftZ*h;
+       e[v]=q[i]+driftX*(h-base);e[v+2]=q[i+2]+driftZ*(h-base);
        e[v+1]=height-(q[i]-b.x)*driftX-(q[i+2]-b.z)*driftZ
      }
    }
@@ -291,11 +294,14 @@ const Lots=(()=>{
    }
    // Break a square outline into a few overlapping slip cones. A narrow
    // skirt retains isolated fragments outside the foot of the main pile.
+   // A broad plinth may carry only a few short walls. Deposit those
+   // walls near the centre instead of coating the entire open apron.
+   const spread=b.skins?clamp(sqrt(b.area/(b.w*b.d)),.65,1):1;
    const turn=random()*TAU,c=cos(turn),s=sin(turn);
    const lobe=(u,v,w)=>max(0,1-(u*u+v*v)/(w*w))**2;
    for(let i=0;i<rows;i++)for(let k=0;k<cols;k++){
      const u=2*(i+.23+.54*random())/rows-1,v=2*(k+.23+.54*random())/cols-1;
-     const x=b.x+u*b.w*b.co-v*b.d*b.si,z=b.z+u*b.w*b.si+v*b.d*b.co;
+     const x=b.x+spread*(u*b.w*b.co-v*b.d*b.si),z=b.z+spread*(u*b.w*b.si+v*b.d*b.co);
      if(b.rings&&b.distance(x,z)>0)continue;
      if(b.survey&&!CDRoads.streetSpace(x,z,4.7))continue;
      const a=c*u+s*v,f=c*v-s*u,edge=u*u+v*v;
@@ -303,7 +309,7 @@ const Lots=(()=>{
      if(!b.rings&&(edge>rim+.23*random()||edge>rim&&random()>.24))continue;
      const depth=.019+.23*lobe(a,f,1.13)+1.3*lobe(a-.17,f+.23,.632)
        +.96*lobe(a+.44,f+.04,.52)+.91*lobe(a-.04,f-.48,.53)+.79*lobe(a-.57,f-.21,.37);
-     const w=(8+min(42,b.h*.61))*(.36+random()*.98)*depth;
+     const w=(8+min(42,(b.h-(b.datum||0))*.61))*(.36+random()*.98)*depth;
      if(!CDRoads.onRoad(x,z,0))loads[floor(random()*9)].push([x,z,w])
    }
    // Catch tiny or very narrow footprints whose sample fell in a court.
@@ -312,7 +318,7 @@ const Lots=(()=>{
      if(!CDRoads.onRoad(x,z,0))loads[0].push([x,z,1])
    }
    // The streamed building is a hollow shell. Integrate its real
-   // sheared walls at the same 193 mm thickness, excluding chips already
+   // sheared walls at the same section depth, excluding chips already
    // shed. No invisible slab volume and no dependence on the LOD tier.
    const target=max(0,(b.area||4*(b.w+b.d)*b.h)*Shear.thickness-(j.lot.chips||0));
    let weight=0;
@@ -340,7 +346,7 @@ const Lots=(()=>{
      seed=(round((b.x+b.z)*521)+floor(u*217))>>>0;
      for(let i=0;i<4;i++){
        const a=rr(0,TAU),x=focus?focus.x+5*sin(a):b.x+b.w*sin(a),z=focus?focus.z+5*cos(a):b.z+b.d*cos(a);
-       const h=rr(.3,2.25),s=rr(.22,.91);
+       const h=(b.datum||0)+rr(.3,2.25),s=rr(.22,.91);
        smoke(x,h,z,sin(a)*4,rr(.74,3.1),cos(a)*4,rr(6.1,11.6),rr(1.54,2.8),0xb6b0a7,.43,8);
        chip(x,h,z,sin(a)*4.5,rr(1.1,6.25),cos(a)*4.5,s,
          i%2?b.c:0x928477,-9,i%2,1.42,.57,1.14,2.52)
@@ -381,7 +387,7 @@ const Lots=(()=>{
  }
  function apply(j,t,emit=false){
    const b=plot(j,t),v=j.lot;
-   if(!b)return;
+   if(!b||b.key==='a15011')return;
    if(!v.frame){
      v.frame={x:b.x,z:b.z,w:2*b.w,d:2*b.d,co:b.co,si:-b.si};
      v.extent=hypot(b.w,b.d);
@@ -397,7 +403,7 @@ const Lots=(()=>{
    // Never bake cut vertices into the source used for a later repair.
    LotCuts.clear(b);
    b.down=true;
-   if(!v.time)v.time=clamp(.96+sqrt(b.h/13),1.8,4.8);
+   if(!v.time)v.time=clamp(.96+sqrt((b.h-(b.datum||0))/13),1.8,4.8);
    const u=v.finished?1:clamp((clock-v.started)/v.time);
    transform(b,t,u,Shear.update(v,t,b,u));
    if(solve)bury(j,b,u);
@@ -439,7 +445,7 @@ const Lots=(()=>{
      if(!v.finished){
        settling.add(j);
        if(typeof CityLife!=='undefined')CityLife.alarmNoise?.(b,'collapse');
-       const p=V(x,1,z),gain=clamp(53/(camera.position.distanceTo(p)+15),.12,.95);
+       const p=V(x,(b.datum||0)+1,z),gain=clamp(53/(camera.position.distanceTo(p)+15),.12,.95);
        sfx('fall',gain,p);shaking=max(shaking,.21*gain);stats.toppled++
      }
    }

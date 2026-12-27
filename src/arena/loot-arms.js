@@ -55,6 +55,18 @@ const smallItems={
 const streetGrip=[.49,.211,.12];
 const gripStyle=id=>smallItems[id]||(id?.startsWith('street/')?streetGrip:null);
 function firstSupply(item,ink,size){
+ if(item.id==='street/skewer'){
+   const u=jab(sim-(guard.skewerSwing??-10)),s=.93*size;
+   const y=-.24+.122*u+.006*sin(player.step)*clamp(player.speed*.14);
+   trs(grip,(.245-.154*u)*size,y,-.526-.22*u,s,s,s,-.05,-.22-1.12*u,.18+.18*u);
+   shapeAt(grip,item,ink);
+   const palm=V(0,.071,0).applyMatrix4(grip);
+   const wrist=V(.344*size,-.39,-.18),joint=wrist.clone().lerp(palm,.57);
+   beam(wrist,joint,.127*size,player.palette||gold,0,ink);
+   beam(joint,palm,.113*size,coal,0,ink);
+   glove(trs(rig,palm.x,palm.y,palm.z,s,s,s,.43,.12,-.27),1,player.palette||gold,ink);
+   return
+ }
  const [s,x,h]=gripStyle(item.id),scale=s*size*.866;
  const table=item.id==='street/table';
  const y=(table?-.193:-.239)+.003*sin(2.8*sim)+.005*sin(player.step)*clamp(player.speed*.14);
@@ -72,6 +84,24 @@ function firstSupply(item,ink,size){
  }
 }
 function shortPose(o,hero,body,item){
+ if(item?.id==='street/skewer'){
+   const u=hero?jab(sim-(guard.skewerSwing??-10)):o.strike>0?jab(.333-o.strike):0;
+   const stride=.14*sin(o.step||0)*clamp((o.speed||0)*.17);
+   trs(pivot,-.335+.194*u,.18+.17*u,.37+.312*u,1,1,1,.06,.145+1.33*u,-.19);
+   grip.multiplyMatrices(body,pivot);shapeAt(grip,item);
+   const style=People.of(o,hero,{},false),lod=People.detail(o,hero);
+   for(const side of [-1,1]){
+     const shoulder=V(side*.349,.34,0).applyMatrix4(body);
+     const elbow=(side<0?V(-.389+.126*u,.057+.18*u,.115+.206*u):V(.375,.04,stride*.58)).applyMatrix4(body);
+     const palm=side<0?V(0,.066,0).applyMatrix4(grip):V(.378,-.226,.093+stride).applyMatrix4(body);
+     People.art.arm(style,null,side,shoulder,elbow,palm,lod,false,o.a);
+     if(side<0){
+       rig.multiplyMatrices(body,trs(pivot,0,0,0,1,1,1,PI-.37,.12,.26));
+       rig.setPosition(palm);glove(rig,side,o.palette||gold,(m,c)=>dyn.add(m,c))
+     }
+   }
+   return true
+ }
  const shade=o.palette||gold,style=gripStyle(item?.id);
  const punch=style?0:jab(striking(null,hero,o));
  const handSide=hero?swingSide:1;

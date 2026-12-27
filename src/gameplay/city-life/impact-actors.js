@@ -38,14 +38,15 @@
  }
  // Slab intersection in the vehicle's rotating frame. Split only turns
  // with a long corner arc. A fast straight pass still costs one test.
- function swept(c,n,x,z,oldAngle,turn,span){
+ function swept(c,n,x,z,oldAngle,turn,span,radius=.228){
    const dx=x-c.x,dz=z-c.z,X=n.x-c.x,Z=n.z-c.z;
+   span+=max(0,radius-.228);
    if(abs(X)>abs(dx)+span||abs(Z)>abs(dz)+span)return false;
    const f=c.def;
    const dy=n.y-c.y;
    if(dy>f.h-.05||dy< -(n.lie?.48:n.courtSit?1.25:1.68))return false;
    const steps=max(1,ceil(abs(turn)*span/.24));
-   const margin=.228+abs(turn)*span/(2*steps),w=f.w*.5+margin,d=f.d*.5+margin;
+   const margin=radius+abs(turn)*span/(2*steps),w=f.w*.5+margin,d=f.d*.5+margin;
    for(let i=0;i<steps;i++){
      const a=oldAngle+turn*(i+.5)/steps,s=sin(a),co=cos(a);
      const u=X*co+Z*s,v=X*s-Z*co,du=dx*co+dz*s,dv=dx*s-dz*co;
@@ -70,6 +71,10 @@
    const distance=hypot(dx,dz),travel=distance+abs(turn)*span;
    // Never sweep a teleport or a wrapped AI lane through the city.
    if(travel<.52*t||distance>t*192+.16)return;
+   // The movable night-market tables have no owner or sale in the room.
+   // Use this same chassis sweep before testing the people at each seat.
+   if(hero&&typeof StreetPlay!=='undefined')
+     StreetPlay.site?.('quay-terrace')?.sweep?.(c,x,z,oldAngle,turn,span,t,swept,toss);
    let hits=0;
    function contact(n,set){
      if(n.seated||n.pooled||n.dead||n.captured||n.onTrike||n.streetDown||n.down>0||n.rescuedDown>0||

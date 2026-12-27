@@ -86,6 +86,9 @@ const GarageWear=(()=>{
     level=veryClose?0:close?1:2;
     tag=(id*7+(c.color||0)%3)%7;vehicleColor=c.color??def.color??steel;
     const hit=strikes.get(c.breakSource||c);
+    // Structured trucks and two-wheelers have already bent the body
+    // before adding the occupants. Never crush the same trim twice.
+    if(hit?.focus&&(id>=8&&id!==12)&&typeof GaragePlus!=='undefined')return result;
     force=hit?hit.k*clamp(1-(sim-hit.t)*3.482):0;
     speed=clamp(abs(c.sp||0)/11);
     shake=force*.131+speed*.072;
@@ -103,7 +106,7 @@ const GarageWear=(()=>{
     if(id===4&&stage===2)pivot(lift,-.207,1.318,2.154,.147*wear,.087+wobble*.03,-.417,-.097,-.102,.033);
     work(dyn,start,end);
     work(wheel,startW,endW);
-    marks(c);
+    if(!hit?.focus)marks(c);
     return result
  }
 

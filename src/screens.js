@@ -18,7 +18,7 @@ const pauseKey=k=>!k||touchUI?'':'<kbd data-kb="'+k+'" aria-hidden="true">'+(pad
 const pauseOption=(go,title,k)=>'<button type="button" data-go="'+go+'">'+title+pauseKey(k)+'</button>';
 function entryMenu(){
  if(Online.hosted&&guard&&!gate){guard.awaitStart=true;openMenu();return}
- if(!guard||gate||touchUI||!mouseMode||document.pointerLockElement===canvas)return;
+ if(!guard||gate||touchUI||!mouseMode||capturedMouse())return;
  guard.awaitStart=true;
  openMenu()
 }
@@ -76,12 +76,12 @@ function openMenu(tab='main',focus=''){
 function pauseKeys(e,k){
  if(gate!=='pause')return false;
  if(k==='Tab'){
-  const all=Array.from($('sheet').querySelectorAll('button:not(:disabled),input:not(:disabled),a.pcDownload[href]')).filter(el=>el.getClientRects().length);
+  const all=Array.from($('sheet').querySelectorAll('button:not(:disabled),input:not(:disabled),a.pcDownload[href],.pcUpgrade a[href]')).filter(el=>el.getClientRects().length);
   const i=all.indexOf(document.activeElement);
   e.preventDefault();all[i<0?0:(i+(e.shiftKey?-1:1)+all.length)%all.length]?.focus();return true
  }
  if((k==='Enter'||k==='NumpadEnter'||k==='Space')&&e.target?.tagName==='BUTTON')return true;
- if((k==='Enter'||k==='NumpadEnter')&&e.target?.matches?.('a.pcDownload[href]'))return true;
+ if((k==='Enter'||k==='NumpadEnter')&&e.target?.matches?.('a.pcDownload[href],.pcUpgrade a[href]'))return true;
  if(e.target?.tagName==='INPUT'&&!['Escape','KeyH','KeyP','KeyO'].includes(k))return true;
  e.preventDefault();if(e.repeat)return true;
  if(k==='Escape'||k==='KeyH'||k==='KeyP'){
@@ -208,9 +208,7 @@ $('sheet').addEventListener('click',e=>{
    if(guard.awaitStart){setSoloBoost(!soloBoostEnabled());openMenu('settings',action)}
    else {if(gate==='phone')Online.close();toggleRampage()}
  }
- else if(action==='quality'){menuBudget();openMenu('settings',action)}
- else if(action==='renderScale'){menuRenderScale();openMenu('settings',action)}
- else if(action==='antiAlias'){menuAntiAlias();openMenu('settings',action)}
+ else if(action==='quality'||action==='renderScale'||action==='antiAlias')changePicture(action)
  else if(action.startsWith('move')){if(i===3)openFleet();else if(playing(guard)&&!guard.rushMode&&guard.tripCD>0&&$('jumpNote'))$('jumpNote').textContent='再游玩 '+ceil(guard.tripCD)+' 秒即可传送';else{resumeGame();movePoint(i)}}
  else if(action==='quit'||action==='restart')askScreen(action);
  else setMode(action)

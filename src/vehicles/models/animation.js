@@ -207,7 +207,7 @@
     }else if(id===5&&f>.15)for(let s of both)body(s*.657,.425,2.409+f*.155,.096,.091,.412*f,amber,7)
  }
  function scars(c,s,id,hp,l){
-   if(hp>.77||l===2)return;
+   if(hp>.77||l===2||typeof GarageWear!=='undefined'&&GarageWear.stamp?.(c)?.focus)return;
    const depth=hp<.29?3:hp<.53?2:1;
    const x=s.smokeX,y=s.smokeY,z=s.smokeZ;
    body(x,y,z,.388+depth*.103,.049+depth*.054,.61,0x352c2e,52,.341,.095,-.087);

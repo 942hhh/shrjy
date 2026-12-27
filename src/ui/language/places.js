@@ -1,5 +1,68 @@
 // English UI · places
 lex(`
+四川大学 · 望江校区|Sichuan University · Wangjiang Campus
+川大望江|SCU Wangjiang
+北门牌坊 · 明德楼|North archway · Mingde Hall
+川大望江 · 双荷池|SCU Wangjiang · Twin Lotus Ponds
+双荷池|Twin Lotus Ponds
+北门牌坊 · 学府广场|North archway · University Square
+川大望江 · 基础教学楼|SCU Wangjiang · Lecture Hall
+基础楼|Lecture Hall
+环形喷泉 · 西区教学组团|Circular fountain · West lecture halls
+川大望江 · 体育馆|SCU Wangjiang · Arena
+望江体育馆|Wangjiang Arena
+四瓣拱顶 · 田径场|Four vaulted petals · Running track
+川大望江 · 文华大道|SCU Wangjiang · Wenhua Avenue
+文华大道|Wenhua Avenue
+银杏长街 · 南大门|Ginkgo walk · South gate
+川大望江 · 听荷池|SCU Wangjiang · Lotus Pond
+听荷池|Lotus Pond
+钟亭 · 校史展览馆 · 化学馆|Bell pavilion · History Gallery · Chemistry Hall
+川大望江 · 四川大学博物馆|SCU Wangjiang · Museum
+川大博物馆|SCU Museum
+东门 · 锦江岸|East gate · Jinjiang riverbank
+中海广场|Zhonghai Plaza
+从桥南的望江路转进门廊，看凹折的双翼外墙。|Turn off Wangjiang Road south of the bridge and look up at the recessed wings.
+兰桂坊 · 水津街|Lan Kwai Fong · Shuijin Street
+兰桂坊|Lan Kwai Fong
+从黑色竖招牌旁进入，沿二层灯带下的街巷散步。|Enter beside the black sign and stroll beneath the illuminated balconies.
+东郊记忆 · 成都舞台|Dongjiao Memory · Chengdu Stage
+东郊记忆|Dongjiao Memory
+穿过南楼到露天舞台，北楼外有成都墙。|Walk through the south wing to the outdoor stage. The Chengdu mural is outside the north wing.
+东郊记忆 · 西大门|Dongjiao Memory · West Gate
+西大门|West Gate
+从建设南支路进厂，顺中央大道走到成都舞台。|Enter from Jianshe South Branch Road and follow Central Avenue to Chengdu Stage.
+东郊记忆 · 成都墙|Dongjiao Memory · Chengdu Wall
+成都墙|Chengdu Wall
+北二门内，沿北街找白字红砖墙，旁边的旋梯能上二楼。|Inside North Gate 2, look for white letters on a brick wall. Take the spiral stairs to the balcony.
+东郊记忆 · 3号仓|Dongjiao Memory · Warehouse 3
+3号仓|Warehouse 3
+沿记忆长廊进入两侧展厅，顺楼梯上二层。|Enter either hall along Memory Lane and take the stairs to the gallery.
+东郊记忆 · 南大门|Dongjiao Memory · South Gate
+南大门|South Gate
+从红砖拱门进去，沿光影街看烟囱和水塔。|Walk through the brick arches and follow the pipes past the chimneys and water towers.
+东郊记忆 · 火车头广场|Dongjiao Memory · Locomotive Square
+火车头广场|Locomotive Square
+看东方红 1519 号，沿站牌两侧的楼梯上绿皮车。|Find locomotive 1519 and board the green coaches by the stairs on either side of the station sign.
+九眼桥 · 一环路|Jiuyan Bridge · First Ring Road
+九眼桥|Jiuyan Bridge
+沿桥上人行道看安顺廊桥，下桥往丝管路逛酒吧街。|Look toward Anshun Bridge from the sidewalk, then stroll down Siguan Road.
+九眼桥酒吧街 · 江风酒馆|Jiuyan Bar Street · Jiangfeng
+九眼桥酒吧街|Jiuyan Bar Street
+进门靠窗玩吹牛骰，吧台有青梅酒。|Play Liar’s Dice by the window or try plum wine at the bar.
+吹牛骰|Liar’s Dice
+江风酒馆 · 吹牛骰|Jiangfeng · Liar’s Dice
+香格里拉大酒店|Shangri-La Chengdu
+香格里拉|Shangri-La
+新九眼桥 · 望江楼|New Jiuyan Bridge · Wangjiang Pavilion
+新九眼桥|New Jiuyan Bridge
+望江楼南边，沿石栏数九道拱。|Count nine arches by the stone railings south of Wangjiang Pavilion.
+阳光新业中心|Sunshine Plaza
+阳光新业|Sunshine Plaza
+沿街走进门廊，抬头看塔楼。|Walk in under the canopy and look up at the tower.
+江风酒馆 · 青梅酒|Jiangfeng · Plum wine
+买酒|Buy wine
+已取消点酒，未扣款|Drink cancelled. No charge.
 西源大道2006号 · 从南门看主楼，沿银杏大道到图书馆|2006 Xiyuan Ave · Face the main building at the south gate and follow Ginkgo Avenue to the library.
 电子科大西侧 · 从临街入口进入餐厅|West of UESTC · Enter the restaurant from the street.
 西门内 · 从学生活动中心往西到门急诊|Inside the west gate · West of the Student Activity Center.
@@ -326,6 +389,14 @@ D 区东路向南加速|Head south on D East Rd
 驾车到旗门按|At the flag press
 参赛|Join race
 沿盘山公路到木栈台，向西远眺龙泉驿|Take the mountain road to the timber deck for views west over Longquanyi.
+沿盘山公路到木栈台，向西南远眺山谷|Follow G318 to the timber deck overlooking the valley to the southwest.
+龙泉山 · 藤原豆腐店|Longquan Mountain · Fujiwara Tofu Shop
+龙泉山 · 山泉镇|Longquan Mountain · Shanquan
+藤原豆腐店|Fujiwara Tofu Shop
+山泉镇 · 临街买豆腐，从店里上露台看山|Shanquan · Buy fresh tofu at the counter or take the stairs to the mountain terrace.
+山泉镇 · 豆腐店前场|Shanquan · Tofu Shop Forecourt
+沪聂线 · 龙泉山|G318 · Longquan Mountain
+龙泉山 · 山居|Longquan Mountain · Farmhouses
 大堂|Lobby
 云端直梯|Sky elevator
 接待大厅|Reception

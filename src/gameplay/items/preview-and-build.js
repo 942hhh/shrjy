@@ -102,9 +102,13 @@ function buildSite(a){
 }
 function parkAt(a,origin='world'){
  const {id,x,y,z,theta}=a;
+ const style=SoloRides.road(id),boat=SoloRides.boat(id);
  let c;
- if(id<15){
-   c=addCar(x,z,theta,Motor.spec[id].color,id,false,false);c.y=y;c.stop=0;c.siren=false
+ if(style>=0){
+   c=addCar(x,z,theta,SoloRides.tint(id),style,false,false);c.y=y;c.stop=0;c.siren=false
+ }else if(boat){
+   c=JinjiangBoats.launchSolo(boat,x,z,theta);
+   parkedRigs.push(c)
  }else{
    let i=id-14,hp=rigs[i].hull;
    c={type:'rig',support:i,rig:true,x,y:y+(i===1?.02:i===2?.64:.4),z,a:theta,sp:0,turn:0,roll:0,pitch:0,vx:0,vy:0,vz:0,slip:0,door:0,bot:false,drive:0,step:0,trip:0,shot:1.3,dmg:0,light:0,locked:0,hull:hp,hullMax:hp,park:true};

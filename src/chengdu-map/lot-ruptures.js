@@ -36,11 +36,57 @@
      for(const X of xs)for(const Z of zs)if(!column(cuts,X,Z,0,y,t,0))return false;
      return true
    }
+   // A room fits just inside the surveyed skin. Its walls have their own
+   // contact boxes. Outside that room, require a cut only where the body
+   // touches the parcel, never in the open street or an empty courtyard.
+   function notch(b,x,z,r,low,high,p=null){
+     const cuts=b.ruptures;
+     if(!b.rings&&!p)
+       return cutContact(cuts,x,z,r,high,low,b.x,b.z,b.w,b.d,b.co,b.si)<=low;
+     const A=WalkUpPlan,outer=Survey.outline.call(b),edges=[];
+     function add(loop){
+       let [u,v]=loop.at(-1);
+       for(const [a,d] of loop){
+         if(min(a,u)<=x+r&&max(a,u)>=x-r&&min(v,d)<=z+r&&max(v,d)>=z-r&&
+            (u!==a||v!==d))edges.push([u,v,a-u,d-v]);
+         u=a;v=d
+       }
+     }
+     for(const ring of outer)add(ring);
+     if(p)add([[p.l,0],[p.r,0],[p.r,p.depth],[p.l,p.depth]].map(([u,d])=>
+       [p.x+u*p.ux-d*p.uz,p.z+u*p.uz+d*p.ux]));
+     // The part of a rectangular cut cell inside the body is convex. If
+     // its closest point isn't in the shell, a shell edge must cross it.
+     function intersects(l,a,f,e){
+       const X=clamp(x,l,a),Z=clamp(z,f,e);
+       if((X-x)**2+(Z-z)**2>r*r)return false;
+       if(overlapsLot(b,X,Z,0)&&(!p||A.U(p,X,Z)<=p.l||A.U(p,X,Z)>=p.r||
+          A.D(p,X,Z)<=0||A.D(p,X,Z)>=p.depth))return true;
+       for(const [u,v,dx,dz] of edges){
+         let from=0,to=1;
+         if(!dx){if(u<l||u>a)continue}
+         else{
+           from=max(from,((dx>0?l:a)-u)/dx);
+           to=min(to,((dx>0?a:l)-u)/dx)
+         }
+         if(!dz){if(v<f||v>e)continue}
+         else{
+           from=max(from,((dz>0?f:e)-v)/dz);
+           to=min(to,((dz>0?e:f)-v)/dz)
+         }
+         if(from>to)continue;
+         const k=clamp(((x-u)*dx+(z-v)*dz)/(dx*dx+dz*dz),from,to);
+         if((u+dx*k-x)**2+(v+dz*k-z)**2<=r*r)return true
+       }
+       return false
+     }
+     return cutContact(cuts,x,z,r,high,low,b.x,b.z,b.w,b.d,b.co,b.si,false,intersects)<=low
+   }
    function cleared(b,p,u,d,r,y,head,l,a,f,e,t,bottom=0){
-     const L=clamp(u-r,l,a),R=clamp(u+r,l,a),F=clamp(d-r,f,e),E=clamp(d+r,f,e);
-     const U=(L+R)*.5,D=(F+E)*.5,x=p.x+U*p.ux-D*p.uz,z=p.z+U*p.uz+D*p.ux;
-     const rx=(abs(p.ux)*(R-L)+abs(p.uz)*(E-F))*.5,rz=(abs(p.uz)*(R-L)+abs(p.ux)*(E-F))*.5;
-     return span(b,x,z,rx,max(y,bottom)+.0001,min(head,t)-.0001,rz)
+     const x=p.x+u*p.ux-d*p.uz,z=p.z+u*p.uz+d*p.ux,U=(l+a)*.5,D=(f+e)*.5;
+     const low=max(y,bottom)+.0001,high=min(head,t)-.0001;
+     return cutContact(b.ruptures,x,z,r,high,low,p.x+U*p.ux-D*p.uz,p.z+U*p.uz+D*p.ux,
+       (a-l)*.5,(e-f)*.5,p.ux,p.uz)<=low
    }
    function roomBelow(b,x,z,r=0){
      const p=WalkUpPlan.at(b,x,z);
@@ -151,5 +197,5 @@
      return n?{d:near,n,p:o.clone().addScaledVector(v,near),o:{type:'wall',parcel:b,solid:true,dead:false,
        draw:[],x:b.x,y:b.h*.5,z:b.z,w:b.w*2,h:b.h,d:b.d*2,color:b.c}}:null
    }
-   return {hole,span,cleared,trace,roomBelow,roof,register,refresh}
+   return {hole,span,notch,cleared,trace,roomBelow,roof,register,refresh}
  })();

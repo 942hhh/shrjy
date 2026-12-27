@@ -1,6 +1,9 @@
 // Host-only transport. Tickets and reconnect secrets live in this tab's memory.
 const parkMotion=motionCodec();
 window.parkOnline=Object.freeze({
+ pcWindow:!!window.chrome?.webview,
+ pcUpgrade:window.chrome?.webview&&!window.parkDesktop?
+   '<p class="lockTip pcUpgrade">旧版窗口可按 F11 切换全屏。<a href="https://tfgta.com/" target="_blank" rel="noopener noreferrer">前往 tfgta.com 下载新版 PC 窗口，启用鼠标居中和显示设置</a></p>':'',
  pcDownload:window.chrome?.webview?'':'<a class="pcDownload" '+parkWindowsDownload+'><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg><span>下载 PC（Win）版</span></a>',
  maintenance:m=>parkUpdate.maintenance(m),
  // Local cosmetic preferences. They never read or write a signed-in player.
@@ -10,6 +13,30 @@ window.parkOnline=Object.freeze({
      if(row===undefined)return JSON.parse(localStorage.getItem(key));
      localStorage.setItem(key,JSON.stringify(row));return true
    }catch{return false}
+ },
+ // Only local map stamps. Merge on write so another tab's discoveries survive.
+ atlasStamps(owner,ids){
+   if(owner!=='solo'&&!(typeof owner==='string'&&/^player:[\w-]{1,100}$/.test(owner)))return null;
+   try{
+     const key='shrjy.atlas.v1.'+owner;
+     const raw=localStorage.getItem(key);
+     let data;
+     try{data=JSON.parse(raw)}catch{data=[]}
+     const old=Array.isArray(data)?data:[];
+     const stamps=[...new Set(old.concat(ids||[]).filter(n=>Number.isSafeInteger(n)&&n>=90000000&&n<90100000))].slice(-256);
+     if(ids)localStorage.setItem(key,JSON.stringify(stamps));
+     return stamps
+   }catch{return null}
+ },
+ // Keep these display choices on this device, independent of the saved
+ // destination. Each switch owns its key so other tabs cannot reset a sibling.
+ navigationLayer(layer,enabled){
+   if(!['atlas','mini','road'].includes(layer))return;
+   try{
+     const key='shrjy.navigation.'+layer;
+     if(enabled===undefined)return localStorage.getItem(key)!=='0';
+     if(typeof enabled==='boolean')localStorage.setItem(key,enabled?'1':'0')
+   }catch{/* Private browsing can still use the controls for this session. */}
  },
  soloBoost(enabled){
    try{

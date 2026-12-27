@@ -19,16 +19,20 @@
  }
  function citySurveyRows(base){
    const rows=mergeReclaimed(mergeReclaimed(base),westBuildingTiles,westBuildingCodes);
-   // Pidu adds cells beyond the old bounds. Its masks include the old
-   // bits at the seam. Keep empty neighbours for cross-tile ray tests.
+   // Each new layer owns masks at its seams. Preserve empty neighbour
+   // rows for cross-tile wall tests and keep the original source order.
    const index=new Map(rows.map((row,k)=>[row[0]*2048+row[1],k]));
-   for(const row of piduBuildingTiles){
+   const regions=[[piduBuildingTiles,piduBuildingCodes,true]];
+   if(typeof outerBuildingTiles!=='undefined')regions.push([outerBuildingTiles,outerBuildingCodes,false]);
+   for(const [data,codes,pidu] of regions)for(const row of data){
      const [i,j,mask,near,n]=row,slot=index.get(i*2048+j),old=rows[slot];
      const merged=[i,j,mask||old?.[2]||0,near|(old?.[3]||0),n+(old?.[4]||0),''];
      const src=row.slice();
-     src.codes=piduBuildingCodes;src.postSurvey=src.pidu=true;
+     src.codes=codes;src.postSurvey=true;
+     if(pidu)src.pidu=true;else src.outer=true;
      merged.sources=old?[...(old.sources||[old]),src]:[src];
-     if(old)rows[slot]=merged;else rows.push(merged)
+     if(old)rows[slot]=merged;
+     else{index.set(i*2048+j,rows.length);rows.push(merged)}
    }
    return rows
  }

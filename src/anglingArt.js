@@ -187,6 +187,63 @@ const AnglingArt=(()=>{
    eyes(.119,.033,Z,.134);bit(0,-.059,Z+.009,.083,.023,.029,red)
   }
  }
+ // A swivel goes through the split ring or the ankle strap. The hook
+ // follows the local attachment as the object turns on the way up.
+ function lostProperty(key,c,body,a,k,t,age){
+  const chrome=0xc1e0e7;
+  frame(body.x,body.y,body.z,a,k,.14+.054*sin(3*t),.09*sin(t*2.7)+(key==='heel'?.26:-.22));
+  if(key==='carKey'){
+   for(let i=0;i<16;i++){
+    const q=TAU*i/16;
+    bit(.116*cos(q),.374+.116*sin(q),0,.031,.05,.036,chrome,5,0,0,q)
+   }
+   bit(0,.257,0,.099,.086,.083,brass,5);
+   // Metal rim, rubber fob, lock/unlock buttons and a blinking locator.
+   bit(0,.06,0,.34,.365,.135,chrome,5);
+   ball(0,.239,0,.338,.082,.123,chrome,5);
+   bit(0,.06,.047,.307,.338,.09,ink);
+   for(const s of [-1,1]){
+    const y=.035+s*.067;
+    bit(0,y,.098,.239,.123,.026,0x31536e);
+    bit(0,y-.014,.114,.083,.043,.012,paper);
+    bit(-.025,y+.024,.114,.014,.037,.012,paper);
+    bit(0,y+.043,.114,.064,.013,.012,paper);
+    if(s===1)bit(.025,y+.024,.114,.014,.037,.012,paper)
+   }
+   const flash=age>=0&&(age<.09||age>=.17&&age<.26);
+   bit(0,.199,.095,.089,.017,.014,flash?0xeefff1:c,flash?7:0);
+   bit(0,-.291,0,.104,.356,.059,chrome,5);
+   bit(-.019,-.30,.032,.019,.292,.009,0x839ba4,5);
+   for(const [y,w] of [[-.174,.05],[-.262,.034],[-.31,.051],[-.412,.036]])
+    bit(.047+w/2,y,0,w,.047,.057,chrome,5);
+   return V(0,.49,0).applyMatrix4(basis)
+  }
+  const sole=0x5d2538,lining=0xffbe86;
+  // Slender brass-tipped heel, curved arch and a pointed toe.
+  bit(.322,-.078,0,.046,.469,.07,sole,0,0,0,-.052);
+  bit(.31,-.302,0,.059,.059,.085,gold,5);
+  bit(.325,.119,0,.101,.09,.14,c);
+  const arc=[[-.55,-.265,.077],[-.383,-.312,.305],[-.205,-.302,.295],
+    [-.067,-.195,.21],[.104,.052,.178],[.191,.14,.221],[.398,.153,.224]];
+  for(let i=1;i<arc.length;i++){
+   const [u,v,w]=arc[i-1],[U,Y,W]=arc[i],roll=atan2(Y-v,U-u);
+   const x=(U+u)/2,y=(Y+v)/2,d=(W+w)/2,l=hypot(U-u,Y-v)+.027;
+   bit(x,y,0,l,.047,d,sole,0,0,0,roll);
+   bit(x,y+.029,0,l,.022,d+.003,c,0,0,0,roll);
+   bit(x,y+.042,0,l,.011,d*.81,lining,0,0,0,roll)
+  }
+  ball(-.358,-.228,0,.413,.169,.313,c);
+  for(const s of [-1,1]){
+   ball(-.175,-.169,.031+s*.061,.145,.078,.114,c,0,.42*s,.12,-.2);
+   bit(.365,.249,.092*s,.116,.173,.055,c,0,0,0,-.15)
+  }
+  ball(-.166,-.148,.065,.066,.072,.079,gold,5);
+  bit(.408,.258,0,.053,.193,.21,c,0,0,0,-.15);
+  bit(.333,.344,0,.191,.051,.226,c);
+  bit(.238,.344,0,.044,.051,.22,gold,5);
+  bit(.268,.344,.119,.077,.068,.022,brass,5);
+  return V(.315,.367,0).applyMatrix4(basis)
+ }
  function eye(s){
   const p=player,t=s.target,h=p.y+1.767;
   const reel=s.phase==='landed'?1:s.phase==='reeling'?clamp(s.time/.937):0;
@@ -238,16 +295,19 @@ const AnglingArt=(()=>{
    const k=clamp(W/H*.86,.48,1)*(key==='table'?.894:1),dest=at(side,narrow?-.463:-.199,2.96),body=float.clone().lerp(dest,v);
    body.y+=sin(u*PI)*(1.465+.139*(h-p.y))+.037*v*sin(t*3.44);
    const top=body.clone();top.y+=key==='table'?.712*k:.24*k;
-   beam(tip,top,.006,0xfff9dc,7);
-   const yaw=-player.a+.413+(1-v)*5.31+.107*sin(t*1.51);
+   const turn=-player.a+.314*sin(t*2.39)+(1-v)*6;
    if(key==='table'){
+    const yaw=-player.a+.413+(1-v)*5.31+.107*sin(t*1.51);
     const Y=body.y-.445*k;
     table(body.x,Y,body.z,yaw,k,false,false,.557+.042*sin(t*3.899),.053*cos(t*3.34));
     for(let i of [-1,1]){
      const b=body.clone();b.x+=cos(yaw)*.523*k*i;b.z-=sin(yaw)*.523*k*i;b.y+=.277*k;
      beam(b,top,.007,0xffedb8,7)
     }
-   }else creature(key,color,body.x,body.y,body.z,-player.a+.314*sin(t*2.39)+(1-v)*6,k*1.261,t);
+   }else if(key==='carKey'||key==='heel'){
+    top.copy(lostProperty(key,color,body,turn,k*1.261,t,s.phase==='landed'&&s.book==null?s.time:-1))
+   }else creature(key,color,body.x,body.y,body.z,turn,k*1.261,t);
+   beam(tip,top,.006,0xfff9dc,7);
    if(u<.97){
     for(let j=0;j<34;j++){
      const q=j*2.41,r=.35+u*(.82+j%4*.212);

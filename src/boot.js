@@ -5,7 +5,8 @@
  // A narrow window or touch support alone also occurs on desktop PCs.
  const ua=navigator.userAgent,device=navigator.userAgentData;
  const ipad=navigator.maxTouchPoints>1&&(/Macintosh/i.test(ua)||navigator.platform==='MacIntel');
- const small=ipad||/Android|iPhone|iPod|iPad|IEMobile/i.test(ua)||device?.mobile===true||device?.platform==='Android';
+ const mobileTouch=navigator.maxTouchPoints>0&&/\bMobile\b|OpenHarmony|HarmonyOS/i.test(ua)&&!/Windows NT/i.test(ua);
+ const small=ipad||mobileTouch||/Android|iPhone|iPod|iPad|IEMobile/i.test(ua)||device?.mobile===true||device?.platform==='Android';
  tip.hidden=!small;
  window.parkMobileDevice=small;
  // iPadOS can expose a desktop UA. WebKit can ignore the viewport zoom
@@ -13,8 +14,11 @@
  // native zoom gestures. Never delay or replay a game button's click.
  const appleTouch=ipad||/iPhone|iPod|iPad/i.test(ua);
  window.parkAppleMobile=appleTouch;
- if(appleTouch&&!navigator.deviceMemory)window.parkMemorySaver=true;
  if(appleTouch){
+   // The offline build has no hosted loader. Start both paths on the
+   // smaller scene even when a browser supplies a device memory hint.
+   window.parkMemorySaver=true;
+   window.parkRetryScene=true;
    const root=document.documentElement,vv=window.visualViewport;
    const enlarged=()=>vv?.scale>1.015;
    const listen=(type,fn)=>addEventListener(type,fn,{capture:true,passive:false});

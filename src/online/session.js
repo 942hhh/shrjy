@@ -45,7 +45,7 @@
    const x=u/10,y=v/10,z=w/10,a=r/100,t=performance.now(),speed=p.ride?190:42;
    // An overview may itself carry the previous five-second checkpoint.
    const age=clamp((netNow()-base.t)*.001+5.25,.1,11);
-   if(x< -24100||x>37800||z< -32500||z>20500||y< -250||y>5000||abs(a)>100000||
+   if(x< -36800||x>37800||z< -46000||z>26500||y< -250||y>5000||abs(a)>100000||
       hypot(x-base.x,z-base.z)>12+speed*age||abs(y-base.y)>16+190*age||
       prior&&(hypot(x-prior.x,z-prior.z)>10+speed*(t-prior.t)/1000||
               abs(y-prior.y)>16+.19*(t-prior.t)))return;
@@ -251,7 +251,8 @@
          personMesh({...p,...streetLook(p),...atHome,courtSit:true,streetPeer:true,step:0,speed:0,tilt:0});
          streetNames.add({...p,x:atHome.x,y:atHome.y,z:atHome.z,roof:atHome.roof},el);continue
        }
-       const chair=!inArena&&!p.activity&&typeof ClassroomSeats!=='undefined'&&ClassroomSeats.peer(p);
+       const chair=!inArena&&!p.activity&&(typeof ClassroomSeats!=='undefined'&&ClassroomSeats.peer(p)||
+         typeof Xiangqi!=='undefined'&&Xiangqi.peer(p));
        if(chair){
          personMesh({...p,...streetLook(p),...chair,courtSit:true,streetPeer:true,step:0,speed:0,tilt:0});
          streetNames.add({...p,x:chair.x,y:chair.y,z:chair.z,roof:1.48},el);continue
@@ -341,6 +342,7 @@
    // pose before the release, even if no checkpoint exists yet.
    if(type==='motor.exit'&&me.ride?.seat===0&&vehicle?.motorId===me.ride.id){position(true);return}
    if(!roomPoint)return;
+   if(type==='quay.start'||type==='quay.buy'||type==='xiangqi.join'||type==='xiangqi.take'){position(true);return}
    // Fresh coordinates for proximity checks, not a copy with every AI tick,
    // receipt, presence, route lookup, subscription or fragment.
    if(!/^(?:field\.(?:shot|punch|take|cast|table|fresh|buy|scooter|home|rest|job|place|mealAction|streetCrash)|motor\.(?!frame|list|quote)|orbs\.|zone\.ask|saturday\.|beach\.join|racket\.(?:watch|join|wait|solo|enter)|street\.chat|activity\.(?:join|create|start)|campus\.(?:join|enter)|transit\.(?:enter|lift)|rubble\.(?:strike|hit|scare)|life\.)/.test(type))return;
@@ -443,7 +445,11 @@
      // Stay below the room's 55 m hop limit without adding database saves.
      const fareProgress=me.ride?.seat===0&&typeof MotorNet!=='undefined'&&MotorNet.driver?.job&&
        (dist>=24||dist>.16&&t-roomPoint.t>=300);
-     if(!danger&&!fallback&&!coast&&!stopped&&!slideEdge&&!skiff&&!fareProgress){
+     // Direct peers see each step, but event hits also need the target's
+     // current position in the room. Include crossing out and landing.
+     const partyMove=!me.ride&&!me.activity&&(dist>.025||abs(pos.y-roomPoint.y)>.05)&&
+       typeof SchoolGuard!=='undefined'&&(SchoolGuard.shield(pos)||SchoolGuard.shield(roomPoint));
+     if(!partyMove&&!danger&&!fallback&&!coast&&!stopped&&!slideEdge&&!skiff&&!fareProgress){
        me.pose=pose;me.posSent=t;return
      }
    }
@@ -543,6 +549,7 @@
  function lost(w){
    if(w!==socket)return;
    BumperPark.reset();socket=null;connected=false;wire=null;mesh?.stop();streetChat.reset();
+   if(typeof QuayNet!=='undefined')QuayNet.reset(!inArena&&!!me);
    if(!inArena&&me)phoneFeedback.disconnect();
    if(typeof chalk!=='undefined')chalk.reset();
    if(typeof homeRest!=='undefined')homeRest.reset();
@@ -623,6 +630,7 @@
        if(!inArena)phoneFeedback.welcome(m.feedbackKey,fresh);
        applyCharacter();receipts.rejoin(m.receipts);
        if(!fresh&&!inArena)CampusCS.resume(me);
+       if(!inArena&&typeof Christmas!=='undefined')Christmas.reset();
        history.splice(0,history.length,...(m.recent||[]));
        if(!fresh&&gate==='phone'&&!inArena){
          if(title==='我的钱包')wallet();
@@ -656,6 +664,7 @@
        // Join resets the streamed rubble. Accept the room decision after
        // that reset, and also on every successful resume.
        SchoolSafety.online(!inArena&&m.schoolOpen===true);
+       if(!inArena&&typeof QuayNet!=='undefined')QuayNet.recover(!fresh&&!!m.rejoin);
        presence();return
      }
      if(!me||!connected)return;
@@ -689,10 +698,13 @@
        clearFeedback();$('onLink').hidden=true
      }
      if(!inArena&&m.t==='life.state')return lifeMessage(m);
+     if(!inArena&&m.t==='quay.reply')return QuayNet.receive(m);
      if(!inArena&&m.t.startsWith('boards.'))return BoardNet.receive(m);
+     if(!inArena&&m.t==='xiangqi.sync'&&typeof Xiangqi!=='undefined')return Xiangqi.receive(m);
      if(!inArena&&m.t.startsWith('chalk.'))return chalk.receive(m);
      if(!inArena&&m.t.startsWith('homeRest.'))return homeRest.receive(m);
      if(!inArena&&m.t.startsWith('classSeats.')&&typeof ClassroomSeats!=='undefined')return ClassroomSeats.receive(m);
+     if(!inArena&&(m.t==='christmas.reply'||m.t==='christmas.tag'))return Christmas.receive(m);
      if(!inArena&&m.t==='malt.reply')return MaltCandy.receive(m);
      if(!inArena&&m.t.startsWith('ear.'))return ear.receive(m);
      if(!inArena&&m.t.startsWith('basket.'))return basket.receive(m);
@@ -724,7 +736,7 @@
        if(gate==='phone'&&title==='我的钱包')wallet();
        const settled=/^(游戏开发 · |电话销售 · |购置 · |打车上班 · |外卖送达 · |网约车 · |改终点补款 · |改终点退款 · |送达 · |跑腿满 |集齐 8 枚|浣溪茶府 · 退回)| · 第 \d+ 名$/.test(why);
        if(rows.length===1&&!settled&&!Daylife.mealCharge(why,n))
-         notice((why||'钱包')+'　'+(n>0?'+':'−')+money(abs(n)));
+         notice(walletEntry(why||'钱包')+'　'+(n>0?'+':'−')+money(abs(n)));
        else if(rows.length>1&&before!==me.cash)notice((window.parkLanguage.en?'Wallet · ':'我的钱包 · ')+(m.count||rows.length)+(window.parkLanguage.en?' transactions  ':' 笔　')+(me.cash>before?'+':'−')+money(abs(me.cash-before)));
        if($('onWallet'))$('onWallet').textContent=money(me.cash);
        if($('onQuickCash'))$('onQuickCash').textContent=money(me.cash);return
@@ -764,6 +776,7 @@
  }
  function finish(why){
    phoneFeedback.reset();
+   if(typeof QuayNet!=='undefined')QuayNet.reset();
    if(typeof chalk!=='undefined')chalk.reset();
    if(typeof homeRest!=='undefined')homeRest.reset();
    if(typeof ClassroomSeats!=='undefined')ClassroomSeats.reset();

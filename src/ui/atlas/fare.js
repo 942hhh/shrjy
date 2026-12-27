@@ -6,9 +6,9 @@ function atlasFare(chart,en,hiring,guideTo){
  button.id='atlasFare';button.type='button';button.translate=false;
  button.setAttribute('aria-live','polite');line.hidden=button.hidden=true;
  chart.append(line,button);
- const controls=[...chart.querySelectorAll('.chartTools,#atlasClose,.mapNorth,.zoomKeys,.cdCredit,#mapLevels,#mapNote')];
+ const controls=[...chart.querySelectorAll('.chartTools,#atlasClose,.mapNorth,.zoomKeys,.cdCredit,#mapLevels,#mapNote,#mapLayers')];
  let serial=0,cancel=null,point=null,quote=null,pending=false,rootView=null;
- const cash=n=>'¥'+n.toLocaleString('zh-CN');
+ const cash=n=>Online.money(n);
  function hide(){line.hidden=button.hidden=true}
  function reset(){
    serial++;cancel?.();cancel=null;point=quote=null;hide()

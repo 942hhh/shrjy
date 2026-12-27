@@ -66,7 +66,8 @@ function curbReserved(x,z,r,fixed=false){
  return false
 }
 function occupiedPatch(x,z,r){
- if(FixedBenches.blocked(x,z,r)||StreetCast.reserved(x,z,r)||gate==='cake'&&CakeCart.busy(x,z,r))return true;
+ if(FixedBenches.blocked(x,z,r)||StreetCast.reserved(x,z,r)||gate==='cake'&&CakeCart.busy(x,z,r)||
+    gate==='quayJobs'&&QuayJobs.busy(x,z,r))return true;
  const visitor=gate==='bottle'&&BottleWitness.person();
  if(visitor&&spotDistance(visitor,{x,z})<(r+1.6)**2)return true;
  if(r>.5&&drinks.some(d=>(d.x-x)**2+(d.z-z)**2<(r+.57)**2))return true;
@@ -74,7 +75,34 @@ function occupiedPatch(x,z,r){
  for(const p of cars)if(!p.dead&&abs(p.y)<3&&(x-p.x)**2+(z-p.z)**2<(r+3.3)**2)return true;
  return false
 }
-function blockedSite(x,z,r){
+// Surveyed gaps on the outer strip of the Siguan promenade. The street,
+// paved banks and opposite bank overlap here in the landmark broad phase.
+// Only player-run carts can use these exact positions. Keep other landmarks,
+// entrances and the usual live collision tests even on a surveyed pitch.
+const quayPitches=[
+ // x, z, cart yaw, visible surface (paving .061, grass .114)
+ [1004.89,-11091.76,.14,.061],[1016.4,-11088.39,.37,.114],[1027.92,-11085.02,.57,.114],
+ [1040.4,-11081.36,.68,.114],[1077.83,-11070.41,.83,.114],[1098.33,-11062.59,.95,.114],
+ [1120.98,-11052,-1.59,.114],[1146.1,-11037.96,-1.68,.061],[1179.5,-11012.82,-1.81,.061],
+ [1197.7,-10994.25,-1.86,.061],[1215.91,-10975.69,-1.83,.061]
+];
+function quayObstruction(x,z,r){
+ let promenade=false;
+ for(const s of CDPlaces.sites){
+   const a=x-s.x,b=z-s.z;
+   if(abs(a*s.c+b*s.t)>s.w+r||abs(b*s.c-a*s.t)>s.d+r)continue;
+   if(!s.jiuyan||!(s.avenue>=240&&s.avenue<=246))return true;
+   if(s.avenue===246)promenade=true
+ }
+ if(!promenade||CDPlaces.marks.some(d=>abs(x-d.a)<r+8&&abs(z-d.b)<r+8))return true;
+ for(const p of CDPlaces.footpaths){
+   if(x<p.l-r||x>p.h+r||z<p.n-r||z>p.s+r)continue;
+   const t=clamp(((x-p.x)*p.dx+(z-p.z)*p.dz)/p.len2);
+   if((x-p.x-t*p.dx)**2+(z-p.z-t*p.dz)**2<=(p.r+r)**2)return true
+ }
+ return false
+}
+function blockedSite(x,z,r,quay=false){
  // Preserve the approach and the braking lane after the Jinjiang jump.
  // Include the rider, the stall frame and the surrounding seats.
  if(typeof FlightPark!=='undefined'&&FlightPark.clearway(x,z,9,9))return true;
@@ -92,14 +120,15 @@ function blockedSite(x,z,r){
  // The landmark's coarse culling box encloses the whole People's Park.
  // Only the park's walkable grass may ignore that box. Other footprints,
  // actual colliders, water, slope and overhead clearance still apply.
- if((CDPlaces.reserve(x,z,r+1.2)||CDPlaces.distance(x,z)<r+.7)&&!CDPlaces.parkLawn?.(x,z,r+.3)||
+ if((quay?quayObstruction(x,z,r+1.2):
+    (CDPlaces.reserve(x,z,r+1.2)||CDPlaces.distance(x,z)<r+.7)&&!CDPlaces.parkLawn?.(x,z,r+.3))||
     MetroMap.reserved(x,z,r+1.3,true))return true;
  const seats=streetSeats.get(floor(x/32)*8192+floor(z/32));
  if(seats&&seats.some(p=>(p.x-x)**2+(p.z-z)**2<(r+2.83)**2))return true;
  return false
 }
-function baseAt(x,z,r,fixed=false){
- if(blockedSite(x,z,r)||!fixed&&occupiedPatch(x,z,r))return null;
+function baseAt(x,z,r,fixed=false,quay=false){
+ if(blockedSite(x,z,r,quay)||!fixed&&occupiedPatch(x,z,r))return null;
  const y=floorAt(x,.32,z,.19);
  if(!Number.isFinite(y)||abs(y)>.143||currentAt(x,z).h>y+.12||obAt(x,y+.009,z,r,2.65,.072))return null;
  if(r>.5){
@@ -117,17 +146,31 @@ function baseAt(x,z,r,fixed=false){
 // A camera cut, never a server teleport, frames their side of the cart.
 function stallSite(p){
  if(!checked)exclusions();
- const test=(x,z)=>{
+ const test=(x,z,a=0,surface=0)=>{
    if(FixedBenches.blocked(x,z,5.4)||groups.some(o=>(o.x-x)**2+(o.z-z)**2<(o.r+5.4)**2))return null;
    if(drinks.some(o=>(o.x-x)**2+(o.z-z)**2<16))return null;
-   const y=baseAt(x,z-.94,3.41);
+   const u=sin(a),v=cos(a);
+   const y=baseAt(x-.94*u,z-.94*v,3.41,false,surface>0);
    if(y==null)return null;
    for(const dz of [-3.86,-1.32,.05,1.58]){
-     if(roadOrWater(x,z+dz)||abs(floorAt(x,.38,z+dz,.36)-y)>.09||
-        obAt(x,y+.025,z+dz,dz< -1?.6:1.5,2.56,.074))return null
+     const X=x+dz*u,Z=z+dz*v;
+     if(roadOrWater(X,Z)||abs(floorAt(X,.38,Z,.36)-y)>.09||
+        obAt(X,y+.025,Z,dz< -1?.6:1.5,2.56,.074))return null
    }
-   return {x,y,z,a:0}
+   return {x,y:surface?max(y,surface):y,z,a}
  };
+ // Limit the special pitches to the immediate south-bank frontage.
+ // A blocked pitch may fall back to another nearby one or the usual scan.
+ if(p.x>960&&p.x<1240&&p.z> -11120&&p.z< -10952){
+   let best=null,limit=32**2;
+   for(const [x,z,a,surface] of quayPitches){
+     const d=(p.x-x)**2+(p.z-z)**2;
+     if(d<4.76**2||d>limit)continue;
+     const site=test(x,z,a,surface);
+     if(site){best=site;limit=d}
+   }
+   if(best)return best
+ }
  for(let i=1;i<=14;i++){
    const r=i*4.76,k=4+i*3;
    for(let j=0;j<k;j++){
@@ -179,10 +222,10 @@ function survey(x,z,y,key,r){
  const s=CDRoads.nearest(x,z,0,44);
  const parkLawn=!!CDPlaces.parkLawn?.(x,z,r);
  const garden=parkLawn||guixi(x,z)||CDRoads.gardenAt(x,z)||bank!==null||SouthLakes.near(x,z,63);
- // The ground outside surveyed parcels is grass too. A wide grass verge
- // is enough, without building a city-wide list of invisible spawners.
+ // Keep existing quays and gardens. A broad concrete yard should not
+ // attract a group that needs grass just because its street is far away.
  const open=s?s.d>s.s.half+9:RoadReal.clearLane(x,z,10,true)&&!ranStep(x,z);
- const lawn=garden||open;
+ const lawn=garden||open&&!CDTerrain.paving?.(x,z);
  const a=bank!==null?bank:s?atan2(s.x-x,s.z-z):unit(key+71)*TAU;
  return {x,y,z,key,r,a,park:lawn,lawn,parkLawn,meadow:lawn&&!garden&&!s&&CDTerrain.plain(x,z),bank:bank!==null,nearStreet:!!s&&s.d<s.s.half+16}
 }

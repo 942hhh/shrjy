@@ -25,7 +25,7 @@ function reserved(x,z,r){
 // Suppress only sampled buildings which would extend through the campus.
 function replaced(key,b){return !!b&&reserved(b.x,b.z,hypot(b.w,b.d))}
 let campus;
-function drawMap(g,x,z,rx,rz,alpha){
+function drawMap(g,x,z,rx,rz,alpha,shellTone){
  if(!campus||alpha<=0||x-rx>X+24||x+rx<X-208||abs(z-Z)>rz+103)return;
  g.save();g.globalAlpha*=alpha;g.translate(X,Z);
  g.fillStyle='rgba(82,151,83,.55)';g.fillRect(-208,-102,208,204);
@@ -35,7 +35,7 @@ function drawMap(g,x,z,rx,rz,alpha){
  for(const path of paths.slice(1)){
    g.beginPath();for(const p of path)g.lineTo(...p);g.stroke()
  }
- g.fillStyle='#c9ac84';
+ g.fillStyle=shellTone||'#c9ac84';
  for(const o of campus.hit)if(o.parcel&&!o.parcel.down&&o.top>2&&o.w*o.d>=2)
    g.fillRect(o.x-o.w,o.z-o.d,2*o.w,2*o.d);
  g.restore()

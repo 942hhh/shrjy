@@ -30,7 +30,10 @@ function obAt(x,y,z,r=.32,h=1.72,step=.39,chassis=null,query=region){
  if(typeof HospitalNet!=='undefined'&&HospitalNet.blocked(x,y,z,r,h,step))return terrainSolid;
  const roadHit=CDRoads.blocked(x,y,z,r,h,step,chassis?2:true);
  if(roadHit)return roadHit.cityProp||roadHit.roadFace||roadHit.parcel?roadHit:terrainSolid;
- if(typeof CDPlaces!=='undefined'&&CDPlaces.blocked(x,y,z,r,h,step))return terrainSolid;
+ if(typeof CDPlaces!=='undefined'){
+   const place=CDPlaces.blocked(x,y,z,r,h,step,!!chassis);
+   if(place)return place.parcel?place:terrainSolid
+ }
  if(x+r>=east||z+r>=coast&&x>=196){
    const level=Longquan.ground(x,z);
    if(level!==null&&y+max(.37,step)<level)terrain=terrainSolid
@@ -133,8 +136,9 @@ function cross(o,dx,dz,r=.319,h=1.7){
    }
  }
  const shop=o===player&&typeof ClothesMarket!=='undefined'&&ClothesMarket.near(o.x,o.z,r+abs(dx)+abs(dz));
- if(!obAt(x,o.y,o.z,r,h)&&!(shop&&ClothesMarket.blocked(x,o.y,o.z,r,h)))o.x=x;
- if(!obAt(o.x,o.y,z,r,h)&&!(shop&&ClothesMarket.blocked(o.x,o.y,z,r,h)))o.z=z;
+ const chess=o===player&&typeof Xiangqi!=='undefined';
+ if(!obAt(x,o.y,o.z,r,h)&&!(shop&&ClothesMarket.blocked(x,o.y,o.z,r,h))&&!(chess&&Xiangqi.blocked(x,o.y,o.z,r,h)))o.x=x;
+ if(!obAt(o.x,o.y,z,r,h)&&!(shop&&ClothesMarket.blocked(o.x,o.y,z,r,h))&&!(chess&&Xiangqi.blocked(o.x,o.y,z,r,h)))o.z=z;
 }
 // Approach to the revolving doors in the three low-rise campus buildings.
 // Steer a straight approach into the nearer gap. Keep the collision checks
@@ -349,6 +353,23 @@ const SwimMotion=(()=>{
  }
  return {stroke,buoyancy,bank}
 })();
+// The shortest walk-up stairs rise almost a metre per metre of run.
+// Keep the cheap road case. For a steeper or longer descent, check the
+// same support layer between both contacts. An isolated drop, missing
+// stair or sudden sideways displacement is not a ramp.
+function followsDescent(o,x,z,ground){
+ const dx=o.x-x,dz=o.z-z,d=hypot(dx,dz),fall=o.y-ground;
+ if(fall<=min(.12,.002+.52*d))return true;
+ if(o.skate||fall>min(.39,.002+d)||d>.75)return false;
+ const n=max(2,ceil(d/.118)),limit=.002+d/n;
+ let y=o.y;
+ for(let i=1;i<=n;i++){
+   const next=i===n?ground:floorAt(x+dx*i/n,o.y,z+dz*i/n);
+   if(next>y+.002||next<y-limit)return false;
+   y=next
+ }
+ return true
+}
 function controlHero(t){
  const o=player;
  o.strike=max(0,o.strike-t);o.wave=max(0,o.wave-t);punchTime=max(0,punchTime-t);waveTime=max(0,waveTime-t);stun=max(0,stun-t);
@@ -396,7 +417,8 @@ function controlHero(t){
  // River and sea elevations can be negative. Use the submerged length
  // there so the mapped current is still felt away from flooded streets.
  const wind=!o.fly&&flow>o.y+.17?clamp((w.bank?min(w.depth,flow-o.y):o.swim&&flow<=0?min(1.5,flow-o.y):flow)*.34,0,.79):0;
- const drag=o.swim?(x||z?5.4:3.45):o.ground?15:6.9;
+ const launched=o.partyLift>sim&&!o.ground&&!o.swim&&!o.fly;
+ const drag=launched?.52:o.swim?(x||z?5.4:3.45):o.ground?15:6.9;
  if(o.skate)SkateStreet.drive(o,x,z,t);
  else{
    o.vx=damp(o.vx,dx+w.vx*wind,drag,t);o.vz=damp(o.vz,dz+w.vz*wind,drag,t);
@@ -499,11 +521,11 @@ function controlHero(t){
  // avatar. Follow only a short, continuous drop from an existing contact.
  // A jump, a swimming stroke and a walk off a ledge remain airborne.
  const follow=o.ground&&o.vy<=0&&!o.swim&&!swimming&&o.y>ground&&
-   o.y-ground<=min(.12,.002+.52*hypot(o.x-beforeX,o.z-beforeZ));
+   followsDescent(o,beforeX,beforeZ,ground);
  o.y+=o.vy*t;
  if(o.y<=ground||follow){
    if(o.vy<-10)shaking=max(shaking,min(.17,-o.vy*.006));
-   o.vy=0;o.ground=true;grace=.11;o.y=ground;
+   o.vy=0;o.ground=true;grace=.11;o.y=ground;o.partyLift=0;
  }else{o.ground=false;grace=max(0,grace-t)}
  if(o.skate){SkateStreet.after(o,beforeX,beforeZ,t);return}
  Footwork.advance(o,beforeX,beforeZ,t,true,dx,dz);
@@ -608,6 +630,7 @@ function enterRoadVehicle(c,taken,tour=false,showHint=true){
  c.trip=0;c.bot=false;if(c.response){c.response.f.truck=null;c.response=null;c.siren=false}c.lastTaken=sim;c.steer=c.slip=0;c.door=taken?0:1.5;vehicle=c;driveCam=c.a;lookFree=0;c.light=.46;
  player.a=c.a;player.p=-.214;player.fly=false;player.swim=false;restorePerspective(c);stun=0;
  if(!tour){stats.entered++;award(taken?840:250,taken?'夺车成功':'接管驾驶')}
+ if(taken)globalThis.ParkStats?.hijack(c);
  if(!taken)sfx('door');if(c.style!==15&&c.motorEnergy!==0)sfx('engine');
  Tyres.reset(c,true);
  // Boarding and readying a car are a single action. The atlas supplies
@@ -651,32 +674,38 @@ function greet(){
  let n=neighbor;n.angry=n.panic=0;n.wave=n.look=1.6;n.wait=.39;n.follow=true;buddy=n;CityLife.hello(n);stats.greet++;
  toast(NeighTalk.nickname(n)+' 会跟着你，上车可以捎一程');award(320,'结伴同行');
 }
-function bop(target=null){
+function bop(target=null,stick=null){
  if(RaceProtection.banned()||!vehicle&&SchoolGuard.banned(player))return;
  if(OrbTeam.held())return OrbTeam.cast(W*.5,H*.5);
- if(guard&&tool!==3){pulseGuard();return}
+ if(guard&&tool!==3&&!stick){pulseGuard();return}
 
  if(vehicle){greet();return}
  if(punchTime>.037)return;
- punchSide*=-1;player.strike=punchTime=.333;kick=.117;sfx('swing');
+ punchTime=.333;
+ if(!stick){punchSide*=-1;player.strike=punchTime}
+ kick=.117;sfx('swing');
+ // The same contact checks apply to candied hawthorn. A miss still
+ // uses one swing. A protected target must never receive the blow.
+ const hit=msg=>stick?stick(msg):Online.send({t:'field.punch',...msg});
  if(guard){
    const o=camera.position,v=camera.getWorldDirection(V()),d=modeCam?o.distanceTo(V(player.x,player.y+1.727,player.z)):0;
    const r=scanRay(o,v,3.82+d,false),h=hitRay(o,v,r.d,.42)[0];
    if(RaceProtection.flash(RaceProtection.hit(o,v,min(r.d,h?.d??Infinity),.04)))return;
    if(Online.active&&!Online.arena){
      const rival=FieldNet.peerHit(o,v,min(r.d,h?.d??Infinity),.31,r.o);
-     if(Online.boards?.punch(o,v,min(r.d,h?.d??Infinity,rival?.d??Infinity)))return;
+     if(!stick&&Online.boards?.punch(o,v,min(r.d,h?.d??Infinity,rival?.d??Infinity)))return;
      const p=rival&&Online.peers.get(rival.id);
      if(p&&!p.ride&&blip(p,player)<=3.25&&abs(p.y-player.y)<1.86){
        if(SchoolGuard.intercept(player,rival.p,p))return;
-       if(Online.send({t:'field.punch',rival:p.id,x:p.x,y:p.y+1,z:p.z})){
+       if(hit({rival:p.id,x:p.x,y:p.y+1,z:p.z})){
          sfx('bonk');ring(rival.p,1.1,0xffdfac,.19)
        }
        return
      }
    }
    if(h&&SchoolGuard.intercept(player,h.p,h.n))return;
-   if(h?.n?.net){Online.send({t:'field.punch',id:h.n.id});sfx('bonk');ring(h.p,1.4,0xffc368,.22);return}
+   if(h?.n?.net){if(hit({id:h.n.id})){sfx('bonk');ring(h.p,1.4,0xffc368,.22)}return}
+   if(h&&stick&&!stick())return;
    if(h){wound(h.n,21+guard.level*3,'fist',false,h.p);h.n.kx=sin(player.a)*8;h.n.kz=-cos(player.a)*8;sfx('bonk');ring(h.p,1.4,0xffc368,.22);return}
  }
  let n=target;
@@ -696,6 +725,7 @@ function bop(target=null){
     if(!obAt(player.x+dx*k,player.y,player.z+dz*k)&&!obAt(player.x+dx*k*.5,player.y,player.z+dz*k*.5)){cross(player,dx*k,dz*k);player.a=atan2(dx,-dz);player.p=-.109}
   }
   if(blip(n,player)>3.83){toast('靠近一点再出拳');return}
+  if(stick&&!stick())return;
   let a=atan2(n.x-player.x,n.z-player.z);
   if(n.walkId){
     if(WalkNet.punch(n,a)){sfx('bonk');shaking=.074;ring(V(n.x,n.y+1.29,n.z),1.4,0xffe8ae,.28)}
@@ -709,6 +739,7 @@ function bop(target=null){
  if(n&&blip(n,player)>=5.96){toast('再靠近一些');return}
  const ray=scanRay(camera.position,camera.getWorldDirection(V()),3.68+(modeCam?camera.position.distanceTo(V(player.x,player.y+1.727,player.z)):0));
  if(SchoolGuard.intercept(player,ray.p,ray.o))return;
+ if(stick&&!stick())return;
  if(ray.o?.draw){let num=meleeStrain(ray.p);if(num){sfx('bonk');award(55,'徒手拆除')}}
  else if(ray.o?.type==='car'){ray.o.vx+=sin(player.a)*4;ray.o.vz-=cos(player.a)*4;sfx('bonk')}
 }

@@ -217,7 +217,7 @@ const RouteCup=(()=>{
    carBottom(c,0,true);c.pitch=c.roadSight=c.roadAngle;c.roll=Math.asin(c.crossFall);
    c.heave=c.springV=0;c.susp.fill(0);carBottom(c,0,true);p.s=p.progress=s;p.speed=p.sectorTime=0;p.offRoute=false;
    p.bestPosition=s;p.noProgress=0;p.lane=lane||(!p.me?1.35:0);
-   p.scan=p.change=p.overtake=0;p.room=null;p.ringLane=null;p.ringCap=Infinity
+   p.scan=p.change=p.overtake=p.keepRight=0;p.room=null;p.ringLane=null;p.ringCap=Infinity
  }
  function sync(c){
    Object.assign(player,{x:c.x,y:c.y+.07,z:c.z,a:c.a,speed:c.sp})
@@ -240,13 +240,14 @@ const RouteCup=(()=>{
    const r=race={cup:true,course:q,row:{name:q.name},car,riders:[],time:0,countdown:3,
      lap:1,place:3,best:0,finished:false,started:false};
    GrandPrix.perspective(car);
+   const locals=q.mountain&&racePace().passNames;
    let j=0;
    for(let i=0;i<5;i++){
-     const me=i===2,[name,id,color,pace]=me?['你',car.style,car.color,1]:drivers[j++];
+     const me=i===2,[name,id,color,pace]=me?['PP',car.style,car.color,1]:drivers[j];
      const c=me?car:addCar(q.origin.x,q.origin.z,q.origin.a,color,id,false,false);
      c.cupBot=!me;
-     const p={name,car:c,me,bib:i+1,pace,finish:null,next:0,penalty:0};
-     if(me)r.me=p;
+     const p={name:!me&&locals?locals[j]:name,car:c,me,bib:i+1,pace,finish:null,next:0,penalty:0};
+     if(me)r.me=p;else j++;
      r.riders.push(p);
      // Give the last row extra braking distance. A driver still
      // reversing off the line should not be rammed by the rolling start.
@@ -362,7 +363,8 @@ const RouteCup=(()=>{
    const retry=(q.mountain||q.ring)&&p.next===p.retryGate&&p.attempts>=2;
    const offsetLane=passing?3.08:retry&&!(p.front<18)? .44:1.62;
    if(q.ring)RingSprint.pass(r,p,cars);
-   const lane=(q.ring?p.ringLane:q.mountain?Math.sign(p.lane)*offsetLane:p.room??p.lane)*(1-.58*clamp(abs(aim.bend)));
+   const passLane=(p.keepRight||0)>r.time?1.62:Math.sign(p.lane)*offsetLane;
+   const lane=(q.ring?p.ringLane:q.mountain?passLane:p.room??p.lane)*(1-.58*clamp(abs(aim.bend)));
    const x=aim.x+cos(aim.a)*lane,z=aim.z+sin(aim.a)*lane;
    const err=ang(c.a,atan2(x-c.x,c.z-z));
    const rate=clamp(2.082-.031*v,.91,2.096)*c.def.steer;
@@ -386,10 +388,21 @@ const RouteCup=(()=>{
    if(retry)target=min(target*.74,p.attempts>2?11:15);
    // Drivers slow for cars ahead and move to the other side if space opens.
    if(!q.ring&&(!p.scan||p.scan<=r.time)){
-     let front=Infinity,other=false,centre=false,left=-2.65,right=1.55;
+     let front=Infinity,other=false,centre=false,left=-2.65,right=1.55,meeting=false;
      const co=cos(c.a),si=sin(c.a),side=p.lane>0?-1:1;
      for(const b of cars){
-       if(b===c||b.cupDone||b.cupWaiting||b.dead||abs(b.y-c.y)>2.6||abs(b.x-c.x)>25||abs(b.z-c.z)>25)continue;
+       if(b===c||b.cupDone||b.cupWaiting||b.dead)continue;
+       // Pick a gap before the two cars meet, including on a grade.
+       // A car waiting on the opposite side of a hairpin must not cause
+       // a lane change here. Check the route height and local tangent.
+       if(q.mountain&&(b.metroLane?.s.pass||b.streetRow?.[17]===1&&b.streetRow[18]>=3180000&&b.streetRow[18]<3180012)){
+         const dist=hypot(b.x-c.x,b.z-c.z);
+         if(dist<clamp((v+max(b.sp,8))*1.6,30,62)&&(b.x-c.x)*si-(b.z-c.z)*co> -5){
+           const spot=q.at(s+dist);
+           if(abs(spot.y-b.y)<2.72&&hypot(b.x-spot.x,b.z-spot.z)<7.6&&cos(spot.a-b.a)<-.45)meeting=true
+         }
+       }
+       if(abs(b.y-c.y)>2.6||abs(b.x-c.x)>25||abs(b.z-c.z)>25)continue;
        const dx=b.x-c.x,dz=b.z-c.z,along=dx*si-dz*co,cross=dx*co+dz*si;
        if(along< -6||along>24)continue;
        // The street trial shares its road with parked cars and buses. Use
@@ -413,7 +426,9 @@ const RouteCup=(()=>{
      }
      // A car straddling the middle blocks both normal lanes. Pass on the
      // outside instead of repeatedly swapping sides behind the same bumper.
-     if(front<18&&centre&&(q.mountain||p.lane<0)&&abs(aim.bend)<.23){
+     if(meeting){
+        p.keepRight=r.time+.42;p.overtake=0;p.lane=1.62;p.change=r.time+.58
+     }else if(front<18&&centre&&(q.mountain||p.lane<0)&&abs(aim.bend)<.23){
         p.overtake=r.time+(q.mountain?2.7:1.08)
      }else if(!passing&&front<18&&!other&&abs(aim.bend)<.28&&r.time>(p.change||0)){
         p.lane=side*1.62;p.change=r.time+1.4
@@ -424,7 +439,10 @@ const RouteCup=(()=>{
      }
      p.scan=r.time+.1;p.front=front
    }
-   if(!q.ring&&p.front<11)target=min(target,max(3,p.front*1.5));
+   if(!q.ring&&p.front<11){
+     const headway=q.mountain?max(0,(p.front-(c.def.d*.5+2.76))*2.5):max(3,p.front*1.5);
+     target=min(target,headway)
+   }
    const feed=(.095*v+7*sin(c.roadAngle))/(c.def.accel*(1-.23*clamp(v/c.def.speed)));
    const gas=clamp(feed+(target-v)*.21,-1,1);
    return {gas,steer}
@@ -520,7 +538,10 @@ const RouteCup=(()=>{
    if(me.s<35)portal(q.at(34),q.width,true,false,true);
    for(let i=n;i<min(n+2,q.gates.length);i++){
      const p=q.gates[i];
-     if(blip(p,car)<175)portal(p,q.width,n===i,n===i&&i===q.gates.length-1)
+     // On the pass, draw between the guardrails. The timing tolerance and
+     // both starting grids keep their original network measurements.
+     const width=q.mountain?min(q.width,Longquan.halfRoad(42+(q.id==='down'?q.length-p.s:p.s))+.34):q.width;
+     if(blip(p,car)<175)portal(p,width,n===i,n===i&&i===q.gates.length-1)
    }
    for(let i=ceil((me.s+4)/7);i*7<min(q.length,q.gates[n].s+9,me.s+110);i++){
      const v=q.at(i*7);
@@ -531,4 +552,5 @@ const RouteCup=(()=>{
    ringChoice(id,button){return RingSprint.switcher(id,button)},clear(){entry=null}}
 })();
 /* @include gameplay/regatta-art.js */
+/* @include gameplay/regatta-jiuyan.js */
 /* @include gameplay/regatta.js */

@@ -237,11 +237,11 @@ const StreetHud=(()=>{
    }
    else if(stop){
      if(!watching&&(stop.kind!=='food'||stationCD(stop)<=0)&&projects('stop',stop)){
-       const detail=stop.heji?' · '+Daylife.heji.offer(stop):
-         stop.laneSite&&stop.kind==='food'?' · '+ChengduStalls.offer(stop):
-         stop.kind==='food'?' · '+stop.title+' '+(Online.active?'¥'+stop.price:stop.price+' 金币'):
-         stop.kind==='vending'?' · '+stop.title+' '+Leisure.cost+' 金币':stop.title&&stop.kind!=='bench'?' · '+stop.title:'';
-       const dy=stop.laneSite?(stop.kind==='food'?-.29:.27):stop.streetScene?.reserveSeat?-.36:stop.streetScene?.kind==='cake'?.26:stop.streetScene?.13:stop.kind==='flip'?.38:stop.kind==='ear'?-.12:stop.kind==='pebble'?clamp(1.55+sin(player.p)*blip(stop,player),.24,1.38):.82;
+       const detail=stop.tofuBuyer?' · '+Tofu.offer():stop.heji?' · '+Daylife.heji.offer(stop):
+         (stop.laneSite||stop.mealId===11&&stop.menu===13)&&stop.kind==='food'?' · '+ChengduStalls.offer(stop):
+         stop.kind==='food'?' · '+stop.title+' '+Online.money(stop.price):
+         stop.kind==='vending'?' · '+stop.title+' '+Online.money(Leisure.cost):stop.title&&stop.kind!=='bench'?' · '+stop.title:'';
+       const dy=stop.laneSite?(stop.kind==='food'?-.29:.27):stop.streetScene?.reserveSeat?-.36:stop.streetScene?.kind==='cake'?.26:stop.streetScene?.13:stop.kind==='xiangqi'?1.4:stop.kind==='flip'?.38:stop.kind==='ear'?-.12:stop.kind==='pebble'?clamp(1.55+sin(player.p)*blip(stop,player),.24,1.38):.82;
        // On a tall phone the counter is directly behind the thumb buttons.
        // Use the vendor's hat as the anchor, keeping the face in view.
        if(stop.laneSite&&stop.host&&touchUI&&H>W)
@@ -250,7 +250,7 @@ const StreetHud=(()=>{
          const key=keyFor('main',dynamic),verb=Leisure.verb(stop);
          offer(stop,stop.y+1.18,'main',verb);
          if(!best&&key){best={x:round(W*.5),y:round(H*.61),id:'main',key,verb};rank=.45}
-       }else if(stop.kind==='clothes'||stop.heji){
+       }else if(stop.kind==='clothes'||stop.heji||stop.tofu){
          // At arm's length the awning is often above the camera.
          const verb=Leisure.verb(stop)+detail;
          offer(stop,stop.y-.12,'main',verb);
@@ -269,7 +269,7 @@ const StreetHud=(()=>{
      offer(neighbor,neighbor.y+(aidNow()?1.12:2.42),'main',(aidNow()?'救援':Online.active?'打招呼':'邀请同行')+' · '+NeighTalk.nickname(neighbor))
    }
    const c=boardingTarget(),ride=boardingVerb(c);
-   if(ride&&(dynamic||boardButton||!StreetKick.near()&&!(typeof StreetPlay!=='undefined'&&StreetPlay.active('f')))){
+   if(ride&&!(stop?.kind==='xiangqi'&&best)&&(dynamic||boardButton||!StreetKick.near()&&!(typeof StreetPlay!=='undefined'&&StreetPlay.active('f')))){
      if(c.jinjiang||boardButton&&StreetPlay.active('e'))rank=Infinity;
      offer(c,c.y+max(1.7,(c.def?.h||1.5)+.52),'ride',c.jinjiang?ride+' · '+c.name:ride);
    }
@@ -278,7 +278,7 @@ const StreetHud=(()=>{
    const main=id==='main'||id==='classSeat';
    // Bunks are decoded afresh for each query. Compare their stable
    // address on touch too, so a turn to another bed invalidates a tap.
-   activeTarget=id==='classSeat'?stop.o:main?(basket||(stop?.kind==='flatSeat'?(stop.id??stop):null)):c;
+   activeTarget=id==='classSeat'?stop.o:main?(basket||(stop?.kind==='xiangqi'?stop:stop?.kind==='flatSeat'?(stop.id??stop):null)):c;
    activeVerb=verb;
    if(node.hidden)node.hidden=false;
    if(node.dataset.key!==key)node.dataset.key=key;
@@ -308,7 +308,7 @@ const StreetHud=(()=>{
      }
      // The first street tip can land directly on the downward-looking
      // prompt. Keep room for its real line height on short phone screens.
-     if(main&&(stop?.kind==='pebble'||stop?.kind==='hotpot'||stop?.kind==='malt'||stop?.kind==='ear'||stop?.kind==='clothes'||stop?.heji)&&$('onToasts')?.childElementCount)
+     if(main&&(stop?.kind==='xiangqi'||stop?.kind==='pebble'||stop?.kind==='hotpot'||stop?.kind==='malt'||stop?.kind==='ear'||stop?.kind==='clothes'||stop?.heji)&&$('onToasts')?.childElementCount)
        y=max(y,min(H-80,ceil(H*.4)+node.offsetHeight+7));
      // Keep both the projected action and the independent thumb controls
      // usable on short portrait screens, including a wrapped translation.
@@ -337,7 +337,8 @@ const StreetHud=(()=>{
      if(!SceneKeys.invoke(id))return
    }else if(id==='ride'){
      if(typeof SceneKeys==='undefined'||!SceneKeys.boardInput?.())rideKey()
-   }else if(showsBasket()){
+   }else if(target?.kind==='xiangqi')Xiangqi.open(target);
+   else if(showsBasket()){
      if(startBasket(target,true)){node.hidden=true;syncUI()}
    }else streetKey();
    if(!gate&&freeCursor&&!touchUI)playMouse(true)

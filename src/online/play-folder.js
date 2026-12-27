@@ -1,6 +1,7 @@
 // Use the live travel catalogue, including destructible courts and tables.
 // Selecting a venue always opens the same pin, route and live taxi quote.
 const leisure={
+  xiangqi:['xiangqi','走近棋摊围观，点「我来下」接手残局。两个人到齐就能对弈，免费。','Watch a street game or take a seat for free. A second player can take over the other side.'],
   parkRides:[[1670,1672],'人民公园的两种开法。坐上小龙滑车绕一圈，或自己开碰碰车。','Ride the coaster or drive a bumper car in People’s Park.'],
   rowing:[[1673],'在少城码头挑一艘木船。四人船也能一个人划，记得左右换桨。','Find a raft or a wooden boat. You can row a four-seater solo, too.'],
   tennis:['tennis','走进球场按提示操作，可以和路人打，也能等另一名玩家加入。','Follow the court prompt. Play a local or wait for another player.'],

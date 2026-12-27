@@ -12,6 +12,7 @@ const TableSeats=(()=>{
  const count=r=>r.seats.filter(Boolean).length;
  const index=p=>{
    const o=p.streetScene||p.o;
+   if(p.kind==='dice')return Bluff.table;
    if(p.streetScene)return 's:'+Math.round(o.x*10)+':'+Math.round(o.z*10);
    if(o.visitTable)return o.visitTable;
    if(o.tableId!=null)return 'p:'+Online.me.id+':'+o.tableId;
@@ -22,7 +23,7 @@ const TableSeats=(()=>{
      seats:Array(kind==='mahjong'?4:3).fill(null)}
  }
  function fresh(kind,table){
-   const name=kind==='mahjong'?L('四川麻将','Sichuan Mahjong'):L('斗地主','Dou Dizhu');
+   const name=kind==='dice'?L('江风酒馆 · 吹牛骰','Jiangfeng · Liar’s Dice'):kind==='mahjong'?L('四川麻将','Sichuan Mahjong'):L('斗地主','Dou Dizhu');
    return bare(kind,table,name+(Number.isInteger(table)?' · '+(table+1)+L(' 号桌',''):''))
  }
  function clear(repaint=false){
@@ -78,7 +79,8 @@ const TableSeats=(()=>{
    if(r?.locked&&!r.invited)return Online.notice(L('这是好友桌，需要房主邀请。','This is an invite-only table.'));
    const row=r?{...r,seats:r.seats.slice()}:fresh(kind,table);
    if(r&&!r.fee)row.seats[r.seats.indexOf(null)]={name:L('我','You'),id:Online.me.id,ready:true};
-   if(!r&&typeof table==='string'){
+   if(!r&&kind==='dice')row.site=Bluff.site;
+   else if(!r&&typeof table==='string'){
      const o=p.streetScene||p.o;
      row.site={x:o.x,y:p.streetScene?o.y:o.y-.42,z:o.z,a:o.face??o.a??0,placed:!p.streetScene}
    }
@@ -101,8 +103,8 @@ const TableSeats=(()=>{
    return '<details class="seatResult"><summary id="chairReceipt" tabindex="0">'+s.title+'</summary>'+s.rows+'</details>'
  }
  function price(r){
-   return r.fee?L('每局开局预留 ¥','Per hand · ¥')+r.fee+L('，输赢各封顶 ¥',' reserved · Win or lose up to ¥')+r.fee+
-     L('，中途退出不退。',' · No refund for leaving mid-hand.')+' '+L('余额 ¥','Balance ¥')+Online.me.cash:
+   return r.fee?L('每局预留 ','Reserve ')+Online.money(r.fee)+L('，输赢以此为限',' per hand. This caps wins and losses')+
+     L('，中途退出不退。',' · No refund for leaving mid-hand.')+' '+L('余额 ','Balance ')+Online.money(Online.me.cash):
      L('免费 · 不计收支','Free · No cash changes')
  }
  function render(){
@@ -112,8 +114,9 @@ const TableSeats=(()=>{
    const stake=local&&tiles&&!p?.streetScene,amount=stake?Mahjong.money(guard):0;
    const pick=stake?'<div class="seatUnits"><span>'+L('底分','Stake')+'</span>'+BloodBattle.base.map(v=>
      button('unit'+v,v,unit===v,v>amount,' data-ma="unit'+v+'" aria-pressed="'+(unit===v)+'"')).join('')+
-     '<strong class="teaBank">'+L('金币 ','Coins ')+amount.toLocaleString()+'</strong></div>':'';
-   const retrieving=p&&!p.streetScene&&!p.o.houseTable&&!p.o.visitTable&&(local||p.o.tableId!=null&&r.members.length<2);
+     '<strong class="teaBank">'+Online.money(amount)+'</strong></div>':'';
+   const dice=r.kind==='dice';
+   const retrieving=!dice&&p&&!p.streetScene&&!p.o.houseTable&&!p.o.visitTable&&(local||p.o.tableId!=null&&r.members.length<2);
    const invitations=me&&r.kind==='mahjong'&&!r.site&&r.sent&&blank>0&&ActivityNet.seatInvites(r);
    const focus=el.contains(document.activeElement)?document.activeElement.dataset.chair:null;
    const opened=el.querySelector('.seatInvites')?.open,detail=el.querySelector('.seatResult')?.open;
@@ -123,23 +126,26 @@ const TableSeats=(()=>{
        L('可等玩家入座，也可点空位或按 F 叫一位路人','Wait for players, tap a seat or press F for one local')):
      r.seats.some(h=>h?.away)?L('等待牌友重新连接','Waiting for a player to reconnect'):
      paid&&r.members.some(m=>!m.ready)?L('等大家确认费用后开局','Waiting for everyone to confirm the fee'):
+     dice?L('等同桌准备好，一起摇盅','Waiting for the other players'):
      r.between?L('同桌续局','Staying at this table'):L('即将发牌','Dealing soon');
-   const title=tiles?L('四川麻将','Sichuan Mahjong'):L('斗地主','Dou Dizhu');
+   const title=dice?L('江风酒馆 · 吹牛骰','Jiangfeng · Liar’s Dice'):tiles?L('四川麻将','Sichuan Mahjong'):L('斗地主','Dou Dizhu');
    let buttons=button('out',L('离桌','Leave'));
-   if(q.consent||q.fail)buttons+=button('join',paid?L('入座 · 开局扣 ¥','Join · ¥')+r.fee:L('重新入座','Retry'),true,paid&&Online.me.cash<r.fee);
+   if(q.consent||q.fail)buttons+=button('join',paid?L('入座 · 开局扣 ','Join · ')+Online.money(r.fee):L('重新入座','Retry'),true,paid&&Online.me.cash<r.fee);
    else{
      if(retrieving)buttons+=button('collect',L('收回麻将桌','Pack up'),false,!!q.joining,' data-ma="retrieve"');
      if(blank>0)buttons+=button('call',L('F　叫一位路人','F　Invite a local'),true,stake&&unit>amount||!!q.leaving);
-     if(me&&!me.ready)buttons+=button('ready',paid?L('同意本局预留 ¥','Reserve ¥')+r.fee:L('准备好了','Ready'),true,paid&&Online.me.cash<r.fee);
+     if(me&&!me.ready)buttons+=button('ready',paid?L('同意本局预留 ','Reserve ')+Online.money(r.fee):L('准备好了','Ready'),true,paid&&Online.me.cash<r.fee);
    }
    const model='<header><h2>'+title+'</h2><span>'+L('第 ','Hand ')+r.hand+L(' 局','')+'　'+count(r)+' / '+r.cap+'</span></header>'+
      summary()+'<div class="seatMat count'+r.cap+'">'+r.seats.map((_,j)=>seat((first+j)%r.cap,j)).join('')+
-     '<div class="seatCentre" aria-hidden="true">'+(tiles?'<i>筒</i><i>萬</i><i>条</i>':'<i>♣</i><i>♥</i><i>♠</i>')+'</div></div>'+
+     '<div class="seatCentre" aria-hidden="true">'+(dice?'<i>⚄</i><i>⚀</i><i>⚃</i>':tiles?'<i>筒</i><i>萬</i><i>条</i>':'<i>♣</i><i>♥</i><i>♠</i>')+'</div></div>'+
      '<p role="status">'+text+' <b data-seat-clock></b></p>'+pick+
-     (stake?'':'<small class="seatFee">'+price(r)+'</small>')+
+     (stake?'':'<small class="seatFee">'+(dice?L('每人五颗 · 输家喝一口 · 免费','Five dice each · Loser takes a sip · Free'):price(r))+'</small>')+
      '<footer>'+buttons+'</footer>'+(invitations?'<details class="seatInvites clubNet"><summary id="chairInvite" tabindex="0">'+L('邀请街坊','Invite friends')+'</summary>'+invitations+'</details>':'');
    el.innerHTML='<section class="seatPanel" role="dialog" aria-modal="true" aria-label="'+title+'">'+
-     (q.confirm?'<h2>'+L('确认离桌？','Leave this table?')+'</h2><p>'+L('空位将留给其他玩家，未开局不扣款。','Your seat will be released. No charge before the deal.')+
+     (q.confirm?'<h2>'+L('确认离桌？','Leave this table?')+'</h2><p>'+
+       (dice?L('离开后，其他人就可以坐这个位置了。','Your seat will be available to others.'):
+         L('空位将留给其他玩家，未开局不扣款。','Your seat will be released. No charge before the deal.'))+
        '</p><footer>'+button('back',L('继续等候','Stay'),true)+button('leave',L('确认离桌','Leave'))+'</footer>':model)+'</section>';
    if(opened&&el.querySelector('.seatInvites'))el.querySelector('.seatInvites').open=true;
    if(detail&&el.querySelector('.seatResult'))el.querySelector('.seatResult').open=true;
@@ -154,7 +160,7 @@ const TableSeats=(()=>{
    if(i==null)i=r.seats.findIndex((s,k)=>!s&&!pending.has(k));
    if(!Number.isInteger(i)||i<0||i>=r.cap||r.seats[i]||pending.has(i))return;
    if(local){
-     r.seats[i]={name:(r.cap===4?['','阿程','老唐','小苏']:['','蓉姐','川哥'])[i],bot:true};
+     r.seats[i]={name:(r.kind==='dice'?['',L('老唐','Tang'),L('小苏','Su')]:r.cap===4?['','阿程','老唐','小苏']:['','蓉姐','川哥'])[i],bot:true};
      if(count(r)===r.cap){
        const {begin,unit}=q;clear();begin(unit);return
      }
@@ -239,6 +245,7 @@ const TableSeats=(()=>{
    if(!q)return false;
    if(gate!==q.r.kind||!q.el?.isConnected){q=null;return false}
    const now=performance.now(),r=q.r;
+   if(q.local&&r.kind==='dice'&&!liveStop(q.p)){clear(true);return true}
    // Wallet and seat updates use separate messages. A refund may also
    // newly enable consent, even if no other player changes seats.
    let dirty=r.fee>0&&q.balance!==Online.me?.cash||r.sent&&q.peers!==Online.peers?.size;

@@ -17,13 +17,15 @@ const phoneShelf=(()=>{
      ['campusCS',()=>CampusCS.open(home),online],
      ['weekend',()=>Saturday.open(home)],['ping',chooseVenue],['beach',chooseVenue],
      ['tennis',chooseVenue],['parkRides',chooseVenue],['rowing',chooseVenue],
+     ['xiangqi',chooseVenue],
      ['tower',()=>PhoneTower.open()],['friends',()=>friends(),online]
    ],
    dock:[['dialer',()=>arrears()],['messages',()=>messages()],['photos',()=>photoRoll()],['camera',()=>cameraApp()]],
    work:[
      ['sell',()=>salesList()],['dev',()=>commute()],['cake',()=>cakeShop()],
      ['driver',motor],['takeout',field],['jobs',field],
-     ['boss',boss] // Historical shortcut in both Jobs and the online grid.
+     ['boss',boss], // Historical shortcut in both Jobs and the online grid.
+     ['jelly',quayListing],['sticks',quayListing]
    ],
    mall:[['kit',field],['shop',motor],['buyHome',()=>homeList(true)],['boards',()=>BoardNet.shop(),online]],
    // The wallet card, low-ammo alert and current-job shortcuts aren't tiles.

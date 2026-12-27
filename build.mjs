@@ -98,17 +98,17 @@ document.body.appendChild(code);code.remove();window.siegeWatch?.()
     return loader;
   });
 }
-export function unpack(html) {
+export function unpack(html, options) {
   return replaceGame(html, game => {
     if (game.startsWith(signature)) {
       const parts = /const raw=decodeCity\('([^']*)',(\d+),'([^']+)'\);/.exec(game);
       if (!parts || parts[3]!==alphabet) throw new Error('Missing compressed city');
-      return gunzipSync(decodeCity(parts[1],Number(parts[2]),alphabet)).toString('utf8');
+      return gunzipSync(decodeCity(parts[1],Number(parts[2]),alphabet),options).toString('utf8');
     }
     if (!game.startsWith(legacy)) return game;
     const data = /const bytes=atob\('([A-Za-z0-9+/=]+)'\)/.exec(game)?.[1];
     if (!data) throw new Error('Missing compressed city');
-    return gunzipSync(Buffer.from(data, 'base64')).toString('utf8');
+    return gunzipSync(Buffer.from(data, 'base64'),options).toString('utf8');
   });
 }
 

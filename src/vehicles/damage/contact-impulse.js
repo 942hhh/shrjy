@@ -68,6 +68,7 @@ const RoadImpulse=(()=>{
    const solveX=p.x-q.cx,solveZ=p.z-q.cz;
    const hit=solve(c,null,nx,nz,solveX,solveZ,0,0,vx,vz,0,0,friction,stopped?rebound:0,stopped?0:retain);
    if(hit.jn>.00001)writeYaw(c,hit.wx);
+   if(hit.jn>0&&typeof Tofu!=='undefined')Tofu.hit(c,hypot(hit.jn,hit.jt));
    return hit
  }
  function velocity(c){
@@ -113,6 +114,7 @@ const RoadImpulse=(()=>{
  }
  function push(c,h,other=false){
    if(!h.jn)return;
+   if(typeof Tofu!=='undefined')Tofu.hit(c,other?hypot(h.bx,h.bz):hypot(h.jn,h.jt));
    if(other){
      if(!c.dynamics){c.vx+=h.bx;c.vz+=h.bz;writeYaw(c,h.wx2);return}
      const v=velocity(c);setVelocity(c,v.x+h.bx,v.z+h.bz,h.wx2)

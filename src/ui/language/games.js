@@ -657,7 +657,7 @@ lex(`
 三家胡或牌墙摸完结算|End after three wins or an empty wall
 流局查花猪|Check void suits on a draw
 未听者退杠分|Unready players refund Kongs
-金币仅在本局游戏有效|Coins last only for this session
+蓉币仅在本局游戏有效|Rongbi last only for this session
 知道了|Got it
 要先离桌吗|Leave the table?
 余下的牌由电脑代打|The computer will play your hand

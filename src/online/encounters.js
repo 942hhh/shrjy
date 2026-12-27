@@ -34,6 +34,7 @@ const FieldNet=(()=>{
    g.packNoticed=new Set(g.packCells.filter(Boolean));syncUI()
  }
  function select(k,automatic=false){
+   if(typeof Christmas!=='undefined'&&Christmas.area())return;
    if(!Object.hasOwn(bag.ammo||{},k))return;
    if(!automatic)AutoEquip.cancel();
    const g=guard;clips.set(g.path,g.clip);
@@ -177,9 +178,11 @@ const FieldNet=(()=>{
    switch(m.t){
     case 'field.clothes':return ClothesShop.receipt(m);
     case 'field.streetCrash':return StreetImpacts.receive(m);
-    case 'field.eating':return Daylife.eating(m.id,m.order,m.ms);
+    case 'field.skewer':return Skewer.receipt(m);
+    case 'field.tofu':return Tofu.receipt(m);
+    case 'field.eating':return Daylife.eating(m.id,m.order,m.ms,m.toppings);
     case 'field.mealEnd':return Daylife.cancelled(m.order,m.reason);
-    case 'field.meal':return Daylife.served(m.id,m.amount,m.order,'',m.energy);
+    case 'field.meal':return Daylife.served(m.id,m.amount,m.order,'',m.energy,m.toppings);
     case 'field.find':return Hunt.find(m);
     case 'field.boss':return BossAtlas.update(m.states);
     case 'field.blast':return BossView.blast(units.find(n=>n.id===m.unit),m);
@@ -266,6 +269,7 @@ const FieldNet=(()=>{
       if(receipts.has(m.id)&&!asked.has(m.id))return;
       if(receipts.size>=128)receipts.delete(receipts.values().next().value);
       receipts.add(m.id);
+      globalThis.ParkStats?.pickup(m.kind||'gun');
       const gearInHand=AutoEquip.pickup(m);
       drops=drops.filter(o=>o.id!==m.id);asked.delete(m.id);sfx('chime',.7);guard.bloom=.24;
       if(m.kind){
@@ -276,6 +280,7 @@ const FieldNet=(()=>{
           const worn=item.slot==='bag'&&!guard.kit.wear.bag;
           if(worn||!gearInHand)Online.notice((worn?Pack.txt('自动穿戴 ','Equipped '):Pack.txt('拾取 ','Picked up '))+Pack.itemName(m.key))
         }
+        if(m.kind==='orb')Online.notice((window.parkLanguage?.en?'Capture orbs +':'精灵球 +')+m.qty);
         if(m.kind==='gun')Online.notice('拾取 '+title(m.key));
         if(m.kind==='plate')Online.notice('拾取护甲片　+'+m.qty);
         if(m.kind==='ammo')Online.notice(title(m.key)+'　+'+m.qty+' 发'+(m.stored?' · 已存入备用弹药':''));
@@ -316,7 +321,8 @@ const FieldNet=(()=>{
  const cross=M();
  const {dropArt,dropGrade}=ItemGrade;
  const dropTint=o=>o.kind==='cash'?'#ffce63':ItemGrade.hud(dropGrade(o));
- const dropName=o=>o.kind==='gear'?Pack.itemName(o.key):o.kind==='gun'?title(o.key):o.kind==='cash'?money(o.qty):o.kind==='plate'?'护甲片 +'+o.qty:title(o.key)+' · '+o.qty+' 发';
+ const dropName=o=>o.kind==='orb'?(window.parkLanguage?.en?'Capture orb':'精灵球')+' ×'+o.qty:
+   o.kind==='gear'?Pack.itemName(o.key):o.kind==='gun'?title(o.key):o.kind==='cash'?money(o.qty):o.kind==='plate'?'护甲片 +'+o.qty:title(o.key)+' · '+o.qty+' 发';
  function draw(){
    if(!Online.me||Online.me.activity)return;
    for(const n of units)if(n.bounty)BossView.draw(n);else beast(n);
@@ -490,7 +496,7 @@ const FieldNet=(()=>{
    if(j&&!!routes[j.id]?.[9]!==food)return card(hint('已有进行中的'+(food?'跑腿':'外卖')+'订单，一次只能接一单。')+
      btn('switch',food?'查看跑腿订单':'查看外卖订单',true));
    return (food&&!j?hint(bike.owned?'首单赠骑手黄外套。接单免费送电瓶车，也可稍后换车。':'首单送电瓶车和骑手黄外套，送完也归你。'):'')+
-    hint((food?'步行、骑车或开车，在小吃摊 14 米内取餐，到收餐点 24 米内送达。':'步行或开车靠近地面入口，园区 48 米、城区地标 60 米内自动交接。')+'再送 '+next+' 单加奖 ¥1,500。')+
+    hint((food?'步行、骑车或开车，在小吃摊 14 米内取餐，到收餐点 24 米内送达。':'步行或开车靠近地面入口，园区 48 米、城区地标 60 米内自动交接。')+'再送 '+next+' 单加奖 1,500 蓉币。')+
     (food&&j&&!j.bikeReady?card(btn('scooter','免费送电瓶车到身边',true)+(bike.swap?hint('送车时，当前停放的私家车将送回车库。'):'')):'')+
     (!food&&stamps.length?card(row('成都印章　'+total+' / '+stamps.length,total<stamps.length?'集齐 +'+money(tourPaid):'已领 '+money(tourPaid))+
       '<progress aria-label="成都印章" style="width:100%;accent-color:#43ddc5" max="'+stamps.length+'" value="'+total+'"></progress>'+
@@ -581,14 +587,16 @@ const FieldNet=(()=>{
  // Four bits identify the weapon, seven carry pitch, and two carry the
  // melee/swim poses. Other people need no per-limb network updates.
  function pose(){
-   const held=guard.slot===0&&tool===0&&!AutoEquip.held(guard)?1+poseGuns.indexOf(guard.path):0;
+   const held=!player.swim&&typeof Skewer!=='undefined'&&Skewer.held(guard)?15:
+     guard.slot===0&&tool===0&&!AutoEquip.held(guard)?1+poseGuns.indexOf(guard.path):0;
    const pitch=typeof BodyFacing!=='undefined'?BodyFacing.pitch(player):player.p;
    return held|(clamp(round(pitch*40+63),0,127)<<4)|(player.strike>.15||punchTime>.24?2048:0)|(player.swim?4096:0)
  }
- function weapon(bits){return poseGuns[(bits&15)-1]}
- function meal(id){
-   if(Online.arena||!Online.active||!Number.isInteger(bag.order))return;
-   if(!send('buy',{kind:'meal',id,order:bag.order}))Online.notice('连接恢复后再试')
+ function weapon(bits){return (bits&15)===15?undefined:poseGuns[(bits&15)-1]}
+ function meal(id,toppings){
+   if(Online.arena||!Online.active||!Number.isInteger(bag.order))return false;
+   if(send('buy',{kind:'meal',id,order:bag.order,...(toppings&&{toppings})}))return true;
+   Online.notice('连接恢复后再试');return false
  }
  function finishMeal(order,cancel=false){
    return send('mealAction',{order,cancel,finish:!cancel})

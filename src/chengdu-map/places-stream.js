@@ -6,18 +6,74 @@
  const phoneView=()=>typeof MobileScene==='undefined'?null:MobileScene?.view;
  const BOX=1,POST=2,RING=3,ROD=4,LETTER=5,FACE=6,TRIANGLE=7;
  function detailPlan(){return {plan:[],rows:0,v:{length:0},i:{length:0}}}
+ // Only the phone keeps distant plans after painting. Intern pairs of
+ // words, so -0, the last bit of a coordinate and NaN payloads all survive.
+ // Work space is shared by the synchronous writer, never retained per site.
+ let detailBook;
+ function packDetail(pages,length){
+   const page=pages.at(-1);
+   if(!phoneView()||!page||page.ids)return;
+   if(!detailBook){
+     const row=new Float64Array(16);
+     detailBook={slots:new Uint16Array(4096),codes:new Uint16Array(2048),
+       values:new Uint32Array(4096),row,words:new Uint32Array(row.buffer),spare:null}
+   }
+   const {slots,codes,values}=detailBook,src=new Uint32Array(page.buffer);
+   slots.fill(0);
+   let count=0;
+   for(let i=0;i<length;i++){
+     const a=src[2*i],b=src[2*i+1];
+     let slot=Math.imul(a^b,0x9e3779b1)>>>20;
+     while(slots[slot]){
+       const p=2*(slots[slot]-1);
+       if(values[p]===a&&values[p+1]===b)break;
+       slot=(slot+1)&4095
+     }
+     if(!slots[slot]){
+       values[count*2]=a;values[count*2+1]=b;
+       slots[slot]=++count
+     }
+     codes[i]=slots[slot]-1
+   }
+   // At most 2,048 entries. One backing store covers the dictionary and
+   // indices. A nearly unique page can cost less as plain doubles.
+   const Type=count<=256?Uint8Array:Uint16Array;
+   const bytes=count*8+length*Type.BYTES_PER_ELEMENT;
+   if(bytes<length*8){
+     const buffer=new ArrayBuffer(bytes);
+     const bits=new Uint32Array(buffer,0,count*2),ids=new Type(buffer,count*8);
+     bits.set(values.subarray(0,count*2));ids.set(codes.subarray(0,length));
+     pages[pages.length-1]={bits,ids}
+   }else{
+     if(length===page.length)return;
+     pages[pages.length-1]=page.slice(0,length)
+   }
+   detailBook.spare=page
+ }
  function reserveDetail(quads,triangles,...row){
-   // Small pages of doubles keep the original transforms without retaining
-   // a JS array and several short-lived points for every remote face.
    const offset=(target.rows++&127)*16;
-   if(!offset)target.plan.push(new Float64Array(2048));
+   if(!offset){
+     const spare=detailBook?.spare;
+     if(spare)detailBook.spare=null;
+     target.plan.push(spare?spare.fill(0):new Float64Array(2048))
+   }
    target.plan.at(-1).set(row,offset);
+   if(offset+16===2048)packDetail(target.plan,2048);
    target.v.length+=12*quads+9*triangles;
    target.i.length+=6*quads+3*triangles
  }
  function paintDetail(rows,start,end){
    for(let i=start;i<end;i++){
-     const b=rows[i>>7],p=(i&127)*16;
+     let b=rows[i>>7],p=(i&127)*16;
+     // Decode one primitive only. A frame can end inside this page.
+     if(b.ids){
+       const {ids,bits}=b,{row,words}=detailBook;
+       for(let j=0;j<16;j++){
+         const k=2*ids[p+j];
+         words[2*j]=bits[k];words[2*j+1]=bits[k+1]
+       }
+       b=row;p=0
+     }
      switch(b[p]){
        case BOX:box(b[p+1],b[p+2],b[p+3],b[p+4],b[p+5],b[p+6],b[p+7],b[p+8],b[p+9]);break;
        case POST:drum(b[p+1],b[p+2],b[p+3],b[p+4],b[p+5],b[p+6],b[p+7],b[p+8],b[p+9],b[p+10],b[p+11],b[p+12]);break;
@@ -39,6 +95,7 @@
  function detailMesh(site){
    const plan=site.detail,mesh=attach(plan,site.name+' · 近景');
    if(!mesh||!plan.plan)return mesh;
+   if(plan.rows&127)packDetail(plan.plan,(plan.rows&127)*16);
    queueDetail({site,mesh,plan});
    return mesh
  }

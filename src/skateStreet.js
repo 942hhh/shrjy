@@ -79,7 +79,7 @@ const SkateStreet=(()=>{
  function startRide(b){
    const o=player;
    if(o.skate?.seed===b.seed)return;
-   o.skate={a:o.a,p:0,speed:0,push:0,turn:0,brake:0,fall:0,seed:b.seed,
+   o.skate={a:o.a,p:0,speed:0,push:0,turn:0,brake:0,fall:0,seed:b.seed,sandbox:!Online.active&&!!b.sandbox,
      anchor:{x:o.x,y:o.y,z:o.z,a:o.a},time:0,repeat:0,energy:0};
    o.vx=o.vz=o.speed=0;o.gait=null;
    holding=aiming=handFire=fireKey=false;lastJump=-10;
@@ -141,7 +141,13 @@ const SkateStreet=(()=>{
  }
  function rest(b){
    const id=--serial;
-   placed.set(id,{id,x:b.x,y:b.y,z:b.z,a:b.a,lean:0,seed:b.seed,until:sim+240});
+   placed.set(id,{id,x:b.x,y:b.y,z:b.z,a:b.a,lean:0,seed:b.seed,sandbox:!!b.sandbox,until:sim+240});
+   index()
+ }
+ function clearSandbox(){
+   if(Online.active)return;
+   if(player?.skate?.sandbox)endRide();
+   for(const [id,b] of placed)if(b.sandbox)placed.delete(id);
    index()
  }
  // D4's west entrance includes a raised public arcade, with its own
@@ -150,17 +156,17 @@ const SkateStreet=(()=>{
    return Number.isFinite(y)&&(abs(y)<=.45||y>0&&y<=.78&&D4Access.inside(x,z))
  }
  function apply(kind,b){
-   if(kind==='place'){rest(b);setBag(0)}
+   if(kind==='place'){rest(b);if(!b.sandbox)setBag(0)}
    else if(kind==='off'){
      const s=player.skate;
      const here=!player.swim&&player.ground&&surfaceOK(player.x,player.y,player.z)&&
        !overWater(player.x,player.z)&&!obAt(player.x,player.y+.025,player.z,.18,.4,.04);
-     rest({...(here?player:s.anchor),a:s.a,seed:s.seed});endRide()
+     rest({...(here?player:s.anchor),a:s.a,seed:s.seed,sandbox:s.sandbox});endRide()
      if(!here)toast(msg('滑板已放回上板处','Board returned to where you started'))
    }else{
      if(b.id>=0)hidden.set(b.id,sim+180);else placed.delete(b.id);
      index();
-     if(kind==='take')setBag(b.seed);else startRide(b)
+     if(kind==='take'){if(!b.sandbox)setBag(b.seed)}else startRide(b)
    }
    result(kind,'');return true
  }
@@ -177,6 +183,7 @@ const SkateStreet=(()=>{
  }
  function take(id){
    const b=near();if(!b||b.id!==id)return false;
+   if(b.sandbox&&!Online.active)return act('take',b);
    if(guard.skateboard){result(null,'owned');return false}
    return Pack.canGain(guard,'skate-0')&&act('take',b)
  }
@@ -185,12 +192,15 @@ const SkateStreet=(()=>{
  }
  function off(){return !!player?.skate&&act('off')}
  function place(){
-   if(op||!guard?.skateboard)return false;
+   // A free copy can use the player's board art without spending the original.
+   const sandbox=!Online.active&&!Online.arena&&!!guard?.rushMode;
+   const seed=guard?.skateboard||(sandbox?17451:0);
+   if(op||!seed)return false;
    if(!walking(true)){toast(msg('先回到平地再放板','Return to level ground first'));return false}
    const o=player;
    for(const d of [1.18,.85,1.6])for(const yaw of [0,.62,-.62,1.17,-1.17]){
      const a=o.a+yaw,x=o.x+d*sin(a),z=o.z-d*cos(a),y=floorAt(x,o.y+.06,z,.15);
-     const b={x,y,z,a:wrap(o.a),seed:guard.skateboard};
+     const b={x,y,z,a:wrap(o.a),seed,sandbox};
      if(!surfaceOK(x,y,z)||abs(y-o.y)>.28||!accessible(b))continue;
      let blocked=false;
      around(b,.92,()=>blocked=true);
@@ -281,7 +291,7 @@ const SkateStreet=(()=>{
    });
    if(player.skate&&modeCam===0&&!vehicle)SkateArt.board(player.x,player.y,player.z,player.skate.a,0,player.skate.seed)
  }
- return {take,ride,place,off,near,drive,after,sceneKeys,receive,peer,reset,update,draw,
+ return {take,ride,place,off,near,drive,after,sceneKeys,receive,peer,reset,update,draw,clearSandbox,
    brake:v=>holding=!!v,busy:()=>!!op}
 })();
 /* @include ui/skate-hud.js */

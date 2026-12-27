@@ -23,7 +23,9 @@ function exploreKeys(e,k){
  }
  if(gate==='tennis')return Tennis.key(e,k);
 
+ if(gate==='dice')return Dice.key(e,k);
  if(gate==='clothes')return ClothesShop.key(e,k);
+ if(gate==='dessert')return ChengduStalls.dessert.key(e,k);
  if(Ideas.key(e,k)||GrandPrix.key(e,k)||OrbTeam.key(e,k))return true;
  if(gate==='angling')return Angling.key(e,k);
  if(gate==='mahjong')return Mahjong.key(e,k);
@@ -50,9 +52,9 @@ function exploreKeys(e,k){
     }else if(k==='ArrowRight'||k==='ArrowLeft'){
       e.preventDefault();
       atlasView?.guide?.browse();
-      // The food and boss lists temporarily collapse neighbouring filters.
+      // Compact directories temporarily collapse neighbouring filters.
       // Read the normal row order while retaining viewport and disabled rules.
-      const guide=$('atlasGuide'),compact=guide.classList.contains('foodMode')?'foodMode':guide.classList.contains('bossMode')?'bossMode':'';
+      const guide=$('atlasGuide'),compact=['foodMode','bossMode','checkinMode'].find(name=>guide.classList.contains(name));
       if(compact)guide.classList.remove(compact);
       const filters=Array.from(document.querySelectorAll('#atlasTabs button:not(:disabled),#mapKinds button:not(:disabled)'))
         .filter(b=>b.getClientRects().length&&!b.closest('[hidden],[inert],[aria-hidden="true"]'));

@@ -3,7 +3,7 @@
 const BumperPark=(()=>{
  const R=bumperRules(),{X,Z}=R;
  let s=R.create(),ride=null,pending=0,watch=0,models=null;
- const offer={kind:'bumper',x:X,y:.55,z:Z+9.67,o:{},verb:'玩碰碰车',title:R.fee+' 币 · '+R.seconds+' 秒'};
+ const offer={kind:'bumper',x:X,y:.55,z:Z+9.67,o:{},verb:'玩碰碰车',title:R.fee+' 蓉币 · '+R.seconds+' 秒'};
  /* @include gameplay/bumper-art.js */
  function near(){
    if(!guard||gate||race||Online.arena||vehicle||!player?.ground||!R.at(player)||!(Online.active||Online.solo))return;
@@ -44,7 +44,7 @@ const BumperPark=(()=>{
      if(!Online.send({t:'bumper.join',ticket:pending})){pending=0;toast('网络不稳，请稍后再试')}
      return
    }
-   if(!Online.spendSolo(R.fee,'人民公园碰碰车 · '+R.seconds+' 秒'))return toast('游戏币不足');
+   if(!Online.spendSolo(R.fee,'人民公园碰碰车 · '+R.seconds+' 秒'))return toast('蓉币不足');
    s=R.create();watch=0;
    R.seat(s.cars[0],'solo',Online.solo.name);
    boardRide(0,false)
@@ -62,8 +62,8 @@ const BumperPark=(()=>{
  function done(score,gain,end){
    if(!ride)return;
    release();
-   if(window.parkLanguage?.en)return toast((end?'Time’s up':'Left early')+' · '+score+' pts'+(gain?' · +'+gain+' coin'+(gain===1?'':'s'):''),4);
-   toast((end?'碰碰车时间到':'提前退场')+' · 碰撞 '+score+' 分'+(gain?' · 奖励 '+gain+' 币':''),4)
+   if(window.parkLanguage?.en)return toast((end?'Time’s up':'Left early')+' · '+score+' pts'+(gain?' · +'+gain+' Rongbi':''),4);
+   toast((end?'碰碰车时间到':'提前退场')+' · 碰撞 '+score+' 分'+(gain?' · 奖励 '+gain+' 蓉币':''),4)
  }
  function leave(){
    if(!ride)return;
@@ -152,7 +152,7 @@ const BumperPark=(()=>{
      const drive=padActive?(en?'LS steer · RT gas · Hit to score':'左摇杆转向 · RT 加速 · 撞车得分'):
        touch?(en?'Steer · Tap gas to bump':'滑动转向 · 踩油门碰车'):(en?'WASD · Bump to score':'WASD 驾驶 · 主动撞车得分');
      const help=q.time>R.seconds-4?drive+(exit?' · '+exit:''):
-       (exit?exit+' · ':'')+(en?'Finish · 1 coin/4 pts, max 4':'完赛每 4 分奖 1 币，最多 4 币');
+       (exit?exit+' · ':'')+(en?'Finish · 1 Rongbi/4 pts, max 4':'完赛每 4 分奖 1 蓉币，最多 4 蓉币');
      worldText(help,x,y+14,'#fcfaf1',11);
      pen.restore()
    }

@@ -71,7 +71,7 @@ function hide(d){
 }
 function freeStandin(n){
  silenceWalker(n);n.seated=n.pooled=true;n.captured=false;
- n.orbKey=n.orbTitle=null;n.backAt=null;n.partner=null;
+ n.orbKey=n.orbTitle=null;n.backAt=null;n.partner=null;n.orbReleasedByMe=false;
  n.character=n.characterId=null;n.orbEcho=false;n.streetDown=null;
  const i=cast.indexOf(n);if(i>=0)cast.splice(i,1);
  if(!spareWalks.includes(n))spareWalks.push(n)
@@ -194,7 +194,7 @@ function release(item,x,y,z,remote=false){
  }
  const p=n.partner,a=atan2(player.x-x,player.z-z);
  if(live){releasedWalks.set(item.key,n);if(!remote&&!Object.isFrozen(item))item.n=n}
- Object.assign(n,{x,y,z,a,heading:a,seated:false,captured:false,look:0,panic:0,wait:2.73,stay:sim+3.04,stuck:0,
+ Object.assign(n,{x,y,z,a,heading:a,seated:false,captured:false,orbReleasedByMe:!remote,look:0,panic:0,wait:2.73,stay:sim+3.04,stuck:0,
    angry:0,tilt:0,speed:0,vx:0,vy:0,vz:0,wave:0,strike:0,step:0,sleep:0,swim:false,backAt:sim});
  Object.assign(p,{out:true,rise:.27,fold:0,scale:.04,clock:0,turn:0,target:null,check:0,rest:0,arm:0,lift:0,hit:false});
  const en={coder:'Wait… which branch am I on?',courier:'Huh? Did the delivery address change?',

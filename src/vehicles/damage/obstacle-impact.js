@@ -6,13 +6,14 @@ const RoadLoad=(()=>{
    cone:[.65,.8],chair:[2,3],bin:[3,5],bench:[5,10],cart:[3.4,6.8],stool:[.67,.76],sign:[6,13],meter:[6,14],
    barrier:[7,17],hydrant:[10,34],stop:[19,95],pole:[14,66],lamp:[14,66],
    signal:[18,87],tree:[22,128],hedge:[6,17],curb:[13,55],bollard:[28,160],
-   rail:[37,255],median:[42,275],lining:[76,660],fitting:[7,20],
+   rail:[37,255],passRail:[6,18],median:[42,275],lining:[76,660],fitting:[7,20],
    foliage:[4,12],wood:[8,23],glass:[8,25],metal:[22,155],stone:[31,279],
    wall:[44,540],core:[168,1580],race:[105,1880],fixed:[Infinity,Infinity]
  };
  function rating(o,mat){
    if(o.streetSet)return limits[o.type];
    if(o.terrain||o.deck||o.footRails||!o.draw?.length||o.type==='floor'||o.type==='pave')return limits.fixed;
+   if(o.passRail)return limits.passRail;
    if(o.raceRail)return limits.race;
    if(o.type==='pillar'||o.type==='girder'||o.type==='span')return limits.core;
    if(o.roadLow||o.flowerBase)return limits.hedge;
@@ -82,6 +83,23 @@ const RoadLoad=(()=>{
    shadowDirty=reflectDirty=bedDirty=true;
    return true
  }
+ // A failed joint gives way once, not on every tyre step. Even a fast
+ // scrape along the rail needs a real closing component across the road.
+ function passImpact(c,o,vn,impulse,vx,vz){
+   if(!c||c.dead||c.motorRemote||c.streetMirror||o.dead||!race&&Circuits.practice())return false;
+   if(race){
+     if(!race.course?.mountain||!race.started||race.finished||
+        c!==race.car&&(race.online||!c.cupBot||c.cupDone||c.cupWaiting||
+          !race.riders.some(r=>r.car===c&&r.finish==null&&!r.out)))return false
+   }else if(Online.active&&(!Online.connected||Online.arena||c!==vehicle||Online.me?.ride?.seat!==0||RaceProtection.part(o)))return false;
+   // At a joint the end cap can point down the road. Use the weaker of
+   // the contact normal and the span normal to avoid tearing it off end-on.
+   const across=min(vn,abs(vx*o.oc-vz*o.os));
+   if(across<6)return false;
+   const recent=c.passContactUntil>sim;
+   c.passContactUntil=sim+.35;
+   return !recent&&rnd()<clamp(.12+.055*(min(across,impulse)-6),.12,.94)
+ }
  function assess(q,mass,height,vx,vz){
    const o=q.o,{p,nx,nz}=surface(o,q,height,vx,vz);
    const w=q.car?RoadImpulse.omega(q.car):0;
@@ -94,19 +112,35 @@ const RoadLoad=(()=>{
    const driver=q.car||q.pilot;
    const street=typeof Online!=='undefined'&&Online.active&&!Online.arena&&Online.me?.ride?.seat===0&&
      driver===vehicle&&!driver.motorRemote&&!race&&!Circuits.practice();
-   const scale=street?2:1,part=street&&o.railPart||o,lot=street&&o.parcel;
+   const scale=street?2:1,part=street&&o.railPart||o;
+   // Propagate the same contact to solo parcels. Traffic, remote cars,
+   // races and passengers cannot issue a second demolition request.
+   const solo=o.parcel&&(typeof Online==='undefined'||!Online.active)&&driver&&
+     driver===vehicle&&!driver.motorRemote&&!race&&!Circuits.practice();
+   const lot=(street||solo)&&o.parcel;
    const mat=part.fracture||(part.type==='guardrail'?'metal':part.draw?.length?PropDebris.material(part):'stone');
    const [I,K]=lot?limits.wall:rating(part,mat);
-   const protectedRail=o.raceRail&&(race||Circuits.practice());
-   const enough=!protectedRail&&impulse*scale>=I&&energy*scale>=K&&
+   const protectedRail=o.raceRail&&!o.passRail&&(race||Circuits.practice());
+   // A light car at 80 km/h can chip a wall without overcoming the
+   // threshold for pushing through a structural member.
+   const work=o.passRail?impulse>=I&&energy>=K&&passImpact(q.car,o,vn,impulse,pointVx,pointVz):
+     impulse*scale>=I&&energy*scale>=K;
+   const enough=!protectedRail&&(work||!!lot&&vn>=22&&mass>=.75)&&
      !(typeof SchoolGuard!=='undefined'&&SchoolGuard.target(lot||part,p));
    // A streamed wall stays solid until the room confirms its local cut.
    // Never grant a demolition bonus just for submitting the contact.
-   if(enough&&lot)RubbleNet.lotHit(lot,p,2,null,true);
+   if(enough&&lot&&vn>=10&&!(driver.locked&&driver.lastSolid===lot))
+     RubbleNet.lotHit(lot,p,2,null,true);
+   // A street car can travel beyond the room's demolition reach between
+   // mesh checkpoints. Refresh its accepted pose before the rubble batch.
+   if(enough&&o.passRail&&street)Online.position(true);
    const broken=enough&&!lot&&(part.streetSet?
-     StreetImpacts.breakProp(part,p,pointVx,pointVz,q.car):fracture(part,p,clamp(2+sqrt(energy*scale)*.36,3,25),nx,nz));
+     StreetImpacts.breakProp(part,p,pointVx,pointVz,q.car):
+     o.passRail&&race?RaceContacts.breakRail(race,o,p,clamp(2+sqrt(energy)*.36,3,19)):
+     fracture(part,p,clamp(2+sqrt(energy*scale)*.36,3,25),nx,nz));
+   if(broken&&o.passRail)driver.longquanRailBreakAt=sim;
    const stopped=!broken||!part.dead||part.type==='wall';
-   const retain=stopped?0:clamp(sqrt(max(0,1-K/(energy*scale)))-.06*I/(impulse*scale),.21,.96);
+   const retain=stopped?0:clamp(sqrt(max(0,1-K/(energy*scale)))-.06*I/(impulse*scale),.21,o.passRail?.78:.96);
    const absorbed=stopped?1:clamp((1-retain*retain)*.68,.065,.91);
    const damage=.29*Math.pow(max(0,vn-1.18),1.56)*clamp(sqrt(1.6/mass),.47,1.52)*absorbed;
    return {p,nx,nz,vn,mat,I,broken,stopped,retain,damage}
@@ -117,7 +151,9 @@ const RoadLoad=(()=>{
    const si=sin(c.a),co=cos(c.a),vx=c.sp*si+s.slide*co,vz=-c.sp*co+s.slide*si;
    const q={o,u:x,v:z,y,before:c,pilot:c};
    const m=c.wyrm?1.32:c.support===1?1.46:c.support===2?2.63:3.45;
-   return assess(q,m,1.4,vx,vz)
+   const load=assess(q,m,1.4,vx,vz);
+   if(typeof Tofu!=='undefined')Tofu.hit(c,load.vn*(1-load.retain));
+   return load
  }
  function contact(c,q,si,co,vx,vz){
    const o=q.o,f=c.def;
@@ -141,7 +177,7 @@ const RoadLoad=(()=>{
      const cap=race||Circuits.practice()?max(0,c.hull-c.hullMax*.06):c.hullMax*.72;
      const amount=min(cap,damage);
      if(amount>.035){
-       hitCar(c,amount,false,{x:p.x,y:p.y,z:p.z,fixedImpact:true});
+       hitCar(c,amount,false,{x:p.x,y:p.y,z:p.z,fixedImpact:true,nx,nz});
        if(amount>2.1)GarageWear.shunt(c,clamp(loss/28))
      }
      if(!broken&&o.streetTag)Streetscape.hit(o,p,-nx,-nz,0);
@@ -154,7 +190,7 @@ const RoadLoad=(()=>{
        c.pitch+=clamp((co*nz-si*nx)*loss*.004,-.085,.085);
        c.locked=.126
      }
-     if(broken&&!o.streetSet)award(I<10?35:55,'撞击破拆')
+     if(broken&&!o.streetSet&&(!o.passRail||!race&&c===vehicle))award(I<10?35:55,'撞击破拆')
    }
    return {stopped,nx,nz,X,Z,closing:hit.closing,jn:hit.jn}
  }

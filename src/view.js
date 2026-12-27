@@ -42,6 +42,12 @@ function syncGuard(){
  const street=touchUI&&Online.active&&!Online.arena;
  const target=boardingTarget(),verb=boardingVerb(target);
  let action=stationLabel();
+ // The projected table button remains Watch. Use the spare thumb action
+ // for the other choice only while this table actually has a seat.
+ const table=touchUI&&typeof Xiangqi!=='undefined'&&Xiangqi.near();
+ const thumb=$('mobTalk');
+ thumb.chessSeat=table&&action===table.verb&&Xiangqi.vacant(table)?table:null;
+ if(thumb.chessSeat)action=window.parkLanguage.en?'Play':'我来下';
  if(street&&action==='调度'&&(ActivityNet.nearAction()||MotorNet.nearbyService()))action='互动';
  // Show E/F only for contextual actions, including taxis and passengers.
  $('mobile').classList.toggle('noBoard',!!street&&!vehicle&&!Takeover.active()&&(!verb||!!player.stool));

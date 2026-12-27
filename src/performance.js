@@ -9,15 +9,18 @@ const tuning=[
  [ 3340000,2,3270,1.14,1.72,1.53,181,117, 22,62,550,148,645],
  [ 4200000,2,4460,1.22,2.20,1.96,220,142, 28,74,645,179,743]
 ];
+// Smooth frames do not indicate how much memory WebKit can still commit.
+// Read the launch choice once, after the player can opt out of light mode.
+const conserveGraphics=!!window.parkMemorySaver;
+const graphicsCeiling=conserveGraphics?(window.parkAppleMobile?0:1):6;
 var budget={
  tier:-1,setting:0,reason:'开始采样',fps:0,p90:0,cost:0,n:0,total:0,skip:1.45,stable:0,slow:0,delay:0,dips:0,
- samples:new Float32Array(540),costs:new Float32Array(540),mem:null,heap:null,limit:6,debug:false,osm:1,walkN:0,carN:0,
+ samples:new Float32Array(540),costs:new Float32Array(540),mem:null,heap:null,limit:graphicsCeiling,debug:false,osm:1,walkN:0,carN:0,
  target:60,loads:0,chronicle:[],
  resolution:0,pixelStep:0,pixelSlow:0,pixelGood:0,pixelDelay:0,nativeGood:0,nativeReady:false,
  aa:-1,adaptiveAA:0,aaGood:0,aaSlow:0,aaDelay:0
 };
 const memClass=Number(navigator.deviceMemory)||0;
-const conserveGraphics=!!window.parkMemorySaver;
 const loadMeter=document.createElement('div');
 loadMeter.style.cssText='position:fixed;z-index:60;right:18px;top:28%;background:#061e2de0;box-shadow:0 2px 15px #122b4b24;padding:12px 16px;border:1px solid #62ffdb66;border-radius:12px;line-height:1.72;letter-spacing:.01em;white-space:pre;color:#e9fff7;font:600 clamp(11px,1.23vw,14px)/1.74 ui-monospace,Consolas,"Microsoft Yahei",sans-serif;text-shadow:0 1px 4px #02182e;pointer-events:none';
 loadMeter.hidden=true;document.body.appendChild(loadMeter);
@@ -25,11 +28,11 @@ function budgetTitle(){
  return budget.setting?['','省电','均衡','精细'][budget.setting]:'自动 '+(budget.tier+1)+'/7'
 }
 function renderMode(){return ['自动','原生','流畅'][budget.resolution]}
-function renderPixelRatio(){
+function renderPixelRatio(withoutLimit=false){
  const q=budget,dpr=devicePixelRatio||1,small=memClass&&memClass<=2;
  // Separate physical display limits from the cost of this particular scene.
  // A desktop 1440p view fits the normal budget at 1:1, including browser zoom.
- const safety=min(conserveGraphics?sqrt(840000/(W*H)):Infinity,renderLimits[0]/W,renderLimits[1]/H,
+ const safety=withoutLimit?Infinity:min(conserveGraphics?sqrt((window.parkRecoveryMode?360000:window.parkRetryScene?460000:840000)/(W*H)):Infinity,renderLimits[0]/W,renderLimits[1]/H,
    sqrt(([920000,1420000,2240000][q.limit]||(small?2240000:isTouch?4200000:8400000))/(W*H)));
  if(q.resolution===1)return min(dpr,safety);
  if(q.resolution===2)return min(dpr*.78,safety,sqrt((small||isTouch?1120000:2073600)/(W*H)));
@@ -81,11 +84,24 @@ function menuAntiAlias(){
  changedAA=true;pauseFrameDirty=true;
  graphicsArchive?.write('antialias',q.aa).catch(()=>{})
 }
+const detailTargets=[0,1,3,6];
+// Keep the requested policy separate from the physical result. In particular
+// a lightweight iPad can have three different policies at the same pixel size.
+function pictureReading(){
+ const q=budget,level=antiAliasLevel(),aa=n=>n?n+'×':'关';
+ const capped=renderPixelRatio()+1e-5<renderPixelRatio(true);
+ return {
+   quality:{choice:q.setting?budgetTitle():'自动',actual:(q.tier+1)+'/7',limited:q.tier<detailTargets[q.setting]},
+   renderScale:{choice:renderMode(),actual:round(100*canvas.width/(W*(devicePixelRatio||1)))+'%',limited:capped},
+   antiAlias:{choice:q.aa<0?'自动':aa(q.aa),actual:aa(level),limited:q.aa>level},
+   light:conserveGraphics,canSwitch:conserveGraphics&&!!window.parkMobileDevice&&!!window.parkOnline
+ }
+}
 function renderReadout(){
  const ratio=canvas.width/(W*(devicePixelRatio||1)),mode=budget.resolution;
- const tip=mode===2?'降低分辨率，减轻显卡负担。':mode===1?
+ const tip=renderPixelRatio()+1e-5<renderPixelRatio(true)?(conserveGraphics?'':'已达设备保护上限。'):mode===2?'降低分辨率，减轻显卡负担。':mode===1?
    (ratio<.999?'已达设备保护上限。':'固定原生像素，显卡负担较高。'):'持续卡顿时降低，流畅后恢复。';
- return '3D 画面 '+canvas.width+'×'+canvas.height+' · 渲染比例 '+round(ratio*100)+'%　'+tip
+ return '3D 画面 '+canvas.width+'×'+canvas.height+' · 渲染比例 '+round(ratio*100)+'%'+(tip?'　'+tip:'')
 }
 function menuRenderScale(){
  const q=budget;
@@ -146,7 +162,7 @@ function reportLoad(){
  if(v?.costs)loadMeter.textContent+='\n'+(window.parkLanguage?.en?'Pre / Sim / Draw / Stream  ':'前置 / 模拟 / 绘制 / 补建  ')+v.costs.join(' / ')+' ms'
 }
 function adjustBudget(i,reason='性能稳定',first=false){
- const q=budget;i=clamp(round(i),0,conserveGraphics?1:6);
+ const q=budget;i=clamp(round(i),0,graphicsCeiling);
  if(i===q.tier&&!first)return;
  const up=i>q.tier,last=q.tier,preset=tuning[i];
  q.tier=i;q.reason=reason;
@@ -171,7 +187,10 @@ function adjustBudget(i,reason='性能稳定',first=false){
 function menuBudget(){
  const q=budget;
  q.setting=(q.setting+1)%4;q.n=q.total=0;
- adjustBudget(q.setting?[0,1,3,6][q.setting]:clamp(q.tier,2,4),q.setting?'手动':'重新采样',true)
+ // Menus suspend the samples. Do not briefly allocate an unsafe preset
+ // while waiting for the next window after the player closes the menu.
+ q.limit=min(q.limit,memoryCeiling());
+ adjustBudget(min(q.limit,q.setting?detailTargets[q.setting]:clamp(q.tier,2,4)),q.setting?'手动':'重新采样',true)
 }
 function budgetMemory(e){
  const m=e.detail;
@@ -190,7 +209,7 @@ function memoryCeiling(){
     q.heap=h.usedJSHeapSize/h.jsHeapSizeLimit;
     cap=min(cap,q.heap>.92?0:q.heap>.84?1:q.heap>.74?2:q.heap>.66?4:6)
  }
- return conserveGraphics?min(1,cap):cap
+ return min(graphicsCeiling,cap)
 }
 function windowLoad(fps,p90,cost,stalls,dt,cap){
  const q=budget,oldStep=q.pixelStep,oldLimit=q.limit,oldTier=q.tier,oldNative=q.nativeReady;
@@ -213,7 +232,7 @@ function windowLoad(fps,p90,cost,stalls,dt,cap){
     else if(q.stable>=3&&q.tier===cap)q.reason=q.tier===6?'已达最高档':'内存保护';
     else if(tight&&!q.tier)q.reason='优先近景';
     else if(q.stable>0)q.reason='帧率稳定'
- }else if(q.tier<min([6,1,3,6][q.setting],cap)&&q.stable>=3&&q.delay<=0)adjustBudget(q.tier+1,'手动');
+ }else if(q.tier<min(detailTargets[q.setting],cap)&&q.stable>=3&&q.delay<=0)adjustBudget(q.tier+1,'手动');
  if(oldTier===q.tier&&(oldStep!==q.pixelStep||oldLimit!==cap||oldNative!==q.nativeReady))resize(true);
  reportLoad()
 }

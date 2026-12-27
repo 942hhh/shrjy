@@ -23,7 +23,9 @@
      const [i,j,,,count,data,halls]=row;
      if(!count)return;
      const codes=row.codes||footprintCodes;
-     const bytes=atob(data);
+     const payload=typeof data==='number'?globalThis.parkDistricts?.get(i,j,data):data;
+     if(!payload)return;
+     const bytes=atob(payload);
      let offset=0,word=0,left=0;
      function read(n){
        while(left<n){word=(word<<8)|bytes.charCodeAt(offset++);left+=8}
@@ -43,16 +45,21 @@
      for(let index=0;index<count;index++){
        x8+=prefix(0)*16+read(4);
        const x=i*448+x8/8,z=j*448+read(12)/8,slot=read(8),flags=prefix(1);
-       const levels=flags&127,style=flags>>8&7,variant=flags&128?8:style;
+       const style=flags>>8&7,variant=flags&128?8:style;
+       let levels=flags&127;
        // Keep outline provenance independent of the height calibration.
        // Origin 0 is the original OSM / Shi layer, 1 CMAB and 2 CBMF.
        const source=flags>>11&3,kind=flags>>13&7,model=flags>>>16&31,origin=flags>>>21;
        const base=Math.round(storeys[style]*levels*100);
        // The high prefix preserves provenance. Estimated decimetres are a
        // small residual from the closest number of full facade storeys.
-       const h=model?(Math.floor((base+5)/10)+read(6)-32)/10:source?base/100:read(16)/100;
+       let h=model?(Math.floor((base+5)/10)+read(6)-32)/10:source?base/100:read(16)/100;
        const seed=(slot+17*Math.floor(x/164)+43*Math.floor(z/211))>>>0;
        const key='l'+Math.floor(x/32)+'.'+Math.floor(z/32)+'.'+slot.toString(36).padStart(2,'0');
+       // Keep tagged storeys and surveyed heights. Only verified,
+       // otherwise unlabelled non-landmark shells have revised heights.
+       const calibrated=typeof surveyHeightFits!=='undefined'&&!model&&source>=2&&variant>=3&&surveyHeightFits[key];
+       if(calibrated){h=calibrated;levels=Math.max(1,Math.round(h/storeys[style]))}
        let a=0,w=0,d=0,rings=null,tris=null,perimeter=0,wallCount=0;
        if(!kind){
          w=(prefix(2)*2+read(1))/16;d=(prefix(3)*2+read(1))/16;
@@ -89,6 +96,11 @@
          rings,tris,perimeter,area:perimeter*h,wallCount,outline,distance,look:-22-variant};
        if(halls?.[index])lot.hall=halls[index];
        if(row.postSurvey)lot.postSurvey=true;
+       if(row.outer)lot.outer=true;
+       if(x>75&&x<1710&&z> -10700&&z< -9150&&typeof CDPlaces!=='undefined'&&CDPlaces.wangjiangWing){
+         const skin=CDPlaces.wangjiangWing(lot);
+         if(skin){lot.wangjiang=skin;lot.campusView=true}
+       }
        if(row.pidu){
          lot.pidu=true;
          const dx=x+14130.8629,dz=z+22637.3328;
@@ -209,6 +221,9 @@
    if(!row)return null;
    let bank=footprintAddresses.get(tileKey);
    if(!bank){
+     // A distant journal may precede its region. Do not cache a miss or
+     // force a remote district into the player's collision world.
+     if(globalThis.parkDistricts&&!globalThis.parkDistricts.loaded(row[0],row[1]))return null;
      if(footprintAddresses.size>=8)footprintAddresses.delete(footprintAddresses.keys().next().value);
      bank=new Map();
      Survey.decode(row,b=>bank.set(b.key,Survey.anchor(b)),true);
@@ -216,9 +231,25 @@
    }
    return bank.get(key)??null
  }
+ // A wall can have its owner in an adjacent cell. A missing owner is
+ // never treated as an empty plot, even on the corner of four districts.
+ function districtReady(t,owners=true){
+   const pages=globalThis.parkDistricts;
+   if(!pages||!t)return true;
+   if(t.footprints&&!t.built&&!pages.loaded(t.i,t.j))return false;
+   if(owners&&t.owners){
+     let bit=1;
+     for(let x=-1;x<=1;x++)for(let z=-1;z<=1;z++){
+       if(!x&&!z)continue;
+       if(t.owners&bit&&!pages.loaded(t.i+x,t.j+z))return false;
+       bit<<=1
+     }
+   }
+   return true
+ }
  let ownerEpoch=1;
  function ensureOwners(t){
-   if(!t||!t.owners||t.ownerEpoch===ownerEpoch)return;
+   if(!t||!t.owners||t.ownerEpoch===ownerEpoch||globalThis.parkDistricts&&!districtReady(t))return;
    t.ownerEpoch=ownerEpoch;
    let bit=1;
    for(let x=-1;x<=1;x++)for(let z=-1;z<=1;z++){
@@ -385,11 +416,63 @@
      }
    }
  }
+ // Neighbouring apartment blocks usually share a finish, with a little
+ // variation in paint. Keep the catalogue shared across near and far
+ // passes. No per-building texture, vertex attribute or saved skin ID.
+ const InfillFronts=(()=>{
+   const sets=[
+     // Exposed brick. Red with pale heads, smoked with a cream plinth.
+     [[0xb87860,0xbb7659,0xae674f],[0x9a8170,0xa78674,0x997666]],
+     // Roughcast stair blocks and repainted concrete slabs.
+     [[0xd3b790,0xd7bca1,0xc8ae95],[0xd4d1c6,0xd6d5d0,0xe0ddd2]],
+     // Mosaic and enclosed balconies, jade or honey-coloured frames.
+     [[0xdde0d8,0xd9dcd7,0xd2d9d5],[0xe2d2b4,0xe0cdaf,0xe6d8be]],
+     // Warm bay windows, silver ribbons, vertical piers, deep loggias.
+     [[0xe1c198,0xdcc49f,0xe6c9a1],[0xc4cfd3,0xd2d9da,0xc6d2d5],
+      [0xd7ccbd,0xe2d6c6,0xd7c8ae],[0xd2ba99,0xceba9d,0xd9c4a7]],
+     // Bronze fins or silver curtain walls. Ribbon or punched offices.
+     [[0x7192a1,0x7197a7,0x77929b],[0x769eb7,0x89aabd,0x84a4b5]],
+     [[0xa9babc,0xa6b6bd,0x9cabb3],[0xcabfab,0xd4caba,0xbfbcb0]],
+     // Stone shop rows or a metal podium. Sheet sheds or masonry halls.
+     [[0xd1b699,0xc2ae9e,0xc6b293],[0x929797,0xa7aead,0x919ba6]],
+     [[0xb0bac2,0xa7b0b2,0xb2bfc6],[0xbc997d,0xc2ad96,0xb59a87]]
+   ].map((row,kind)=>row.map((paints,cut)=>({kind,cut,paints})));
+   function pick(b,walk=0){
+     if(b.hall||b.wangjiang||b.residence||b.shunjiang||b.town||b.campusView||
+        b.factory||b.cottage||b.timesMall||b.variant===8)return null;
+     const {x,z}=b.relocated||b;
+     let n=Math.imul(Math.floor(x/212),73856093)^Math.imul(Math.floor(z/212),19349663);
+     n=Math.imul(n^(n>>>16),0x7feb352d)>>>0;
+     const k=b.survey?b.variant:b.office?4+(n&1):walk?(walk%3?1:2):b.h>=24?3:n%3;
+     let cut=(n>>>12)&1;
+     // Coarse colour districts only affect the compatible building class.
+     // An adjacent school, workshop, shop or older walk-up keeps its use.
+     if(k===3){
+       cut=(n>>>12)&3;
+       if(b.h>=28){
+         if((x-1190)**2+(z+23510)**2<145**2)cut=0;
+         else if((x+18380)**2+(z+15590)**2<145**2)cut=2;
+         else if((x+3190)**2+(z-4650)**2<150**2)cut=3;
+         else if((x-17700)**2+(z-120)**2<145**2)cut=2
+       }
+     }else if(k<=2&&b.h<27&&(x-8680)**2+(z+29720)**2<136**2)cut=k===2?0:1;
+     else if(k===6&&max(b.w,b.d)>32&&(x+140)**2+(z+23780)**2<126**2)cut=1;
+     return sets[k][cut]
+   }
+   // Negative fractional part marks an ordinary finish. The seed fits
+   // into eight bits, separated from each profile edge by a guard band.
+   // Integer material numbers, per-room lighting and grilles are stable.
+   function tag(skin,seed){
+     return skin?-(128+skin.cut*512+seed%251)/4096:(seed%251)*.001
+   }
+   return {pick,tag}
+ })();
  function measuredBlock(g,b,lod){
    const loops=b.outline(),{h,levels,variant,seed}=b;
-   const home=OldHomes.select(b),paint=b.hall===2?0xc9aa83:home?OldHomes.tint(home):b.c;
+   const home=OldHomes.select(b),skin=InfillFronts.pick(b),stamp=InfillFronts.tag(skin,seed);
+   const paint=b.town?[0xe3dbc3,0xd7cfbb,0xdeddd4,0xcfc5b1,0xe1d1bc][seed%5]:skin?skin.paints[seed%3]:b.wangjiang?.paint??(b.hall===2?0xc9aa83:home?OldHomes.tint(home):b.c);
    const market=b.hall===2||b.hall===3;
-   const roof=b.shunjiang?[0xb2543b,0xbc614b,0xac523e,0x9e4834,0x964533][seed%5]:market?0x4a5253:variant===7?0x8a9fa9:variant===0&&levels<=3?0x986c58:
+   const roof=b.town?[0x48545a,0x4b5058,0x535352][seed%3]:b.shunjiang?[0xb2543b,0xbc614b,0xac523e,0x9e4834,0x964533][seed%5]:market?0x4a5253:variant===7?0x8a9fa9:variant===0&&levels<=3?0x986c58:
      variant<3?0x8e8981:variant===8?0x827f77:0xa6aaa6;
    const top=p=>[p[0],h,p[1]],ground=p=>[p[0],0,p[1]];
    const fronts=lod===3?streetSides(loops[0],home?b:null):[];
@@ -403,13 +486,13 @@
        const p=loop[k],q=loop[(k+1)%loop.length];
        const width=hypot(q[0]-p[0],q[1]-p[1]),bays=max(1,round(width/module));
        const front=loop===loops[0]&&fronts.some(f=>f.i===k);
-       const style=b.look-(home?20:0)-(front?10:0)+(seed%251)*.001;
+       const style=b.look-(home?20:0)-(front?10:0)+stamp;
        // RubbleNet cuts the first wallCount quads into falling panels.
        g.quad(ground(q),ground(p),top(p),top(q),paint,style,bays,levels)
      }
    }
-   if(b.shunjiang&&!b.rings&&min(b.w,b.d)>2){
-     // Low red tile caps stay within the original roof outline. A narrow
+   if((b.shunjiang||b.town)&&!b.rings&&min(b.w,b.d)>2){
+     // Low tile caps stay within the original roof outline. A narrow
      // ridge and two inset ends pick up the light above each white cornice.
      const q=loops[0],i=b.w>=b.d?0:1,w=max(b.w,b.d),d=min(b.w,b.d);
      const [a,c,e,f]=[q[i],q[i+1],q[i+2],q[(i+3)%4]].map(top);
@@ -421,13 +504,13 @@
      g.triangle(a,f,l,roof-0x220e07,-31);g.triangle(c,r,e,roof+0x0c0906,-31);
      for(const [one,two] of [[a,c],[e,f]]){
        const edge=(p,y)=>[b.x+(p[0]-b.x)*1.005,y,b.z+(p[2]-b.z)*1.005];
-       g.quad(edge(one,h-.23),edge(two,h-.23),edge(two,h),edge(one,h),0xf0dec5,-56)
+       g.quad(edge(one,h-.23),edge(two,h-.23),edge(two,h),edge(one,h),b.town?0x624134:0xf0dec5,-56)
      }
    }else if(!b.rings){
      const q=loops[0];
      g.quad(top(q[3]),top(q[2]),top(q[1]),top(q[0]),roof,-31,b.w*2,b.d*2)
    }else Survey.roof(b,(p,q,r)=>g.triangle(top(p),top(q),top(r),roof,-31));
-   if((home||b.hall||b.pidu||variant<=2&&levels>=2)&&lod===3){
+   if(lod===3&&(home||b.hall||b.pidu||OldShops.shopRow(b))){
      if(home)OldHomes.draw(g,b,home,loops[0],fronts,'shell');
      const shop=OldShops.frontage(b,home,fronts);
      if(shop?.open)OldShops.room(g,b,shop,wallIndex)
@@ -437,6 +520,7 @@
      else if(lod>1&&h>3.2)marketEaves(g,b,loops[0],lod);
      return
    }
+   if(b.wangjiang)b.wangjiang.draw(g,b,loops[0],lod);
    if(b.residence){
      ResidenceFronts.relief(g,b,loops[0],lod);
      if(!fronts.length)return
@@ -464,6 +548,22 @@
      g.triangle(a,d,P(l,lip,0),tone);g.triangle(q,c,P(r,lip,0),tone);
      if(seed%3)g.quad(P(l+.17,upper-.137,.051),P(r-.17,upper-.137,.051),
        P(r-.17,upper-.082,.051),P(l+.17,upper-.082,.051),0xffdc9c,-3)
+   }
+   if(b.town){
+     // Keep the signboards and doors on the storeys below. All extra
+     // ornament sits above the architrave and inside the roof's envelope.
+     const y=h-.42,w=longest-.18;
+     ledge(0,y,w,.165,.37,0x66442f);
+     ledge(0,y+.165,w+.17,.109,.48,0x424950);
+     const angle=atan2(uz,ux);
+     for(const side of [-1,1]){
+       const u=side*min(w*.36,4.8);
+       const [X,,Z]=P(u,y,.31);
+       box(g,X,y-.065,Z,.19,.072,.18,angle,0x4c3124);
+       box(g,X,y-.45,Z,.318,.387,.262,angle,0xba4030);
+       box(g,X,y-.51,Z,.217,.064,.174,angle,0xd3974a)
+     }
+     return
    }
    if(variant<3){
      ledge(0,h-.29,longest+.16,.24,.36,variant===0?0x845944:0x9d9d94);

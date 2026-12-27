@@ -8,6 +8,14 @@ lex(`
 练习|Practice
 开始自动挑战|Auto challenge
 点击画面锁定鼠标|Click to lock cursor
+键盘模式 · 点击画面锁定鼠标|Keyboard only · Click to lock cursor
+仅用键盘继续|Continue with keyboard only
+鼠标未锁定，点击上方按钮重试。|Mouse capture failed. Click above to retry.
+显示模式 · 全屏|Display · Fullscreen
+显示模式 · 窗口|Display · Windowed
+切换全屏与窗口|Toggle fullscreen
+旧版窗口可按 F11 切换全屏。|Use F11 for fullscreen on this earlier PC version.
+前往 tfgta.com 下载新版 PC 窗口，启用鼠标居中和显示设置|Visit tfgta.com for the latest PC app with centered mouse control and display settings
 兼容控制 · 移动鼠标环顾|Compatibility mode · Move the mouse to look around
 鼠标还没锁定。再点一次画面，或按 L 释放鼠标。|Click again to lock your mouse, or press L for a free cursor.
 鼠标已释放　点击画面继续|Click to resume
@@ -67,11 +75,11 @@ lex(`
 空格键|Space
 步行|Walk
 挥手|Wave
-买水需要 2 金币，空瓶可到回收桶兑换金币|Water costs 2 coins. Return bottles to a bin for coins.
+买水需要 2 蓉币，空瓶可到回收桶兑换蓉币|Water costs 2 Rongbi. Return bottles for Rongbi.
 按住 空格 加速　E 离开|Hold Space to speed up · E exit
 点按 空格 压腿　E 离开|Tap Space to stretch · E exit
 点按 空格 弯举　E 离开|Tap Space to curl · E exit
-饮用水 · 2 金币　E 取消|Water · 2 coins · E cancel
+饮用水 · 2 蓉币　E 取消|Water · 2 Rongbi · E cancel
 手柄操作说明|Gamepad controls
 街道长椅|Street bench
 单人椅|Armchair
@@ -87,7 +95,7 @@ lex(`
 休息|Rest
 上班|Work
 大厅|Lobby
-金币余额|Coins
+蓉币余额|Rongbi balance
 停靠|Stop
 自动开启|Auto start
 立即开始|Start now
@@ -116,9 +124,19 @@ G318 盘山公路|G318 Mountain Road
 锦江共享单车|锦江 Bike
 桔风电动踏板车|Citrus Scooter
 赤影|Crimson
+迪卡杜 V4|Dicadu V4
 赛摩|Sport bike
 铁隼|Iron Falcon
 美式巡航|Cruiser
+绅士 368G|Gentleman 368G
+ADV踏板|ADV Scooter
+天影 TX250|Tianying TX250
+路王-猫王定制版|Road King Elvis Custom
+MTK 1290 超级公爵 EVO|MTK 1290 Super Duke R EVO
+冠军 820RR|Champion 820RR
+原地着车|Start engine
+按住轰油门|Hold to rev
+熄火|Stop engine
 散落一地|Scattered
 冲开路障|Clear a roadblock
 站台拆除|Stop removed
@@ -292,7 +310,7 @@ G318 盘山公路|G318 Mountain Road
 随身物品|Items
 物品|Items
 钓鱼点|Fishing spot
-金币仅在本局游戏有效。|Coins are for this run only.
+蓉币仅在本局游戏有效。|Rongbi last only for this session.
 入口被挡|Entrance blocked
 运行中|Running
 受伤后自动食用|Auto-eat when hurt

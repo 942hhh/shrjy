@@ -282,5 +282,5 @@ const ArenaLoot=(()=>{
    if(cast&&live())drawFloat(cast)
  }
  return {init,clear,receive,tick,draw,key,take,nearby,hand,customHand,pose,cap,reward,furnitureSpot,crateGlow,
-  swing,muzzle,hasSource:o=>sources.has(o),get fishing(){return !!cast}}
+  swing,muzzle,brace,hasSource:o=>sources.has(o),get fishing(){return !!cast}}
 })();

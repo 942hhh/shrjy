@@ -90,6 +90,7 @@ function furnitureSpot(p,d,tier=1){
 const ivory=0xe8edf0,steel=0x566677,coal=0x1a2835,dark=0x101824,wood=0x985937,oak=0xc08343,gold=0xffb43b;
 function shape(id,tier,f){
  const c=colour(tier);
+ if(id==='street/skewer')return Skewer.shape(f);
  // The pocket version keeps the green felt, legs and tile faces in the
  // same two-hand grip as street supplies, without resizing arena furniture.
  if(id==='street/table')return shape('mahjong',tier,(x,y,z,w,h,d,...rest)=>
@@ -196,11 +197,20 @@ function shape(id,tier,f){
     if(bag)f(0,.578,0,.242,.066,.055,c)
    }
  }else if(id==='cash'){
-   for(let j=0;j<3;j++){
-     const x=(j-1)*.042;
-     f(x,.05+j*.067,0,.46,.065,.254,0x3a9965);
-     f(x,.085+j*.067,0,.446,.014,.236,0xabe29d);
-     f(x,.056+j*.067,0,.11,.085,.268,0xffce53)
+   // Upright two-sided bills. The edging and blossom stay legible as
+   // the bundle rotates, including from the low first-person camera.
+   f(.039,.221,0,.596,.325,.048,0x2b9778,0,0,0,.13);
+   f(0,.184,0,.596,.332,.061,0x146257);
+   f(0,.184,0,.564,.299,.071,0xa4f5ba,7);
+   for(const s of [-1,1]){
+     f(0,.184,.039*s,.509,.253,.008,0x146257);
+     f(0,.184,.046*s,.484,.228,.008,0xa4f5ba,7);
+     for(const k of [-1,1])f(.173*k,.184,.055*s,.074,.03,.012,0x146257);
+     for(let i=0;i<4;i++)f(0,.184,.055*s,.168,.091,.016,0xffd660,7,0,0,i*PI/4);
+     for(let i=0;i<5;i++){
+       const a=TAU*i/5;
+       f(.039*sin(a),.184+.039*cos(a),.069*s,.029,.049,.013,0xfff6d7,7,0,0,-a)
+     }
    }
  }else if(id==='med'){
    f(0,.186,0,.566,.365,.313,ivory);

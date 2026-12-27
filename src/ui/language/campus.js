@@ -4,7 +4,7 @@ const campusWords=new Map(`真人 CS|Field CS
 软件园 A 区 · 真人 CS|Software Park A · Field CS
 软件园 A 区真人 CS|Software Park A · Field CS
 软件园 A 区　/　真人 CS|Software Park A　/　Field CS
-西门报名点 · 八人场 · 报名 ¥100|West gate · 8 players · ¥100
+西门报名点 · 八人场 · 报名 100 蓉币|West gate · 8 players · 100 Rongbi
 A 区 · 吃鸡比赛报名|Park A · Join Field CS
 比赛中 · 查看赛况|Match in progress
 管理报名|Manage entry
@@ -53,7 +53,7 @@ A 区真人 CS · 维护退费|Field CS · Maintenance refund
 软件园 A 区比赛中，请沿外围道路绕行。|Match in progress in Park A. Follow the perimeter road.
 软件园 A 区比赛中，人和车已一起移到外围。|Park A is in use. Your vehicle and everyone on board moved to the perimeter.
 请先结束订单、下车或离开其他活动。|Finish your job, exit your vehicle or leave the current activity first.
-余额不足 ¥100，未报名。|Entry requires ¥100. No payment taken.
+余额不足 100 蓉币，未报名。|Entry requires 100 Rongbi. No payment taken.
 钱包已接近上限，暂时无法参加。|Make room in your wallet for the prize before entering.
 已穿戴护甲|Armor equipped
 已拾取急救包|Medkit collected

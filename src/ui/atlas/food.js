@@ -1,6 +1,5 @@
-// Only real consumer interactions belong here. Don't advertise job spawns,
-// scenery, pancake timing challenges or raw road survey candidates as food.
-// A street cart's address follows that cart, never another day's occupant.
+// Food locations are named addresses with posted hours or live counters.
+// Raw survey candidates, job spawns and scenery stay out of the directory.
 const AtlasFood=(()=>{
  const temporary=new WeakMap();
  let nextId=1000000;
@@ -9,15 +8,15 @@ const AtlasFood=(()=>{
    return temporary.get(p)
  }
  const text=(zh,en)=>window.parkLanguage.en?en:zh;
- const price=p=>Online.active?'¥'+p.price:p.price+text(' 金币',' coins');
+ const price=p=>Online.money(p.price);
  const matches=p=>p.kind==='food'||p.kind==='hotpot';
- function approach(p){
+ function approach(p,at=p){
    // Start where the action places a standing customer. A side step or
    // shorter step is fine only if the same counter remains in reach and
    // visible from the new point. Never search past a wall or another cart.
    const si=sin(p.a),co=cos(p.a),level=p.py||0;
    for(const [u,v] of [[0,0],[.49,0],[-.49,0],[0,.39],[0,-.36],[.52,.38],[-.52,.38]]){
-     const a=p.px+u*co+v*si,b=p.pz-u*si+v*co;
+     const a=at.px+u*co+v*si,b=at.pz-u*si+v*co;
      if(!Number.isFinite(a+b)||hypot(a-p.x,b-p.z)>=p.reach-.06)continue;
      const y=floorAt(a,level+.21,b,.24);
      if(abs(y-level)>.33||!MapLanding.clear(a,b,y)||overWater(a,b)&&bridgeTop(a,b)<=0)continue;
@@ -29,6 +28,32 @@ const AtlasFood=(()=>{
    return !o.gone&&!o.pack&&!o.entry&&!o.tiles&&!o.full&&!o.brokenSeats&&
      !!host&&!host.dead&&!host.captured&&!host.streetDown&&!host.playAway&&
      (!o.stop.laneSite||typeof StreetImpacts==='undefined'||!StreetImpacts.waits(0,o.id,1))
+ }
+ // Fixed addresses remain searchable while closed or outside the
+ // simulation radius. Only a real, reachable cart exposes a live counter.
+ function desserts(extra){
+   if(Online.arena)return;
+   const time=t=>String(Math.floor(t)).padStart(2,'0')+':'+String(Math.round(t*60)%60).padStart(2,'0');
+   for(const q of ChengduStalls.dessertStops?.()||[]){
+     const {id,x,z,a,px,pz,cart}=q,p=cart?.stop;
+     const active=q.open&&p&&mobile(cart)&&liveStop(p);
+     const spot=active&&(approach(p,q)||approach(p));
+     const paused=typeof StreetImpacts!=='undefined'&&StreetImpacts.waits(0,id,1);
+     const unavailable=q.open&&(paused||!spot&&(cart||hypot(player.x-x,player.z-z)<100));
+     const state=!q.open?text('已收摊','Closed'):unavailable?text('暂未出摊','Unavailable'):text('营业中','Open');
+     const hours=time(q.start)+'–'+time(q.end);
+     const name=text(q.title,q.english),area=text(q.area,q.areaEn);
+     const cost=price(q),quote=q.dish===12?cost:text(cost+'起','from '+cost);
+     const d=extra(id,'food',name+' · '+area,name,x,z,spot?.a??px,spot?.b??pz,
+       state+' · '+hours+' · '+quote,null,spot?spot.feet-.046:0);
+     d.feet=spot?.feet??.046;d.yaw=atan2(x-d.a,d.b-z);d.pitch=q.dish===12?-.145:-.062;
+     d.aliases=[q.title,q.english,q.area+q.title,q.title+q.area,q.areaEn+' '+q.english,
+       ...({12:['糖葫芦','冰糖葫芦','Tanghulu','Candied hawthorn'],13:['冰粉','红糖冰粉','Bingfen','Ice jelly'],
+         14:['藕粉','铜壶藕粉','龙嘴铜壶','Lotus root starch']})[q.dish]];
+     const s=sin(a),c=cos(a);
+     d.shot=[x+4.2*s+1.1*c,z+4.2*c-1.1*s,2.3,x,z,1.18,51];
+     if(spot)Object.defineProperty(d,'counter',{value:p})
+   }
  }
  function mount(extra){
    function counter(p,id,title,short,hint,available=()=>true){
@@ -57,6 +82,30 @@ const AtlasFood=(()=>{
        price(burger)+text(' · 双层牛肉堡 · 饱腹 +8 精力 +2',' · Double burger · Fullness +8 Energy +2'));
      if(d)d.aliases=['电子科大麦当劳','成电麦当劳','学子餐厅麦当劳','汉堡','双层牛肉堡','Campus McDonalds']
    }
+   const bar=Daylife.heji?.bar;
+   const tofu=typeof Tofu!=='undefined'&&Tofu.counter;
+   if(tofu&&liveStop(tofu)){
+     const d=extra(1986,'food',text('龙泉山 · 买豆腐','Longquan · Buy tofu'),text('整块豆腐','Fresh tofu'),
+       tofu.x,tofu.z,tofu.px,tofu.pz,price(tofu)+text(' · 在山顶柜台买一份带走',' · Take a box from the summit shop'),
+       ()=>liveStop(tofu),tofu.py);
+     d.feet=tofu.py+.046;d.yaw=atan2(tofu.x-d.a,d.b-tofu.z);d.pitch=-.22;
+     d.aliases=['豆腐','买豆腐','整块豆腐','藤原豆腐店柜台','山泉镇豆腐','Buy tofu','Fresh tofu'];
+     Object.defineProperty(d,'counter',{value:tofu})
+   }
+   const buyer=typeof Tofu!=='undefined'&&Tofu.buyer;
+   if(buyer&&liveStop(buyer)&&!Online.arena){
+     const d=extra(1987,'food',text('龙泉山 · 卖豆腐','Longquan · Sell tofu'),buyer.title,
+       buyer.x,buyer.z,buyer.px,buyer.pz,Tofu.offer()+text(' · 下山终点前行 20 米，路边下车',' · Stop 20 m past the downhill finish'),
+       ()=>liveStop(buyer),buyer.py);
+     d.feet=buyer.py+.046;d.yaw=atan2(buyer.x-d.a,d.b-buyer.z);d.pitch=-.17;
+     d.aliases=['收豆腐','卖豆腐','山脚收豆腐','臭豆腐','碎豆腐','山脚臭豆腐摊','Sell tofu','Tofu buyer'];
+     Object.defineProperty(d,'counter',{value:buyer})
+   }
+   if(bar){
+     const d=counter(bar,1985,text(bar.title,bar.english),text('青梅酒','Plum wine'),
+       price(bar)+text(' · 九眼桥酒吧街 · 喝完微醺 12 秒',' · Jiuyan Bar Street · Tipsy for 12 s'));
+     if(d)d.aliases=['买酒','喝酒','青梅酒','江风酒馆吧台','Plum wine','Jiangfeng bar']
+   }
    const swufe=Daylife.heji?.swufe;
    if(swufe){
      const d=counter(swufe,1968,text(swufe.title,swufe.english),text('东门蛋烘糕','East Gate Cake'),
@@ -72,11 +121,12 @@ const AtlasFood=(()=>{
      counter(p,address(p),title,title,snack?text('一楼西厅 · 取一份零食','West hall, ground floor · Grab a snack'):
        text('走到吧台喝杯咖啡','Have coffee at the counter'))
    }
+   desserts(extra);
    // Dynamic stalls exist only while they are in the neighbourhood and
    // open for business. Reachable counters use their actual shop menu.
    for(const o of ChengduStalls.inspect()){
      const p=o.stop;
-     if(!o.vendor||p?.kind!=='food')continue;
+     if(o.dessert||!o.vendor||p?.kind!=='food')continue;
      counter(p,address(p),p.title+' · '+text('街边摊','Street cart'),p.title,
        price(p)+text(' · 精力 +',' · Energy +')+p.energy,()=>mobile(o))
    }

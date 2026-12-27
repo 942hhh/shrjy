@@ -163,7 +163,7 @@ const parkUpdate=(()=>{
   function show(){
     if(!box)create();
     describe();
-    restore={paused,freeCursor,armed,denied,locked:document.pointerLockElement===canvas,
+    restore={paused,freeCursor,armed,denied,locked:capturedMouse(),
       focus:document.activeElement};
     paused=true;cancelInput();leaveLook(true);updateSound();
     box.showModal();

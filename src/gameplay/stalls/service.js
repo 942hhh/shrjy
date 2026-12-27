@@ -72,9 +72,27 @@ const phrases=[
   ['走热了哇？来杯茶歇口气。','Hot walk? Take five with a cup of tea.'],
   ['买茶送树荫，位子自己找哈。','Free shade with your tea. Find your own tree.'],
   ['茶是冰的，走慢点，莫着急。','The tea is cold. No need to rush.']
+ ],
+ [
+  ['糖葫芦儿，山楂酸，糖壳脆！','Candied hawthorn! Tart fruit, crisp sugar!'],
+  ['刚挂的糖，透亮得照得见人喔！','Fresh sugar glaze, shiny as a mirror!'],
+  ['先吃顶上那颗，糖壳还在响。','Try the top one first. Hear that crunch?'],
+  ['糖葫芦拿稳哈，莫当鼓槌使。','Hold it steady. That skewer is no drumstick!']
+ ],
+ [
+  ['红糖冰粉，糍粑山楂随你加！','Brown sugar ice jelly! Rice cakes or hawthorn?'],
+  ['冰粉搓好咯，来碗凉快的嘛！','Fresh ice jelly! Come cool off with a bowl!'],
+  ['红糖沉在底底下，搅两下再舀。','Give it a stir. The syrup settles at the bottom.'],
+  ['慢点吃哈，凉快又不赶时间。','Take your time. Cool off a little.']
+ ],
+ [
+  ['龙嘴壶，长嘴嘴，冲碗藕粉暖个胃！','A warm bowl of lotus root starch, straight from the dragon kettle!'],
+  ['藕粉冲起就要透亮，来点桂花不嘛？','Clear, glossy lotus pudding! A little osmanthus?'],
+  ['铜壶嘴长得很，水一冲就活泛了。','One pour from that long spout and it thickens right up.'],
+  ['莫慌哈，藕粉底下烫得很。','Easy now. The bottom is still hot!']
  ]
 ];
-const poses=[0,0,5,1,0,4,2,5,2,6,2,6];
+const poses=[0,0,5,1,0,4,2,5,2,6,2,6,2,6,6];
 function call(o,reply){
  const key=reply?'replies':'calls',i=o[key]??(o.id%2);
  o[key]=1-i;
@@ -93,7 +111,9 @@ function welcome(p){
  return call(o,true)[Number(en())]
 }
 function offer(p){
- const currency=Online.active?'¥'+p.price:p.price+(en()?' coins':' 金币');
+ const currency=Online.money(p.price),title=en()&&p.english||p.title;
+ if(p.menu===12)return title+' · '+currency+(en()?' · Held on purchase':' · 购买后手持');
+ if(p.menu===13||p.menu===14)return title+(en()?' · From '+currency+' · Optional toppings':' · '+currency+'起 · 可选加料');
  const hp=guard?ceil(max(0,min(p.hp,guard.maxHP-guard.hp))):p.hp;
  const gain=hp?(en()?'HP +':'生命 +')+hp+'  ':'';
  return p.title+' · '+currency+'  '+gain+(en()?'Energy +':'精力 +')+p.energy
@@ -107,7 +127,7 @@ function mark(g,p,order,energy){
    g.lastLaneOrder=order
  }
  g.energy=(g.energy||0)+p.energy;
- recent.set(p.laneSite,g.time+12);
+ if(p.laneSite)recent.set(p.laneSite,g.time+12);
  return true
 }
 function cooling(until){

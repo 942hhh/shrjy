@@ -4,7 +4,10 @@ const CDData=(()=>{
  /* @include chengdu-map/data-v1.js */
  /* @include chengdu-map/south-data.js */
  /* @include chengdu-map/pidu-data.js */
- const roads=[],rivers=[],pidu={roads:[],rivers:[]};
+ /* @include chengdu-map/outer-data.js */
+ /* @include chengdu-map/wangjiang-water.js */
+ /* @include chengdu-map/city-crossings.js */
+ const roads=[],rivers=[],pidu={roads:[],rivers:[]},outer={roads:[],rivers:[]};
  const kinds=['motorway','trunk','primary','secondary','tertiary','unclassified','residential','service','living_street','pedestrian'];
  const channels=['river','canal','stream'];
  const lon0=104.073,lat0=30.5425,east=95540,north=109600;
@@ -59,11 +62,30 @@ const CDData=(()=>{
  async function decode(inflate){
    const base=unpackedLength(payload),south=extension?unpackedLength(extension):0;
    const northwest=typeof piduData==='string'?unpackedLength(piduData):0;
-   const total=base+south+northwest,old={roads,rivers};
+   const ring=typeof outerData==='string'?unpackedLength(outerData):0;
+   const total=base+south+northwest+ring,old={roads,rivers};
    await unpack(payload,inflate,base,0,total,old);
    baseRoads=roads.length;baseRivers=rivers.length;
+   if(typeof fitZongfu==='function')fitZongfu(roads);
+   // Apply before junctions, map queries and the collision survey so they
+   // all see the same profile. Keep all four original end nodes and IDs.
+   for(const id of [17444,17447,21078,21079]){
+     const r=roads[id];
+     if(r?.bridge)roads[id]=jiuyan.fit(r,r.pts)
+   }
+   for(const id of [16430,16435]){
+     const r=roads[id];
+     if(r?.bridge)roads[id]={...r,stoneCrossing:true}
+   }
    if(extension)await unpack(extension,inflate,south,base,total,old);
-   if(northwest)await unpack(piduData,inflate,northwest,base+south,total,pidu);
+   if(northwest){
+     await unpack(piduData,inflate,northwest,base+south,total,pidu);
+     if(typeof fitPiduCrossings==='function')fitPiduCrossings(pidu.roads,roads)
+   }
+   if(ring){
+     await unpack(outerData,inflate,ring,base+south+northwest,total,outer);
+     fitGuanghua(outer.roads)
+   }
    return roads
  }
  function load(inflate){
@@ -80,6 +102,18 @@ const CDData=(()=>{
    [-434,-725,26.4,11.48,0],
    [-485,-912,24.8,3.76,0]
  ].map(([u,v,w,d,a])=>({u,v,w,d,a,c:Math.cos(a),s:Math.sin(a),top:.152}));
+ // Liulin campus is a hand-built inset with a shortened commute.
+ // Join the two carriageways to Nanxun Avenue south of the campus,
+ // keeping its gates, clock tower and the former lane slots intact.
+ function fitGuanghua(list){
+   const [east,west,local,cross]=list.slice(16290,16294);
+   if(!cross||east.name!=='光华大道二段'||west.name!==east.name)return;
+   const p=(x,z)=>[x-14760,z-14910,0];
+   const lower=p(-56,137),upper=p(-47.5,118);
+   east.pts=[...east.pts.slice(0,2),p(-393,12),p(-286,108),p(-242,132),lower,p(42,171)];
+   west.pts=[p(53,118),p(31,118),upper,p(-236,114),p(-274,94),p(-380,-1),...west.pts.slice(-2)];
+   local.pts=[local.pts[0],lower];cross.pts=[lower,upper]
+ }
  // The west lake boardwalk crosses the shore twice and lands on an
  // island in between. Reuse its centre line in collision and rendering.
  const qBoardwalk=[[-381,-232],[-340,-247],[-302,-281],[-275,-289],[-253,-312],[-228,-312]];
@@ -103,5 +137,24 @@ const CDData=(()=>{
    return top
  }
  const campusDeck=(x,z)=>campusTop(x,z)!==null;
- return {load,roads,rivers,pidu,campusSpans,qBoardwalk,qDecks,campusDeck,campusTop,xy,lonlat,get baseRoads(){return baseRoads},get baseRivers(){return baseRivers}}
+ // Local X follows the road towards the east bank. Both slow lanes, the
+ // stonework and the carriageways share a single crown over the fairway.
+ const jiuyan=(()=>{
+   const x=1295.24,z=-10957.35,angle=-.639,c=Math.cos(angle),s=Math.sin(angle);
+   const top=u=>6.54-.000095*u*u;
+   function fit(r,line){
+     const walk=r.kind==='pedestrian',side=r.id===17444||r.id===21079?-1:1;
+     for(let j=1;j<line.length-1;j++){
+       const p=line[j],u=(p[0]-x)*c+(p[1]-z)*s,v=(walk?10.79:3.76)*side;
+       const t=Math.max(0,Math.min(1,(Math.abs(u)-55)/27));
+       const blend=walk?t:Math.max(0,Math.min(1,(Math.abs(u)-77)/14));
+       p[0]+=(x+c*u-s*v-p[0])*(1-blend);
+       p[1]+=(z+s*u+c*v-p[1])*(1-blend);
+       p[2]+=(top(u)+(walk?.105:0)-p[2])*(1-t)
+     }
+     return {...r,jiuyan:true,width:walk?6.56:7.52,lanes:walk?0:2}
+   }
+   return {x,z,angle,top,fit}
+ })();
+ return {load,roads,rivers,pidu,outer,wangjiangWater,campusSpans,qBoardwalk,qDecks,campusDeck,campusTop,jiuyan,xy,lonlat,get baseRoads(){return baseRoads},get baseRivers(){return baseRivers}}
 })();

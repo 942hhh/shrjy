@@ -126,6 +126,11 @@
  }
  function writePavement(g,s,poly,style,zone=0,origin=0){
    if(!validFace(poly))return;
+   // Only the unobstructed asphalt gets a lane arrow row. Keep crossing
+   // and stop-line phases and the remainder of the tile unchanged.
+   const guided=s.guidance&&!zone&&style>0;
+   const phase=guided?s.arrowOffset:s.off;
+   if(guided)style+=65536*s.guidance.id;
    const i=g.xyz.length/3;
    for(const p of poly){
      g.xyz.push(p[0],p[1],p[2]);
@@ -134,7 +139,7 @@
      // each side, including at newly clipped intersection vertices.
      const w=s.taper?widthAt(s,p[4]):s.half;
      const v=s.taper?across(s,p[0],p[2]):p[3];
-     g.attr.push(v,zone>=2?abs(p[4]-origin):s.off+p[4],w,style+zone*2048)
+     g.attr.push(v,zone>=2?abs(p[4]-origin):phase+p[4],w,style+zone*2048)
    }
    for(let j=2;j<poly.length;j++)g.index.push(i,i+j-1,i+j)
  }
@@ -238,6 +243,7 @@
        if(hasWalk||b.laneWalk&&drawPriority(s,b)>0)trim(footStrips(b),false)
      }else if(hasWalk&&(path===walk?drawPriority(s,b)>0:walk))trim(footStrips(b),false)
    },true);
+   if(s.courts)trim(s.courts,false);
    const colour=walk?0xc3ad91:s.k<2?0x73766b:0xb9b2a4;
    for(const p of pieces){
      const i=g.xyz.length/3;
@@ -276,6 +282,10 @@
  function paveRoad(g,s,lod,style){
    if(g)paveMedian(g,s,style);
    const original=pavement(s),bands=[],open=[];
+   if(s.courts)for(const face of s.courts)for(const poly of original){
+     const p=intersectRoad(poly,face,false,null);
+     if(p)bands.push([min(...p.map(v=>v[4]))-.39,max(...p.map(v=>v[4]))+.39,false])
+   }
    let pieces=original;
    const low=min(s.y,s.y+s.dy)-.052,high=max(s.y,s.y+s.dy)+.052;
    roadNeighbours(s,(b,cross)=>{

@@ -101,7 +101,7 @@
    if(!p.o.settled||p.o.owner!==guard||p.o.dead)return;
    p.o.dead=true;
    guard.emptyBottles=(guard.emptyBottles||0)+1;
-   sfx('click');toast('捡起空瓶 × '+guard.emptyBottles+'　送到回收桶可换金币')
+   sfx('click');toast('捡起空瓶 × '+guard.emptyBottles+'　送到回收桶可换蓉币')
  }
  function recycle(p){
    const g=guard;
@@ -110,9 +110,9 @@
      if(b.dead||!b.settled||b.owner!==g||abs(b.y-p.y)>1.5||blip(b,p)>3.6||!stationClear(b.stop))continue;
      b.dead=true;n++
    }
-   if(!n)return toast('可回收物　捡起空瓶带来，每个换 1 金币');
+   if(!n)return toast('可回收物　捡起空瓶带来，每个换 1 蓉币');
    g.emptyBottles=0;g.teaChips=Mahjong.money(g)+n;
-   player.wave=.65;sfx('chime');toast('回收空瓶 × '+n+'　金币 +'+n)
+   player.wave=.65;sfx('chime');toast('回收空瓶 × '+n+'　蓉币 +'+n)
  }
  function reset(){
    looseBottles.length=0;

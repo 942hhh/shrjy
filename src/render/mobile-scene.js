@@ -11,6 +11,15 @@ const MobileScene=(()=>{
    {radius:16,roads:1830,blocks:1150,prepare:510,retain:890},
    {radius:18,roads:2240,blocks:1280,prepare:850,retain:1370}
  ];
+ // A failed light start must not immediately expand again on fast frames.
+ if(light&&window.parkRetryScene){
+   // A foreground interruption gets a smaller outer ring only. The
+   // player's road, collision and actual contact preparation are unchanged.
+   const view=window.parkRecoveryMode?
+     {radius:8,roads:920,blocks:640,prepare:32,retain:128}:
+     {radius:9,roads:1000,blocks:685,prepare:56,retain:170};
+   return {sample(){},view,stats:()=>({level:0,maximum:0,...view})}
+ }
  const maximum=light||memory>0&&memory<=3?1:!memory||memory<=4?2:3;
  let level=maximum-1,slow=0,clear=0;
  // A native host may supply fresh system headroom. A browser heap limit

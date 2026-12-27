@@ -217,7 +217,7 @@ const SportsHalls=(()=>{
    for(const q of halls){
      if(abs(x-q.x)>w/(2*s)+10||abs(z-q.z)>h/(2*s)+10)continue;
      g.save();g.globalAlpha*=alpha;g.translate(q.x,q.z);g.rotate(-q.a);
-     g.fillStyle='#78919d';g.fillRect(-6.4,-5.8,12.8,11.6);
+     g.fillStyle=AtlasAreas.detailed||'#78919d';g.fillRect(-6.4,-5.8,12.8,11.6);
      g.strokeStyle='#152e39c9';g.lineWidth=.65;g.strokeRect(-6.4,-5.8,12.8,11.6);
      if(s>=2){
        g.fillStyle='#ffde88';g.fillRect(-1.2,5.06,2.4,1.32);

@@ -4,7 +4,7 @@
    // small floor numbers: pack them at a quarter width to save 12 MiB.
    const rows=Math.min(signs.length,64),columns=Math.ceil(signs.length/rows);
    const width=1024+256*(columns-1);
-   const scale=globalThis.parkMemorySaver?.5:globalThis.parkMobileDevice?.75:1;
+   const scale=globalThis.parkMemorySaver?(globalThis.parkRetryScene?.25:.375):globalThis.parkMobileDevice?.75:1;
    const atlas=document.createElement('canvas');atlas.width=width*scale;atlas.height=64*rows*scale;
    const g=atlas.getContext('2d');g.scale(scale,scale);g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';
    // The historic vertical name uses six separate atlas rows. The two
@@ -153,6 +153,22 @@
          c+=base*vec3(1.,.913,.52)*day*(transmitted+.153*blend*(fleck-.5));
        }else if(f==251.){
          c=base*(.28+.41*day);
+       }else if(f==252.){
+         // Anshun. Discreet floodlights rake the hip tiles along the
+         // bridge axis. One surface in daylight, gold ribs after dusk.
+         float v=dot(p.xz,vec2(-.302963,.953002));
+         float ribs=bandLine(v*3.12,.109)*(1.-smoothstep(60.,155.,d));
+         float wash=.72+.28*cos(2.08*v);
+         c*=1.-.19*ribs;
+         c+=vec3(.84,.407,.065)*night*(.49+.36*wash+.24*ribs)*(.57+.43*abs(n.y));
+       }else if(f==253.||f==254.){
+         // Cool stone faces and the warmer light from inside the arch.
+         // UV x runs from bottom to top, or across the vaulted soffit.
+         float edge=1.-smoothstep(.01,.49,min(st.x,1.-st.x));
+         float course=bandLine((p.y+.03)*2.65,.042)*(1.-smoothstep(29.,98.,d));
+         c*=1.-.19*course;
+         if(f==253.)c+=vec3(.45,.61,.82)*night*(.64+.29*edge);
+         else c+=vec3(.95,.51,.12)*night*(.23+.74*edge);
        }else if(f==1.||f==2.||f==15.||f>=240.){
          vec2 uv=vec2((abs(n.z)>abs(n.x)?p.x:p.z)/2.15,p.y/3.97);
          if(f>=240.){

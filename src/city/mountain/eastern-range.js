@@ -5,7 +5,7 @@
  const easternFS=sampleShadow+glnoise+`
     varying vec3 p,vn;
     void main(){
-       if(p.z>18880.&&p.y<.008)discard;
+       if(p.z>${seaStart.toFixed(1)}&&p.y<.008)discard;
        vec3 delta=p-cameraPosition;
        float d=max(.02,length(delta)),beyond=max(p.x-${horizonEast.toFixed(1)},0.);
        vec3 rd=delta/d,n=normalize(vn);

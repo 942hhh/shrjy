@@ -27,7 +27,7 @@
    Object.assign(q,{mode,owner:guard,base,face,age:0,phase:0,speed:0,done:0,stroke:0,
      reps:mode==='curl'||mode==='yoga',effort:0,keys:new Set(),paid:0,notice:'',noticeAt:0,
      enterHeld:abs(inputX())+abs(inputY())>.15,orbit:null});
-   if(/^(已取消，金币已退回|精力 \+1|捡起空瓶|回收空瓶)/.test(notice))until=0;
+   if(/^(已取消，蓉币已退回|精力 \+1|捡起空瓶|回收空瓶)/.test(notice))until=0;
    player.wave=player.strike=waveTime=punchTime=0;
    handFire=fireKey=aiming=false;clearButtons();
    resetMouseDelta()
@@ -35,7 +35,7 @@
  function begin(p){
    if(!liveStop(p)||!guard||guard.ended||vehicle||player.stool||player.swim||player.fly||gate||race||shootout)return;
    const k=p.kind,o=player,s=sin(p.a),c=cos(p.a);
-   if(k==='vending'&&Mahjong.money(guard)<cost)return toast('买水需要 2 金币，空瓶可到回收桶兑换金币');
+   if(k==='vending'&&Mahjong.money(guard)<cost)return toast('买水需要 2 蓉币，空瓶可到回收桶兑换蓉币');
    const offset=k==='spin'?.353:k==='tread'?.065:k==='yoga'?-.28:0;
    const fixed=k==='tread'||k==='spin',mat=k==='yoga';
    const x=fixed?p.o.x+s*offset:mat?p.x+s*offset:o.x;
@@ -78,6 +78,7 @@
    if(!g||g!==q.owner||g.ended||vehicle||director||!liveStop(q.p)||q.p.floor?.dead||q.p.floor?.falling||
       hypot(player.x-q.x,player.z-q.z)>.5||player.fly||player.swim||player.vy>1.22||
       currentAt(q.x,q.z).h>max(.02,player.y+.45))return false;
+   if(q.p.quayRide&&MiniExit.active(''))return true;
    q.age+=t;
    if(q.p.parkTrain)return CDPlaces.coaster.advance(q);
    if(abs(x)+abs(z)<.15)q.enterHeld=false;

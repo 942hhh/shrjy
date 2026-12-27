@@ -259,7 +259,13 @@ const TrikeArt=(()=>{
    trs(body,c.x,Tyres.bodyY(c)+(c.heave||0),c.z,1,1,1,-c.a,c.pitch||0,c.roll||0);
    axle(c,lod,clamp(c.turn||0,-.62,.62));
    if(lod===2){distant(c,taxi,lod);return}
+   const start=dyn.mesh.count,bars=metal.mesh.count,panes=glass.mesh.count;
    if(taxi)cab(c,lod,eye);else{cargo(c,lod);luggage(c,lod)}
+   if(c.hull<c.hullMax&&typeof GaragePlus!=='undefined'){
+      GaragePlus.pressParts(c,body,dyn,start);
+      GaragePlus.pressParts(c,body,metal,bars);
+      GaragePlus.pressParts(c,body,glass,panes)
+   }
    controls(c,taxi,lod);occupants(c,taxi,lod,eye)
  }
  return {draw}

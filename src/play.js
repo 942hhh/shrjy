@@ -117,7 +117,8 @@ function* restartSteps(silent,fromLobby,progress){
  // path already cleared the old guard before calling restart().
  if(progress)guard=null;
  clearFlow();initPlayer();initActors();GrandPrix.park();
- TeaHouse.index();RetailWest.index();RetailAvenue.index();RouteCup.ringPin();Regatta.park();closestActors();
+ TeaHouse.index();RetailWest.index();RetailAvenue.index();RouteCup.ringPin();Regatta.park();
+ Longquan.park();closestActors();
  $('slow').classList.remove('active');put('gear','P');put('speed','000');viewCamera(.076);syncUI();checkGoals();
  if(!silent){toast('街区已重建',1.47);sfx('click')}
 }

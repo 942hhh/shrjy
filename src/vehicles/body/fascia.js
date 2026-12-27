@@ -26,7 +26,7 @@ function sculpt(g,p){
     const t=clamp((abs(z)-(H-.508))/.53);
     if(t<=0||p.id===4&&!f)continue;
     const s=clamp((a-W*.436)/(W*.566));
-    const lean=f?(race?.219:p.field?.138:.181):race?.143:.136;
+    const lean=p.id===40?.038:f?(race?.219:p.field?.138:.181):race?.143:.136;
     const end=t*t*(3-2*t);
     const y0=clamp((p.rise+.19-y)/.19);
     xyz[i+2]=z-e*(end*(s*s*lean+(f?(race?.043:.067):.079)+y0*.042));

@@ -30,26 +30,71 @@ void main(){
  gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*toWater,1.);
 }
 `;
-// Share the city channel colour with the last part of the detailed
-// Jinjiang so the two water meshes meet at the same colour and level.
+// Keep colour, swell and reflection consistent on both sides of a river
+// tile, on the lakes and where the detailed channel meets the city ribbon.
 uniforms.waterReach={value:60};
-const cdRiverTint=`
+const cdRiverTint=reflectionGLSL+`
 uniform float waterReach;
-void riverTint(vec3 at,vec3 dir,float clock,out vec3 tex,out vec3 emit){
-  float ripple=noise(at.xz*vec2(.53,2.)+clock*.23);
-  float nearBank=1.-smoothstep(.48*waterReach,waterReach,length(at-cameraPosition));
-  float wave=0.;
-  if(nearBank>0.){
-    wave=(noise(at.xz*vec2(.19,.57)+clock*vec2(-.11,.34))-.5)*nearBank;
-    ripple+=.46*wave;
+// Use long crests across the wind when one pixel spans several metres.
+// They remain anchored in map space across tile, camera and budget changes.
+vec2 channelSwell(vec2 at,float time,float width){
+  vec2 p=mat2(.092,.037,-.032,.155)*at+vec2(.083,-.147)*time;
+  vec2 q=mat2(-.064,.101,.13,.042)*at+vec2(.092,.073)*time;
+  return (vec2(noise(p),noise(q))-.5)*(1.-smoothstep(2.3,11.,width));
+}
+vec3 channelSurface(vec3 at,vec3 dir,float d,float width,float time,float shade){
+  float fine=(1.-smoothstep(.064,.57,width))*(1.-smoothstep(.53*waterReach,1.43*waterReach,d));
+  float medium=1.-smoothstep(.34,2.38,width);
+  vec2 wave=vec2(0.);
+  if(medium<1.)wave=.74*channelSwell(at.xz,time,width);
+  if(medium>0.){
+    vec2 p=mat2(.33,.18,-.12,.56)*at.xz+vec2(-.13,.32)*time;
+    vec2 wind=vec2(noise(p),noise(p.yx*.73+time*.26))-.5;
+    wave=mix(wave,wind,medium);
+    if(fine>0.){
+      vec2 q=mat2(.96,-.57,.37,1.89)*at.xz+vec2(.24,.58)*time+.83*wind;
+      wave+=fine*((vec2(noise(q),noise(q.yx*.78-time*.44))-.5)*.92-.32*wind);
+    }
   }
-  float glint=pow(max(0.,dot(reflect(dir,normalize(vec3(.08*ripple+.14*wave,1.,ripple*.16-.08))),solar)),24.);
-  tex=mix(vec3(.087,.35,.39),vec3(.356,.555,.609),ripple*.44+pow(1.-abs(dir.y),4.)*.6);
-  emit=vec3(.66,.53,.32)*glint*cycle.x+.065*ripple*cycle.z*vec3(.5,.8,.95);
+  vec3 n=normalize(vec3(wave.x*.17,1.,wave.y*.21));
+  float fres=pow(1.-clamp(-dot(n,dir),0.,1.),3.);
+  vec3 ray=reflect(dir,n);
+  // A sky lobe, wind and sun also run on tiers without a mirror buffer.
+  float end=360.+7.*waterReach;
+  float fade=smoothstep(.55*end,end,d);
+  float h=max(0.,ray.y);
+  vec3 sky=hazeColor(ray)*(1.-vec3(.48,.24,.09)*h*cycle.x);
+  // Follow the sky's cloud drift with one noise octave in the fallback.
+  // The camera pass already captures the real sky, including its weather.
+  float fallback=max(1.-mirrorOn,fade);
+  if(fallback>0.){
+    vec2 uv=(ray.xz+vec2(.096,.051))/(h+.32)*2.55+vec2(.019,.0046)*time;
+    float cloud=smoothstep(.35,.74,noise(uv))*(1.-.85*shower.x);
+    vec3 lit=mix(vec3(.118,.186,.305),vec3(.965,.985,1.),cycle.x);
+    lit=mix(lit,vec3(.981,.603,.298),.83*cycle.y);
+    sky=mix(sky,mix(sky*vec3(.46,.62,.73),lit,cloud*.74),fallback);
+  }
+  vec3 reflected=sky;
+  if(mirrorOn>0.&&dir.y<0.&&d<end){
+    vec2 slope=wave*(.029+.016*medium+.018*fine);
+    reflected=sceneReflection(at,slope,sky,1.52-.36*medium-.31*fine);
+    reflected=mix(reflected,sky,fade);
+  }
+  vec3 tint=mix(vec3(.034,.324,.408),vec3(.127,.582,.645),.46+.36*wave.x+.41*wave.y);
+  vec3 base=tint*(ambientColor()*.78+sunColor()*max(0.,sun.y)*shade);
+  float wet=.215+.422*fres+.145*cycle.z;
+  vec3 c=mix(base,reflected,wet);
+  c+=max(vec3(0.),reflected-.43)*cycle.z*(.18+.31*fres);
+  float spec=pow(clamp(dot(ray,solar),0.,1.),43.+38.*fine);
+  c+=vec3(.91,.813,.572)*spec*cycle.x*shade*(1.-.84*shower.x);
+  if(shower.x>.02&&d<36.&&width<.13){
+    float rain=rainCircles(at.xz,time)*(1.-smoothstep(.028,.13,width))*(1.-smoothstep(12.,36.,d));
+    c+=vec3(.169,.244,.264)*rain*shower.x;
+  }
+  return c;
 }
 `;
 const oceanFS=sampleShadow+glnoise+cdRiverTint+`
-${reflectionGLSL}
 varying vec3 toWater,info;uniform sampler2D channelMask;uniform float clock;
 void main(){
  // Take derivatives before the shoreline discards. Keep the noise,
@@ -58,7 +103,7 @@ void main(){
  vec3 v=toWater+cameraPosition;
  bool jet=info.y<-.5;
  // Do not let the wave overscan reach beneath the quay.
- if(info.x>2.99&&info.x<3.01&&v.z<18880.)discard;
+ if(info.x>2.99&&info.x<3.01&&v.z<${seaStart.toFixed(1)})discard;
  // River ribbons extend just beyond their banks; clip the overscan so an
  // excavated opening shows the moving inflow, never a suspended water plane.
  if(info.z>10.){
@@ -82,6 +127,10 @@ void main(){
    vec2 broad=p*.29;
    q+=.58*swell*(noise(broad)-.5);
    r+=.48*swell*(noise(broad.yx+clock*.13)-.5);
+ }
+ if(!jet&&reach<1.&&width<11.){
+   vec2 wave=channelSwell(v.xz,clock,width)*(1.-reach);
+   q+=.36*wave.y;r+=.47*wave.x;
  }
  vec3 n=normalize(cross(dx,dy));
  if(n.y<0.)n=-n;
@@ -144,8 +193,7 @@ void main(){
  float alpha=mix(.54,.961,smoothstep(.02,.26,info.x));
  if(info.x>1.94&&!jet){float clear=(1.-smoothstep(3.,26.,distH))*clamp(dot(n,toView),.0,1.);alpha-=.527*clear;}
  if(info.z>10.&&v.z< -4750.){
-   vec3 tint,emit;riverTint(v,sight,clock,tint,emit);
-   vec3 lit=tint*(ambientColor()*.745+sunColor()*max(0.,sun.y)*mix(shade,1.,smoothstep(164.,388.,distH)))+emit;
+   vec3 lit=channelSurface(v,sight,distH,width,clock,mix(shade,1.,smoothstep(164.,388.,distH)));
    float air=cityAir(distH);
    float weight=1.-smoothstep(-4877.,-4750.,v.z);
    c=mix(c,mix(lit,hazeColor(sight),air),weight);

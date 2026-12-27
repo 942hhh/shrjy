@@ -66,8 +66,8 @@ function localWallet(){
  const u=soloUser();
  if(!u)return;
  const en=window.parkLanguage.en;
- phone('我的钱包','<div class="onCard"><div class="onRow"><b>游戏币余额</b><strong id="onWallet">'+money(u.cash)+'</strong></div></div><p class="onNote">'+(en?'Solo city · purchases last for this game only.':'单人爽打 · 余额及购买的物品留在本局。')+'</p>'+
-   u.book.map(([name,v])=>'<div class="onCard onRow"><b>'+esc(name)+'</b><strong>'+(v<0?'−':'+')+money(abs(v))+'</strong></div>').join(''))
+ phone('我的钱包',walletHeader(u.cash)+'<p class="onNote">'+(en?'Solo city · purchases last for this game only.':'单人爽打 · 余额及购买的物品留在本局。')+'</p>'+
+   u.book.map(([name,v])=>'<div class="onCard onRow rongEntry"><b>'+esc(name)+'</b><strong>'+(v<0?'−':'+')+money(abs(v))+'</strong></div>').join(''))
 }
 function showSolo(u){
  if(u!==soloShown){

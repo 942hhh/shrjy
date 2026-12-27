@@ -39,7 +39,7 @@
    const d=marks.at(-1);d.avenue=true;d.aliases=aliases;
    if(opts.yaw!=null)d.yaw=model.angle+opts.yaw
  }
- function drawMap(g,x,z,rx,rz,alpha){
+ function drawMap(g,x,z,rx,rz,alpha,shellTone){
    if(alpha<=0)return;
    for(const s of walks){
      if(abs(s.x-x)>s.rx+rx||abs(s.z-z)>s.rz+rz)continue;
@@ -49,7 +49,7 @@
        if(r){g.save();g.translate(x,z);g.rotate(r);g.fillRect(-w/2,-d/2,w,d);g.restore()}
        else g.fillRect(x-w/2,z-d/2,w,d)
      }
-     g.fillStyle=s.avenue>=97?'#bc9681':'#93acbf';
+     g.fillStyle=shellTone||(s.avenue>=97?'#bc9681':'#93acbf');
      for(const o of s.plan)if(!o.parcel.down){
        if(abs(o.t)<.001)g.fillRect(o.x-o.w,o.z-o.d,2*o.w,2*o.d);
        else{

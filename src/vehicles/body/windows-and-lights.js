@@ -110,7 +110,16 @@ function lightPack(c){
 function roofPack(c,swing){
  if(!c.hullMax||c.hull>=c.hullMax)return swing;
  const r=GarageWear.compression(c);
- if(!r)return swing;
+ if(!r){
+    // 0..20479 is reserved for roof compression. A road strike instead
+    // stores the strongest contact's face, half-width, height and tangent
+    // coordinate. The fractional door angle is untouched by either layout.
+    const hit=strike(c)?.focus;
+    if(!hit||StreetDamage.mask(c))return swing;
+    const width=clamp(round((c.def.w*.5-.65)*10),0,7),height=clamp(round((hit.height-.35)*10),0,7);
+    const point=20480+2048*hit.face+256*width+32*height+15+round(hit.centre*15);
+    return -8-point-(swing>4.5?.875:clamp(-swing*.5,0,.73))
+ }
  const a=round(15*r.nose*r.fade),b=round(15*r.middle*r.fade),d=round(15*r.tail*r.fade);
  if(!(a+b+d))return swing;
  return -8-a-16*b-256*d-4096*round((r.x+1)*2)-(swing>4.5?.875:clamp(-swing*.5,0,.73))

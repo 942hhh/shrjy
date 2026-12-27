@@ -5,6 +5,7 @@ const StreetArrival=(()=>{
  let task=null;
  function clear(){
    if(task?.fence)task.gl.deleteSync(task.fence);
+   if(task?.action)task.action.onclick=null;
    task?.preview?.remove();
    task=null
  }
@@ -19,9 +20,36 @@ const StreetArrival=(()=>{
      ['Preparing your location','Drawing the neighbourhood','Preparing controls','Finishing the first frame']:
      ['确认落点与道路','绘制身边的街区','准备手机和操作界面','完成首帧绘制'];
    const n=Math.min(q.step,labels.length-1),bar=q.card.querySelector('progress');
-   bar.max=labels.length+1;bar.value=q.step;
+   bar.max=labels.length+1+(q.offset||0);bar.value=q.step+(q.offset||0);
    bar.setAttribute('aria-label',labels[n]);
    q.card.querySelector('span').textContent=labels[n]
+ }
+ // During online entry the authentication sheet covers the ordinary
+ // district overlay. Keep recovery controls on that sheet with Back.
+ function network(state,label,retry){
+   const q=task;
+   if(!q)return false;
+   if(!q.card.isConnected||gate!=='auth'||!Online.active||Online.arena){
+     clear();return false
+   }
+   if(!state){
+     if(q.download){
+       q.download='';q.action.hidden=true;q.action.onclick=null;
+       report(q)
+     }
+     return true
+   }
+   const text=label+'　'+state.done+' / '+state.total;
+   if(q.download===text)return true;
+   q.download=text;q.offset=5;
+   const bar=q.card.querySelector('progress'),button=q.action=q.card.querySelector('button');
+   bar.max=10;bar.value=5*state.done/Math.max(1,state.total);
+   bar.setAttribute('aria-label',label);
+   q.card.querySelector('span').textContent=text;
+   button.hidden=!state.failed&&!state.offline;
+   button.textContent=window.parkLanguage?.en?'Retry download':'重试下载';
+   button.onclick=()=>{if(task===q&&q.download)retry()};
+   return true
  }
  function draw(){
    const saved=seed;
@@ -70,5 +98,5 @@ const StreetArrival=(()=>{
    }
    q.step++;report(q);return true
  }
- return {begin,tick,clear,get active(){return !!task}}
+ return {begin,tick,network,clear,get active(){return !!task}}
 })();

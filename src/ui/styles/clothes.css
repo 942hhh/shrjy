@@ -43,6 +43,11 @@
 #clothCuts button{position:relative;flex-direction:column;gap:3px;padding:9px 0;font-size:.92em;background:#11293b}
 #clothCuts #clothCut-schoolTop:lang(zh){flex-grow:1.36}
 #clothCuts svg{width:100%;height:clamp(48px,10dvh,76px)}
+#clothCuts small:not(:empty){
+ position:absolute;left:2px;top:2px;padding:2px 4px;font-weight:800;font-size:clamp(10px,1.6dvh,12px);
+ line-height:1.15;background:#153a38;color:#99f2ca;border-radius:5px;white-space:nowrap
+}
+#clothCuts small:empty{display:none}
 #clothesShop button[aria-pressed=true]{
  color:var(--ui-select);box-shadow:inset 0 0 0 1px var(--ui-select);background:#103d42;border-color:var(--ui-select)
 }
@@ -59,6 +64,11 @@
  height:42px;width:56px;border:var(--rim);position:relative;border-radius:9px;background:#1c374e;justify-content:flex-start;padding-left:5px
 }
 #clothDyes i{width:28px;height:28px;border-radius:6px;background:var(--dye);border:1px solid #f5ffff66}
+#clothDyes button[data-owned] i{position:relative}
+#clothDyes button[data-owned] i:after{
+ content:"";position:absolute;left:-3px;bottom:-3px;border-radius:50%;
+ width:7px;height:7px;background:#99f2ca;border:2px solid #0c2131
+}
 #clothDyes button[aria-pressed=true]::after{top:50%;transform:translateY(-50%);font-size:.92em}
 .schoolTrim{display:flex;align-items:center;gap:10px;color:#ccdef4;font-size:.94em}
 .schoolTrim::before{
@@ -67,6 +77,17 @@
 }
 #clothStatus{display:block;min-height:1.45em;line-height:1.45;color:var(--ui-muted);font-size:.89em}
 #clothStatus.good{color:var(--ui-select)}
+/* Keep the shared receipt visible above the fitting room. Earlier street
+   messages stay in the queue without obscuring the item being previewed. */
+body:has(#sheet.clothes:not([hidden])) #onLayer:has(>#onToasts>div[data-kind=clothes]){
+ position:absolute;z-index:auto
+}
+body:has(#sheet.clothes:not([hidden])) #onToasts:has(>div[data-kind=clothes]){
+ z-index:150;visibility:visible;top:max(7px,env(safe-area-inset-top));transform:translateX(-50%)
+}
+body:has(#sheet.clothes:not([hidden])) #onToasts>div:not([data-kind=clothes]),
+body:has(#sheet.clothes:not([hidden])) #onToasts>div:has(~div[data-kind=clothes]){display:none}
+#onToasts>div[data-kind=clothes]{border-left-color:var(--ui-select)}
 #clothStatus.bad{color:#ffba96}
 #clothesShop .clothActions{gap:10px}
 #clothBuy{flex:1}
@@ -81,6 +102,9 @@
  #clothCompare{padding:0 6px}
  #clothCuts svg{height:clamp(36px,10.5dvh,52px)}
  #clothCuts button{gap:0;padding:3px 0 5px}
+ #clothCuts small:not(:empty){padding:1px 2px}
+ #clothCuts button[aria-pressed=true]::after{right:2px}
+ #onToasts>div[data-kind=clothes]{font-size:14px;padding:5px 10px}
  #clothDyes{min-height:32px}
  #clothDyes button{height:32px;width:48px}
  #clothDyes i{width:22px;height:22px}

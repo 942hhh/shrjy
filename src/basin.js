@@ -100,6 +100,24 @@ function inkTexture(canvas,pixel=false){
  else tex.anisotropy=min(6,renderer.capabilities.getMaxAnisotropy());
  return tex
 }
+// All three channel lookups are nearest-neighbour threshold tests. Keep
+// those results at full resolution in R8. A DataTexture starts at the
+// bottom row, unlike the flipped canvas that was used to paint the cuts.
+function* packChannelMask(wc,w,h){
+ const bits=new Uint8Array(w*h);
+ for(let y=0;y<h;y+=96){
+   const rows=min(96,h-y),rgba=wc.getImageData(0,y,w,rows).data;
+   for(let r=0,i=0;r<rows;r++){
+     let j=(h-1-y-r)*w;
+     for(let x=0;x<w;x++,i+=4)
+       bits[j++]=(rgba[i]>=128?128:0)|(rgba[i+1]>=128?64:0)|(rgba[i+2]>=97?32:0)
+   }
+   yield
+ }
+ const tex=new T.DataTexture(bits,w,h,T.RedFormat);
+ tex.needsUpdate=true;
+ return tex
+}
 function* composeRegion(){
  shoreRow(stream);shoreRow(fork);shoreRow(marinaFork);shoreRow(emeraldCut);
  if(typeof FinancePark!=='undefined')FinancePark.water();
@@ -143,7 +161,10 @@ function* composeRegion(){
  for(let row of riverRows)cityStroke(wc,row.outline,'#ff0',0,true);
  yield* scan(true);
  CDRoads.oldCuts(wc);yield;CDTerrain.lineTunnels(wc);
- uniforms.channelMask={value:inkTexture(water,true)};
+ if(globalThis.parkMobileDevice){
+   uniforms.channelMask={value:yield* packChannelMask(wc,water.width,water.height)};
+   water.width=water.height=1
+ }else uniforms.channelMask={value:inkTexture(water,true)};
  // Snap both ground and water to the same columns as the retaining wall.
  uniforms.channelMask.value.minFilter=uniforms.channelMask.value.magFilter=T.NearestFilter;
  for(const [j,r] of RoadReal.roads.entries())roadways.push({j,w:r.width/4.94,p:roadPoints[j],road:r});
@@ -161,14 +182,14 @@ const LaneTiles=(()=>{
    uniforms[name]={value:tex};uniforms[name+'Rect']={value:u};
    return {g,tex,u}
  }
- const district=panel('districtInk',lightScene?768:compact?1344:2048,lightScene?1600:compact?2816:4096);
+ const district=panel('districtInk',retryScene?512:lightScene?768:compact?1344:2048,retryScene?1088:lightScene?1600:compact?2816:4096);
  // Each entry gives world width in metres and the desktop / compact pixel counts.
  // All clipmap levels share the same drawing commands and world grid.
  // The central 68% is sampled. Snapping by a quarter sheet leaves a guard
  // strip on every side, so changing a sheet does not expose an outer seam.
  const tiles=[[32,1152,736],[128,1344,896],[352,1760,1056],[832,2080,1248]].map(
     ([m,desktop,mobile],i)=>{
-       const t=panel('pave'+i,lightScene?mobile*.625:compact?mobile:desktop);
+       const t=panel('pave'+i,retryScene?mobile*.5:lightScene?mobile*.625:compact?mobile:desktop);
        t.m=m;t.u.w=m*.34;return t
     }
  );
@@ -208,7 +229,7 @@ function channelLevel(z){
 }
 const WaterBanks=(()=>{
  const links=new Map(),removed=new Set();
- let pos;
+ let pos,bed;
  function reset(){
     if(!removed.size)return;
     for(const i of removed){pos.setY(i,0);pos.setY(i+1,0)}
@@ -218,12 +239,15 @@ const WaterBanks=(()=>{
     const sides=links.get(key);
     if(!sides)return;
     for(const i of sides){
-       pos.setY(i,-1.15);pos.setY(i+1,-1.15);removed.add(i)
+       pos.setY(i,bed);pos.setY(i+1,bed);removed.add(i)
     }
     pos.needsUpdate=true
  }
  function* build(){
     if(pos)return;
+    // At both ends the water falls below the old pond datum. Carry the
+    // apron and its broken top below the lowest trough at the join.
+    bed=min(canal.h,CDRoads.roadWet.h)-.26;
     const xyz=[],index=[],w=mapW/2,rows=mapH/2;
     function quad(x,y,z,X,Y,Z,u,h,v,U,H,V){
        const i=xyz.length/3;
@@ -232,7 +256,7 @@ const WaterBanks=(()=>{
        return i
     }
     function side(x,z,a,b,X,Z){
-       const key=gkey(X,Z),i=quad(x,0,z,a,0,b,x,-1.15,z,a,-1.15,b);
+       const key=gkey(X,Z),i=quad(x,0,z,a,0,b,x,bed,z,a,bed,b);
        let s=links.get(key);if(!s)links.set(key,s=[]);s.push(i)
     }
     for(let j=0;j<rows;j++){
@@ -291,6 +315,7 @@ function watercourse(p){
 const bridgeFoot=spline(byMap(27,[1833,795],[1819,824],[1803,854],[1799,880],[1802,919],[1805,948],[1808,971],[1807,1014],[1812,1042],[1814,1056]),5);
 const terrainBuild=mapPreparation(function*(){
  yield* composeRegion();
+ yield* CDRoads.bankWalks([stream,fork]);
  yield* WaterBanks.build();
  for(const p of [stream,fork,marinaFork,emeraldCut,...parkWaterways]){
    watercourse(p);

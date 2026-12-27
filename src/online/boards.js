@@ -11,7 +11,7 @@ const BoardNet=(()=>{
    course:['请离开比赛区域','Leave the race course first'],
    road:['请离开道路','Move off the road'],
    distance:['与其他木牌至少相距 100 米','Keep 100 m from the next board'],
-   funds:['余额不足，木牌价格 ¥500','A board costs ¥500'],
+   funds:['余额不足，木牌价格 500 蓉币','A board costs 500 Rongbi'],
    emptyStock:['请先购买木牌','Buy a board first'],
    empty:['先写下你的留言','Write a note first'],
    long:['每条留言最多 100 字','Up to 100 characters per note'],
@@ -83,7 +83,7 @@ const BoardNet=(()=>{
      const shortage=500-me.cash,placing=$('boardPlace');
      $('boardStock').textContent=rev<0?'…':lang(count+' 块',String(count));
      placing.hidden=count<1||confirmBuy;placing.disabled=!!pending||!connected;
-     buy.textContent=confirmBuy?lang('确认付款 · ¥500','Pay ¥500'):lang('购买木牌 · ¥500','Buy board · ¥500');
+     buy.textContent=(confirmBuy?lang('确认付款','Pay'):lang('购买木牌','Buy board'))+' · '+money(500);
      buy.classList.toggle('primary',placing.hidden);
      buy.disabled=rev<0||!!pending||shortage>0||!connected;
      $('boardCancel').hidden=!confirmBuy;$('boardCancel').disabled=!!pending;

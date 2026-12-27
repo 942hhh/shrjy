@@ -1,3 +1,4 @@
+/* @include ui/browser-compat.js */
 // Display language is a view of the same game. World signage, coordinates,
 // saved inputs, gameplay ids and the original names in the credits stay intact.
 const UI=(()=>{

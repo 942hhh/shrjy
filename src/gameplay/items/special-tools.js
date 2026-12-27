@@ -50,5 +50,6 @@ function novaImpact(a){
 }
 function magKey(){
  const g=guard;if(isPlacing(g)){g.rot=(g.rot+1)%4;sfx('click');if(touchUI)toast('已旋转 90° · 点准星放置',.87);return}
+ if(Skewer.held(g))return Skewer.eat(g);
  if(g.slot===0)refill();else if(g.slot===1){toast(touchUI?'点按搭建 · 拆除键移除':'木方块 · 左键搭建，右键拆除',1.66)}
 }

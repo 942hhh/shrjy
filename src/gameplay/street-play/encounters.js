@@ -54,6 +54,7 @@ function align(dt){
  if(t>=1)framing=null
 }
 function reserved(x,z,r){
+ if(typeof Xiangqi!=='undefined'&&Xiangqi.reserved(x,z,r))return true;
  for(const q of reserves)if((x-q.x)**2+(z-q.z)**2<(q.reserve+r)**2)return true;
  return false
 }

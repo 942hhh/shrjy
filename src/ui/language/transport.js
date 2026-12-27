@@ -30,10 +30,10 @@ lex(`
 按 P 打开手机|Press P to open your phone
 按 ← 打开手机|Press ← to open your phone
 轻点顶部手机|Tap the phone at the top
-，在「找工作」里选「蓉城跑腿」接单赚钱，或约朋友赛车、打麻将。击退异兽后靠近光柱拾取装备。|. Open Jobs and choose Deliveries to earn cash, or invite friends to race or play mahjong. After a fight, walk up to the beams of light to collect gear.
-倒下后立即在最近医院恢复。枪保留，掉落四分之一现金及随机补给，15 分钟内所有人都能拾取。|Respawn instantly at the nearest hospital. Keep guns. A quarter of your cash and random supplies drop for anyone to claim for 15 min.
-拾取掉落现金|Recovered cash
-倒下掉落现金|Dropped cash
+，在「找工作」里选「蓉城跑腿」接单赚钱，或约朋友赛车、打麻将。击退异兽后靠近光柱拾取装备。|. Open Jobs and choose Deliveries to earn Rongbi, or invite friends to race or play mahjong. After a fight, walk up to the beams of light to collect gear.
+倒下后立即在最近医院恢复。枪保留，掉落四分之一蓉币及随机补给，15 分钟内所有人都能拾取。|Respawn instantly at the nearest hospital. Keep guns. A quarter of your Rongbi and random supplies drop for anyone to claim for 15 min.
+拾取掉落蓉币|Recovered Rongbi
+倒下掉落蓉币|Dropped Rongbi
 拾取护甲片|Armor plate
 已存入备用弹药|Saved as spare ammo
 退出到主界面|Exit to main menu
@@ -143,7 +143,26 @@ W 轰油门|W Rev engine
 车费不变|Same fare
 改往|Now heading to
 补付|Pay extra
-退回 ¥|Refund ¥
+退回|Refund
+本次车费|Fare
+师傅已接手单座车，您乘电动车随行|Valet driving. Follow on the scooter
+师傅已收好电动车，您已坐在副驾驶|Scooter stowed. You are in the passenger seat
+救援车已出发 · 补能完成后支付|Service dispatched. Pay on completion
+含救援费|incl. call-out
+至 100%|to 100%
+已补满，支付|Full. Paid
+正在洗车 · 已付|Washing · Paid
+请稍候|Please wait
+养护完成 · 已付|Service complete · Paid
+车辆已送达|Vehicle delivered
+车辆维修|Repairs
+上门维修|Mobile repairs
+上门加油|Mobile refuel
+上门充电|Mobile charge
+您乘电动车随行|Follow on the scooter
+您已坐在副驾驶|You are in the passenger seat
+锦江快艇|Jinjiang speedboats
+下车后到岸边报名，顺序穿过水门，发船时扣|Register on shore. Cross the gates in order. Cost at launch
 只有本次付费的叫车人可以改终点|Only the passenger who paid for this ride can change the stop
 车辆已前行，请重新确认车费|The taxi has moved. Check the new fare.
 车辆位置已变化，请重新选点|The vehicle has moved. Pick the stop again.
@@ -316,6 +335,7 @@ lex(`
 星河 ME|Galaxy ME
 蓉光 · 面包车|Rongguang Minivan
 川岳 · 渣土车|Chuanyue Tipper
+AE86 · 藤原豆腐店|AE86 · Fujiwara Tofu
 渣土车|Tipper
 该车型不支持改装|This vehicle cannot be modified.
 蓉光|Rongguang

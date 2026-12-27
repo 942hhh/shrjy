@@ -144,20 +144,6 @@ function* wangjiang(){
  yield;
  section(mingde,'a8502');
  yield;
- patch(0,-26.85,151,16.52,.059,0xc5b8a4,paver);
- for(const [x,w] of [[-39,42],[28,51]]){
-   for(let i=0;i<2;i++){
-     const z=-156.5+70*i;
-     keep(x,z,w,60,0,'#739e71');
-     alley(x,z,w,60,4,9.7);
-     patch(x,z,2.57,60.2,.081,0xbcaf98,paver);
-     for(const q of [-1,1]){
-       patch(x+q*w*.47,z,1.12,58,.068,0xc0b4a0,paver);
-       for(let j=-1;j<=1;j++)tree(x+q*w*.246,z+j*16,7.33,true)
-     }
-     lampPost(x+1.95,z-22);lampPost(x-1.95,z+22)
-   }
-   patch(x,-121.5,w,8.65,.071,pale,paver)
- }
+ wangjiangPark.northSquare();
  yield
 }

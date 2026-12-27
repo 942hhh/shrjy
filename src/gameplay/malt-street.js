@@ -21,8 +21,8 @@ function near(extend=0){
 function mount(extra){
  for(const p of patches){
    const title=()=>name()+' · '+lang(p.name,p.en);
-   const hint=()=>lang('草地上的青白篷小摊。红绿两盆，¥5 买一份，双签搅一搅、拉一拉。',
-     'Look for the green cart on the lawn. Buy red or green candy for ¥5. Twist and stretch with two sticks.');
+   const hint=()=>lang('草地上的青白篷小摊。红绿两盆，5 蓉币买一份，双签搅一搅、拉一拉。',
+     'Look for the green cart on the lawn. Buy red or green candy for 5 Rongbi. Twist and stretch with two sticks.');
    const d=extra(p.id,'food',title(),title(),p.x,p.z,p.x+2*p.s,p.z+2*p.c,hint(),()=>available(p.id));
    Object.defineProperties(d,{name:{get:title},short:{get:title},hint:{get:hint}});
    d.yaw=-p.dir*HPI;d.pitch=-.22;
@@ -65,7 +65,7 @@ function build(){
       x:x-.735*s,y:.012,z:z-.735*c,a,variant:id%6,phase:id*.772,
       step:0,speed:0,wave:0,tilt:0,down:0,look:0};
    carts.set(id,{...patch,o,host,a,y:1.011,kind:'malt',reach:2.72,
-     get title(){return name()+'  ¥'+price}})
+     get title(){return name()+'  '+Online.money(price)}})
  }
 }
 let signPlane,signPaint;
@@ -81,7 +81,8 @@ function stamp(){
    g.fillText('搅 搅 糖',215,57,367);
    g.font='800 30px "Microsoft YaHei",sans-serif';g.fillText('P U L L E D    C A N D Y',214,124,359);
    g.beginPath();g.arc(477,78,62,0,TAU);g.fillStyle='#ba372b';g.fill();
-   g.fillStyle='#fff1b3';g.font='900 73px sans-serif';g.fillText('¥5',476,79,103);
+   g.fillStyle='#fff1b3';g.font='900 66px sans-serif';g.fillText(String(price),477,58,88);
+   g.font='900 34px sans-serif';g.fillText('蓉币',477,107,82);
    const map=new T.CanvasTexture(tile);map.colorSpace=T.NoColorSpace;
    signPaint=new T.MeshBasicMaterial({map,toneMapped:false});
    signPlane=new T.PlaneGeometry(1.324,.366)

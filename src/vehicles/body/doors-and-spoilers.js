@@ -3,11 +3,16 @@
 // The closed and open poses share indices, colours, shading and one draw call.
 function splitDoor(g,p,v){
  const xyz=g.p,{race,field,cabin,rise,roof,axle,aw,id}=p;
- const z0=p.doorZ=-axle*.5+aw+.041,z1=race?.503:.214;
+ const z0=p.doorZ=-axle*.5+aw+.041,z1=(race||p.twoDoor) ? .503 : .214;
  const pin=p.doorX=-profile(p,z0)[0]+.028;
  const low=rise+(race?.138:.164),base=belt(p,z0),high=id===4?base+.064:roof-.176;
  const slope=id===4?0:(cabin[1]-cabin[0])/max(.121,high-base+.104);
- const hingeX=6-pin,hingeZ=6-z0;
+ // The low three bits of each normalized anchor retain the shell's
+ // half-length to 2 cm. This keeps the moving panel on the same dent
+ // as the neighbouring pillar, with sub-millimetre hinge precision.
+ const length=clamp(round((g.L-1.7)*50),0,63);
+ const anchor=(p,bits)=>(round((6-p)*(65535/64))*8+bits)*(8/65535);
+ const hingeX=anchor(pin,length&7),hingeZ=anchor(z0,length>>3);
  const test=[i=>xyz[3*i+2]-z0,i=>z1-xyz[3*i+2],i=>-.626-xyz[3*i],
    i=>xyz[3*i+1]-low,i=>high-xyz[3*i+1],
    i=>xyz[3*i+2]-cabin[0]-.068-slope*(xyz[3*i+1]-base)];

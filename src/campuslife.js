@@ -1,4 +1,6 @@
 // Distinct commuters, colleagues and visitors. Only the budgeted extras use a reusable pool.
+/* @include gameplay/pedestrians/wangjiang-lines.js */
+/* @include gameplay/pedestrians/scenic-walks.js */
 const professions=['程序员','策划','美术','测试','行政','产品','跑腿员','咖啡师','上班族'];
 const bossAtWork=n=>n.work&&n.rn?.campus&&n.role===5&&(n.rn.key%3!==1);
 const colleagues=['阿洛','小林','果子','阿简','刘工','小叶','小野','老唐','阿楠','小艾','阿光','豆豆','小满','小羽','小祝','小嘉','陈师傅','小鱼','阿鹿','一一','小田','阿乐','程川','小夏','小乔','何工','泡泡','肖姐','阿飞','老杜','小赵','松松','小冯','橘子','许工','白桃','小苏','戴维','小齐','马师傅','圆圆','小纪','阿颖','小孟','木子','王姐','万工','唐朝','小马','简姐','尤哥','小雨','小七'];
@@ -170,6 +172,10 @@ function localLine(n,c,emergency=false){
  const g=guard,duty=!!n.work,part=skyPart();
  let k=emergency?'hazard':currentAt(n.x,n.z).h>.96?'flood':playing(g)?'monster':
     fires.some(f=>!f.out&&blip(f.p,n)<22)?'smoke':n.panic||n.rn?.cause==='break'&&n.rn.wary>sim?'hazard':vehicle&&!vehicle.rig&&abs(vehicle.sp)<2?'ride':part===0?'morning':part>1&&rnd()<.6?'evening':duty&&n.role<6?['code','plan','art','bug','crowd','plan'][n.role]:'crowd';
+ if(k==='monster'&&n.outing?.zone==='scu'&&!n.angry&&!n.down&&!n.panic)
+   return WangjiangTalk.student(n,true);
+ if(n.outing&&!n.angry&&!n.down&&!n.panic&&!['hazard','flood','monster','smoke'].includes(k))
+   return ScenicWalks.line(n);
  if(!emergency&&n.vendor&&!n.panic&&!n.down&&!n.angry&&!playing(g)&&liveStop(n.vendor)){
     if(n.cc)return pick(['右边是观景直梯，今天天气不错。','楼顶能看到锦江，别坐过站。','您是来开会，还是来躲早会的？']);
     return Daylife.pitch(n.vendor)
@@ -211,7 +217,7 @@ function hearPeople(t){
  let s=localLine(a,c,l.news>0);
  a.stayQuiet=sim+27;l.quote=s;l.who=a;l.lead=sim;
  l.talk=playing(g)?14.64:rr(7.64,12.88);l.news=0;
- if(!a.panic&&!playing(g)&&md<6.9&&(!a.walkId||ZoneNet.local(a.walkId))){a.look=1.82;a.wait=.92;a.wave=1.04}
+ if(!a.outing&&!a.panic&&!playing(g)&&md<6.9&&(!a.walkId||ZoneNet.local(a.walkId))){a.look=1.82;a.wait=.92;a.wave=1.04}
  say(a,s,2.87)
 }
 function updateLocals(t){

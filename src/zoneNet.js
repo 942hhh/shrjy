@@ -2,12 +2,16 @@
 // Rows are data snapshots, never executable actions or inventory changes.
 const ZoneNet=(()=>{
  // Keep the server checkpoint separate from the most recent visual pose.
+ const published=new Map(),rush=new Set(),contacts=new Map();
  const checkpoints=new Map(),pending=new Map(),newest=new Map();
+ function retireSample(id){
+   published.delete(id);rush.delete(id);contacts.delete(id);checkpoints.delete(id);pending.delete(id)
+ }
  const mesh=typeof window!=='undefined'?window.parkOnline?.mesh:null;
  const motion=typeof window!=='undefined'?window.parkOnline?.motion:null;
  const archive=typeof window!=='undefined'?window.parkOnline?.archive:null;
  const saved=new Map(),offered=new Map();
- let nextArchive=0,revision=0,sight=null;
+ let nextArchive=0,revision=0,sight=null,sparse=false,nextReport=0;
  // Passengers don't submit their own movement. Their last walking position
  // can still be at the pickup point while the car is several cells away.
  // Follow only the matching live seat, without changing the account pose.
@@ -63,11 +67,11 @@ const ZoneNet=(()=>{
  const key=(x,z)=>floor(x/256)*512+floor(z/256);
  const lease=(x,z)=>cells.get(key(x,z))||null;
  const kind=id=>id[0]==='n'?(typeof WalkNet!=='undefined'?WalkNet:null):(typeof FleetNet!=='undefined'?FleetNet:null);
- // A Ring driver temporarily simulates passing road traffic in an
+ // An open-road racer temporarily simulates passing road traffic in an
  // otherwise unowned cell. No pedestrian or parked car updates should
  // use the peer channel before the ordinary owner returns.
  const through=r=>r?.[0]?.[0]==='c'&&r[17]===1;
- const trafficOnly=()=>typeof race!=='undefined'&&race?.online&&race.course?.ring;
+ const trafficOnly=()=>typeof race!=='undefined'&&race?.online&&(race.course?.ring||race.course?.mountain);
  const owns=(x,z,passing=false)=>!!lease(x,z)?.mine&&Online.connected&&(passing||!trafficOnly());
  const local=id=>!!cells.get(book.get(id)?.key)?.mine&&Online.connected&&(!trafficOnly()||through(book.get(id)?.row));
  const send=(op,obj={})=>Online.send({t:'zone.'+op,...obj});
@@ -92,14 +96,14 @@ const ZoneNet=(()=>{
  function forget(id,why){
    const before=book.get(id);
    if(!before)return;
-   book.delete(id);dirty.delete(id);checkpoints.delete(id);pending.delete(id);newest.delete(id);
+   book.delete(id);dirty.delete(id);retireSample(id);newest.delete(id);
    kind(id)?.drop?.(id,why)
  }
  function reset(){
    clearFrames();
    saveCache(true);saved.clear();offered.clear();revision++;nextArchive=0;
    for(const id of [...book.keys()])forget(id,'reset');
-   cells.clear();book.clear();dirty.clear();checkpoints.clear();pending.clear();newest.clear();outcomes.clear();seq=serial=head=sent=beat=urgentAt=0;ready=false;epoch='';
+   cells.clear();book.clear();dirty.clear();published.clear();rush.clear();contacts.clear();checkpoints.clear();pending.clear();newest.clear();outcomes.clear();seq=serial=head=sent=beat=urgentAt=0;ready=false;epoch='';
    nonce=Math.random().toString(36).slice(2,10)
  }
  function uid(type){return type+nonce+'-'+(++serial).toString(36)}
@@ -116,17 +120,54 @@ const ZoneNet=(()=>{
  function end(id){
    if(trafficOnly()&&!through(book.get(id)?.row))return false;
    const k=book.get(id)?.key,c=cells.get(k);if(!c?.mine||!Online.connected)return false;
-   dirty.set(id,[k,c.epoch,id]);book.delete(id);checkpoints.delete(id);pending.delete(id);newest.delete(id);return true
+   dirty.set(id,[k,c.epoch,id]);book.delete(id);retireSample(id);newest.delete(id);return true
  }
  function event(id,nums){
    if(!book.has(id)||!Online.connected)return false;
-   flush();
+   flush(true,id);
    return send('ask',{n:nonce+'-'+(++serial).toString(36),id,nums})
+ }
+ // The server keeps the old writer for 22 m beyond a cell boundary.
+ // A coordinate crossing alone must not produce a full row every frame.
+ function outside(k,r){
+   if(key(r[1],r[3])===k)return false;
+   if(!sparse)return true;
+   const i=floor((k+256)/512),j=k-i*512;
+   return max(abs(r[1]-i*256-128),abs(r[3]-j*256-128))>150
+ }
+ function audience(c,r){
+   let mask=0,hi=0,near=false;
+   for(const slot of c.members)if(slot!==Online.me.slot&&slot>=0&&slot<60&&interested(slot,r)){
+     if(slot<30)mask|=1<<slot;else hi|=1<<(slot-30);
+     if(!sparse||near)continue;
+     const eye=viewpoint(Online.bySlot.get(slot)),car=r[0][0]==='c';
+     const radius=car?15+Math.min(22,abs(r[9])):6;
+     near=(eye.x-r[1])**2+(eye.z-r[3])**2<radius*radius
+   }
+   return {mask,hi,near}
+ }
+ function due(r,b,v,age){
+   if(!b||age>=10000)return true;
+   const a=b.r,car=r[0][0]==='c';
+   if(car&&(a[17]!==r[17]||r[17]===3&&a[18]!==r[18]))return true;
+   if(!car&&((a[11]^r[11])&2047||!!(a[11]>>>21)!==!!(r[11]>>>21)||
+     !!(a[13]&262016)!==!!(r[13]&262016)))return age>=200;
+   if(!v.mask&&!v.hi&&!v.near)return false;
+   if(age>=5000||(v.mask&~b.mask)||(v.hi&~b.hi))return true;
+   // A remote player can immediately hail, claim or hit this object.
+   if(v.near&&(age>=220||!b.near))return true;
+   if(age<350)return false;
+   const turn=Math.cos(a[4]-r[4]);
+   if(car)return (a[9]>.5)!==(r[9]>.5)||abs(a[9]-r[9])>4||
+     (r[17]===2&&(r[18]!==a[18]||r[20]!==a[20]))||turn<.74||
+     (!r[17]&&age>=450);
+   return (a[6]>.25)!==(r[6]>.25)||a[20]!==r[20]||(r[5]===2&&a[23]!==r[23])||
+     !!(a[11]&2095104)!==!!(r[11]&2095104)||turn<.55
  }
  // First sight, cell crossing, health/driver changes and removals are
  // never speculative. Pure movements can go straight to the subscribers.
- function regular(id,r,base,k,e){
-   if(!base||base.k!==k||base.e!==e||typeof r==='string'||key(r[1],r[3])!==k)return false;
+ function regular(id,r,base,k,e,ignoreEdge=false){
+   if(!base||base.k!==k||base.e!==e||typeof r==='string'||!ignoreEdge&&outside(k,r))return false;
    const prev=base.r;
    if(r[5]!==prev[5]||r.length!==prev.length||motion&&!motion.compatible(r,prev))return false;
    return id[0]==='c'?r[7]===prev[7]&&r[8]===prev[8]&&!((r[10]^prev[10])&3):
@@ -136,19 +177,24 @@ const ZoneNet=(()=>{
  // involving many vehicles still uses the next batched send.
  function urgent(id){
    const now=performance.now();
-   if(!dirty.has(id)||now<urgentAt)return;
+   if(!dirty.has(id))return;
+   if(book.has(id))contacts.set(id,now+1400);
+   if(now<urgentAt){rush.add(id);return}
    urgentAt=now+44;flush(true,id)
  }
+ function reportRoutes(){if(sparse)mesh?.reportRoutes?.(counts=>send('metrics',{counts}))}
  function flush(force=true,one=''){
+   if(force&&!one)reportRoutes();
    const t=performance.now(),groups=new Map(),final=new Set();
    // Recover sparse object streams without paying for every pose twice.
    // A change of writer/cell, damage, or a failed delivery still goes now.
-   const keep=sight?1450:490;
+   const keep=sparse?5000:sight?1450:490,views=new Map();
+   if(one&&pending.has(one)&&!dirty.has(one))dirty.set(one,pending.get(one));
    if(!one){
      for(const [id,v] of pending)if(!dirty.has(id)&&(force||t-(checkpoints.get(id)?.t??0)>keep+30))dirty.set(id,v);
      // The RTC channel can lose the last sample before a car stops.
      // Confirm a quiet object's pose once, not on every moving frame.
-     for(const [id,b] of checkpoints)if(b.fast&&!dirty.has(id)&&!pending.has(id)&&(force||t-b.t>770)){
+     for(const [id,b] of checkpoints)if(b.fast&&!dirty.has(id)&&!pending.has(id)&&(force||t-b.t>(sparse?keep:770))){
        dirty.set(id,[b.k,b.e,b.r]);final.add(id)
      }
    }
@@ -162,11 +208,18 @@ const ZoneNet=(()=>{
      const [k,e,r]=v,c=cells.get(k),base=checkpoints.get(id);
      if(!c?.mine||e!==c.epoch||trafficOnly()&&typeof r!=='string'&&!through(r)){dirty.delete(id);pending.delete(id);continue}
      let mask=-1,hi=0;
-     if(!force&&!final.has(id)&&regular(id,r,base,k,e)){
-       mask=0;
-       for(const slot of c.members)if(slot!==Online.me.slot&&slot>=0&&slot<60&&interested(slot,r)){
-         if(slot<30)mask|=1<<slot;else hi|=1<<(slot-30)
-       }
+     const view=typeof r!=='string'?audience(c,r):null;
+     if(view){
+       if((contacts.get(id)||0)>t)view.near=true;
+       views.set(id,view)
+     }
+     if(!force&&!final.has(id)&&!rush.has(id)&&view){
+       const b=published.get(id),age=t-(b?.t??0);
+       if(regular(id,r,base,k,e)){
+         if(sparse&&!due(r,b,view,age))continue;
+         mask=view.mask;hi=view.hi;
+       }else if(sparse&&b&&age<500&&outside(k,r)&&outside(k,b.r)&&
+         regular(id,r,base,k,e,true))continue
      }
      group(hi?mask+":"+hi:mask).push(v)
    }
@@ -187,7 +240,8 @@ const ZoneNet=(()=>{
          if(mesh.send(slot+30,data))fastHi|=1<<slot
        }
      }
-     const d=mask!==fast||hi!==fastHi?batch:batch.filter(([, ,r])=>t-(checkpoints.get(r[0])?.t??0)>=keep);
+     const d=mask!==fast||hi!==fastHi?batch:batch.filter(([, ,r])=>
+       sparse&&views.get(r[0])?.near||t-(checkpoints.get(r[0])?.t??0)>=keep);
      if(d.length){
        const packet=d===batch?encoded:compact?d.map(motion.pack):d;
        if(!send('push',{seq:n,d:packet,...(compact?{packed:1}:{}),...(fast?{fast}:{}),...(fastHi?{fastHi}:{})}))return
@@ -195,6 +249,7 @@ const ZoneNet=(()=>{
      for(const v of batch){
        const [k,e,r]=v,id=typeof r==='string'?r:r[0];
        if(dirty.get(id)===v)dirty.delete(id);
+       rush.delete(id);if(sparse&&typeof r!=='string')published.set(id,{r,t,...views.get(id)});
        if(typeof r==='string')continue;
        if(d.includes(v)){pending.delete(id);checkpoints.set(id,{k,e,r,t,fast:fast||fastHi})}
        else pending.set(id,v)
@@ -224,6 +279,7 @@ const ZoneNet=(()=>{
      if(send('beat',tier==null?{}:{tier})){beat=t;clearFrames()}
    }
    mesh?.tick(t);saveCache();
+   if(sparse&&t>=nextReport){nextReport=t+30000;reportRoutes()}
    if(t-sent>96){sent=t;flush(false)}
  }
  function apply(k,e,row,initial,source=-1,n=0){
@@ -233,7 +289,7 @@ const ZoneNet=(()=>{
    const id=row[0],old=book.get(id);
    const prev=newest.get(id);
    if(old?.key!==k||initial){
-     dirty.delete(id);newest.delete(id);checkpoints.delete(id);pending.delete(id)
+     dirty.delete(id);newest.delete(id);retireSample(id)
    }else if(n&&prev?.key===k&&prev.e===e&&prev.source===source&&n<=prev.n)return;
    if(n)newest.set(id,{key:k,e,source,n});
    book.set(id,{key:k,row});
@@ -243,14 +299,14 @@ const ZoneNet=(()=>{
    if(m.t==='zone.links'||m.t==='zone.signal')return mesh?.handle(m);
    if(m.t==='zone.hello'){
      clearFrames();
-     checkpoints.clear();pending.clear();newest.clear();
+     published.clear();rush.clear();contacts.clear();checkpoints.clear();pending.clear();newest.clear();
      if(epoch!==m.instance)reset();
      else{
        ready=false;dirty.clear();
        for(const cell of cells.values())cell.mine=false
      }
      if(Number.isSafeInteger(m.seq))seq=Math.max(seq,m.seq);
-     sight=m.sight||null;
+     sight=m.sight||null;sparse=!!(sight&&m.sparse===1);nextReport=performance.now()+15000;
      epoch=m.instance;head=m.head;offered.clear();checkCache(epoch,++revision);
      for(const c of cells.values())c.stale=true;
      return
@@ -295,7 +351,7 @@ const ZoneNet=(()=>{
      for(const [id,v] of book){
        if(!live.has(v.key))forget(id,'out');
        else if(changed.has(v.key)){
-         dirty.delete(id);checkpoints.delete(id);pending.delete(id);newest.delete(id);
+         dirty.delete(id);retireSample(id);newest.delete(id);
          kind(id)?.apply?.(v.row,cells.get(v.key).mine&&(!trafficOnly()||through(v.row)),true)
        }
      }
@@ -332,10 +388,10 @@ const ZoneNet=(()=>{
        outcomes.set(m.n,out);
        if(outcomes.size>360)outcomes.delete(outcomes.keys().next().value)
      }
-     checkpoints.delete(m.id);pending.delete(m.id);
+     retireSample(m.id);if(out)contacts.set(m.id,performance.now()+1400);
      send('commit',{n:m.n,e:m.e,k:m.k,out,seq:++seq})
    }
  }
  return {key,lease,owns,local,has:id=>book.has(id),get:id=>book.get(id)?.row,uid,put,end,event,urgent,flush,fast,reset,join:reset,tick,receive,sampleFrame,
-   saveCache,get ready(){return ready},get head(){return head},get cells(){return cells}}
+   saveCache,get sparse(){return sparse},get ready(){return ready},get head(){return head},get cells(){return cells}}
 })();

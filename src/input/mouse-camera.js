@@ -1,5 +1,12 @@
 function pan(dx,dy,swipe=false,gain=sensitivity){
- if(paused||director||(!dx&&!dy))return;
+ if(paused||director)return;
+ return applyViewPan(dx,dy,swipe,gain)
+}
+// Both walking and the phone camera use the same orbit, seat and pitch limits.
+// The phone owns input through its sheet even when normal controls are paused.
+function applyViewPan(dx,dy,swipe,gain){
+ if(!dx&&!dy)return;
+ globalThis.ParkStats?.input();
  const k=(swipe ? .00465 : .0028)*gain*(aiming ? .61 : 1);
  const x=dx*k,y=dy*k;
  if(typeof Subway!=='undefined'&&Subway.active())return Subway.panView(x,y);
@@ -28,7 +35,7 @@ function mouseLookBlocked(){
 // Chromium can aggregate several hardware reports into one large mousemove.
 // Use the matching pointer packet as evidence, never as a second input source.
 canvas.addEventListener('pointermove',e=>{
- if(locked&&e.pointerType==='mouse'&&e.getCoalescedEvents)mousePacket=e
+ if(!desktopHost&&locked&&e.pointerType==='mouse'&&e.getCoalescedEvents)mousePacket=e
 },{passive:true});
 function mouseSweep(e,p){
  if(!p||Math.abs(p.timeStamp-e.timeStamp)>1||p.movementX!==e.movementX||p.movementY!==e.movementY)return false;
@@ -71,6 +78,9 @@ canvas.addEventListener('mouseleave',()=>{
  if(document.pointerLockElement!==canvas&&!locked&&!requesting){resetMouseDelta();if(mouseMode)clearButtons()}
 });
 document.addEventListener('mousemove',e=>{
+ // WebView2 can send a normal mousemove for the native recenter itself.
+ // In this mode only Raw Input may move the camera, even during handoff.
+ if(desktopHost||pcMouse&&document.pointerLockElement!==canvas)return;
  if(mouseLookBlocked()||fromTouch(e)||e.target!==canvas){resetMouseDelta();return}
  if(document.pointerLockElement===canvas){
    if(locked&&armed&&!requesting)lockedPan(e);
@@ -102,7 +112,7 @@ document.addEventListener('mousemove',e=>{
  if(!edgeX&&!edgeY)edgeAge=0;
 });
 function edgeTurn(t){
- if(!unlockedChoice||!armed||!denied||locked||!mouseMode||(!edgeX&&!edgeY))return;
+ if(pcMouse||!unlockedChoice||!armed||!denied||locked||!mouseMode||(!edgeX&&!edgeY))return;
  if(mouseLookBlocked()||document.pointerLockElement){resetMouseDelta();return}
  edgeAge+=t;
  const w=t*clamp((edgeAge-.075)*5);
@@ -122,10 +132,11 @@ canvas.addEventListener('mousedown',e=>{
  if(director){endDemo();return}
  if(paused||pressing||guard?.awaitStart)return;
  canvas.focus({preventScroll:true});
- const resume=freeCursor||usingHud||cursorPanel||mouseDetached();
+ const resume=freeCursor||usingHud||cursorPanel||mouseDetached()||pcMouse&&!capturedMouse();
  usingHud=false;hideCursorPanel();
+ if(pcMouse&&guard?.compatibleLook)guard.compatibleLook=false;
  // A trusted mouse press can retry a previous denial or a lost lock.
- if(resume||!armed||!unlockedChoice&&document.pointerLockElement!==canvas){
+ if(resume||!armed||!unlockedChoice&&!capturedMouse()){
   playMouse(true);
   if(!locked)lastMouse={x:e.clientX,y:e.clientY};
   if(resume){bootSound();return}

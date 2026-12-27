@@ -196,8 +196,12 @@ const Controller=(()=>{
    if(!s.r.x&&!s.r.y)rightLatch=false;
    blocked&=s.bits;
    const bits=s.bits&~blocked,h=i=>down(bits,i),tap=i=>down(s.press&bits,i);
+   if(globalThis.parkDistricts&&typeof WorldStream!=='undefined'&&WorldStream.control?.(tap(1)?'Escape':tap(0)?'Enter':''))return;
    const l=stickGate?{x:0,y:0}:s.l,r=stickGate||rightLatch?{x:0,y:0}:s.r;
-   if(Online.active&&(s.press||s.sticks||bits))Online.userInput();
+   if(s.press||s.sticks||bits){
+     if(Online.active)Online.userInput();
+     globalThis.ParkStats?.input()
+   }
    if(typeof MiniExit!=='undefined'&&MiniExit.pad(tap))return;
    if(typeof SchoolChalk!=='undefined'&&SchoolChalk.pad(tap,h,l,dt))return;
    if(CampusCS.pad(dt,h,tap,l,r))return;
@@ -216,8 +220,14 @@ const Controller=(()=>{
       Subway.control(dt,r,tap);return
    }
    if(gate||paused){
+      if(gate==='xiangqi')return Xiangqi.pad(tap,step);
       if(gate==='bottle')return BottleFlip.pad(h,tap);
+      if(gate==='christmas')return Christmas.pad(tap,step);
       if(gate==='cake')return CakeCart.pad(tap,step);
+      if(gate==='quayJobs')return QuayJobs.pad(tap,step);
+      if(gate==='quayFun')return QuayFun.pad(tap,step);
+      if(gate==='busk')return Busk.pad(h,tap);
+      if(gate==='quayDrift')return QuayDrift.pad(h,tap,l);
       if(gate==='arenaKit'){
         if(tap(2)){ArenaKit.pad('primary');return}
         if(tap(3)){ArenaKit.pad('drop');return}

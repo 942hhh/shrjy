@@ -2,8 +2,8 @@
 // puts the selected vehicle on the apron without starting the race clock.
 let meeting=null,group='formula',difficulty=1,rounds=2;
 const records=new Map(),categories={
-  formula:['F1 方程式',[22]],sport:['跑车',[2,5,6,29,28]],bike:['摩托车',[20,21]],
-  kart:['卡丁车',[23,32,33]],road:['街车',[0,1,3,4,7,24,25,26,27,30,31]]
+  formula:['F1 方程式',[22]],sport:['跑车',[2,5,6,29,28]],bike:['摩托车',[20,21,41,45,42,44,43,46]],
+  kart:['卡丁车',[23,32,33]],road:['街车',[0,1,3,4,7,24,25,26,27,30,31,40]]
 };
 const trackOf=()=>race?.circuit||GlobalTrack;
 const category=id=>drivingProfiles[id]?.kart?'kart':isBike(id)?'bike':id===22?'formula':categories.sport[1].includes(id)?'sport':'road';
@@ -14,7 +14,7 @@ const callSign=q=>words(q.name,q===Circuits.gp?'Tianfu Circuit':q.key==='legou'?
 const trimName=id=>carNames[id].split(' · ')[0];
 const specText=id=>{
  const f=drivingProfiles[id],drive=words(f.layout==='RWD'?'后驱':f.layout==='FWD'?'前驱':'四驱',f.layout);
- return drive+' · '+(f.ev?words('电动','EV'):f.gears>1?f.gears+words(' 挡','-speed'):words('直驱','Direct'))+' · '+round(f.top*3.6)+' km/h'
+ return drive+' · '+(f.ev?words('电动','EV'):f.cvt?words('无级变速','CVT'):f.gears>1?f.gears+words(' 挡','-speed'):words('直驱','Direct'))+' · '+round(f.top*3.6)+' km/h'
 };
 function circuitMap(q){
  if(q.svg)return q.svg;
@@ -47,7 +47,7 @@ function meetingMenu(q,fresh=false){
    page+='<div class="pitMeta">'+(words('同组对手','Rivals')+'　<b>'+opponents+'</b>　× '+(q.field-1))+(personal?'　/　PB '+clock(personal):'')+'</div>';
    page+='<div class="pitSettings">'+(act('laps',rounds+words(' 圈',rounds===1?' lap':' laps'))+act('level',words(['入门','俱乐部','职业'][difficulty],['Rookie','Club','Pro'][difficulty])))+
      act('assist',words('驾驶辅助','Assists')+' · '+words(Tyres.label(),['Auto','On','Off'][Tyres.mode]))+'</div>';
-   const aided=Tyres.mode===1||!Tyres.mode&&!padActive;
+   const aided=Tyres.assisted(car);
    page+='<div class="pitTip">'+(aided?words('牵引力控制和防抱死已开启。赛道箭头变红时请减速。','TC and ABS on. Brake when the arrows turn red.'):words('辅助关闭，循序加油和制动，避免空转与抱死。','Assists off. Squeeze the pedals to avoid wheelspin and lock-up.'))+'</div>';
  }else{
    page+='<div class="cupTime">'+clock(r.time)+'<small>'+UI.text(trimName(id))+'　/　'+speedKmh(r.best)+' km/h</small></div>';
@@ -134,9 +134,10 @@ function classRival(q,style,i){
  // No rubber banding. Novice drivers brake early, the club field
  // has a wider spread, and the professional field runs close to the
  // envelope. Karts and heavy cruisers use their own lower top speeds.
- const pace=k==='kart'?[.60,.773,.937]:k==='road'?[.54,.69,.88]:style===20?[.55,.688,.859]:style===21?[.63,.787,.944]:[.574,.728,.933];
+ const pace=k==='kart'?[.60,.773,.937]:k==='road'?[.54,.69,.88]:k==='bike'?(style===21||style===42?[.63,.787,.944]:
+   style===41||style===45?[.67,.82,.96]:[.55,.688,.859]):[.574,.728,.933];
  const spread=difficulty===2?.89:1.7;
- return [name,id,color,(1+(speed-1)*spread)*pace[difficulty]]
+ return [name,id,k==='bike'&&id>=41&&i===0?drivingProfiles[id].color:color,(1+(speed-1)*spread)*pace[difficulty]]
 }
 function driveCircuitBot(r,p,t){
  const q=r.circuit,f=p.car.def,plan=Circuits.profile(q,f),s=p.progress,corner=q.curve(s),kart=Circuits.isKart(q);

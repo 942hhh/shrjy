@@ -18,6 +18,7 @@ const PadHud=(()=>{
    map:'↑ ↓ 地点　← → 分类　LT / RT 缩放　A 前往　X 标记　Y 预览　B 返回',
    photo:'← → 上下站　A 前往　B 地图',
    pack:'方向键 选格　A 使用　X 交换　Y 操作　B 返回',
+   dice:'方向键 选择　A 确认　X 看骰　Y 叫点　RT 开盅　B 返回',
    landlord:'← → 选牌　A 确认　X 提示　Y 出牌　RT 不要　B 返回',
    mahjong:'方向键 选牌　A 确认　X 推荐　Y 换牌或出牌　RT 过　B 返回',
    ideas:'使用键盘输入建议　B 返回',

@@ -1,10 +1,11 @@
 // Ground beneath one clump. Zero is a valid height; null means no blades.
 // The old district already retains a one-bit copy of the painted lawn.
-// The outer plain is turf by default, with roads and lots drawn over it.
+// Shared city cover excludes paved squares, even before a lot streams in.
 const LawnSurface=(()=>{
  let garden0,garden1;
  const core=(x,z)=>x>=west&&x<east&&z>=north&&z<coast;
  function height(x,z,out){
+   if(CDTerrain.mountain(x,z))return Longquan.ground(x,z)??0;
    const p=ParkRelief.get(x,z);
    if(!p)return 0;
    // Match the NW-SE split and the small mesh offset in ParkRelief.reset.
@@ -32,6 +33,7 @@ const LawnSurface=(()=>{
  }
  // A cached blade needs only the changeable layers, not a road or lot scan.
  function valid(x,y,z,r=.28){
+   if(CDTerrain.mountain(x,z))return Longquan.lawn(x,z,r)===y&&intact(x,z,y,r);
    return y===height(x,z)&&intact(x,z,y,r)
  }
  function district(x,z,r){
@@ -51,6 +53,8 @@ const LawnSurface=(()=>{
  function outer(x,z,r){
    if(!CDTerrain.plain(x,z)||!CDTerrain.plain(x-r,z-r)||!CDTerrain.plain(x+r,z+r)||
       !CDTerrain.plain(x-r,z+r)||!CDTerrain.plain(x+r,z-r)||SouthLakes.near(x,z,r+.35))return false;
+   if(CDTerrain.paving(x,z)||CDTerrain.paving(x-r,z-r)||CDTerrain.paving(x+r,z+r)||
+      CDTerrain.paving(x-r,z+r)||CDTerrain.paving(x+r,z-r))return false;
    const span=CDRoads.tileSpan,t=CDRoads.tiles.get(CDRoads.id(floor(x/span),floor(z/span)));
    if(t&&!t.built)return false;
    if(!CDPlaces.lawnSpace(x,z,r))return false;
@@ -79,6 +83,9 @@ const LawnSurface=(()=>{
    for(let i=floor((x-r)/4);i<=floor((x+r)/4);i++)for(let j=floor((z-r)/4);j<=floor((z+r)/4);j++){
      const key=cellID(i,j),row=grid.read?grid.read(key):grid.get(key);if(!row)continue;
      for(const o of row){
+       // The rail's diagonal bounding box covers several metres of open
+       // turf. Blades fit under its beam and the posts occlude their roots.
+       if(o.via==='longquan')continue;
        if(o.y+o.h*.5<y-.02||o.y-o.h*.5>y+(o.b&&o.type==='floor'?7:.43))continue;
        if(abs(o.x-x)<=o.w*.5+r&&abs(o.z-z)<=o.d*.5+r)return true
      }
@@ -86,6 +93,10 @@ const LawnSurface=(()=>{
    return CDPlaces.blocked(x,y,z,r,.62,.012)
  }
  function sample(x,z,r=.28,out){
+   if(CDTerrain.mountain(x,z)){
+     const y=Longquan.lawn(x,z,r,out);
+     return y!=null&&intact(x,z,y,r)&&!objects(x,y,z,r)?y:null
+   }
    if(!Number.isFinite(x)||!Number.isFinite(z)||!(r>=0)||z+r>=seaStart||!CDTerrain.inBounds(x,z,r))return null;
    if(!CDRoads.lawnClear(x,z,r)||!(core(x,z)?district(x,z,r):outer(x,z,r)))return null;
    if(Angling.pondLevel(x,z)>.06||MetroMap.reserved(x,z,r,true)||SportsHalls.near(x,z,r)||StreetPlay.reserved(x,z,r))return null;
@@ -103,5 +114,5 @@ const LawnSurface=(()=>{
    const e=CDRoads.earth;
    return (Math.imul(RubbleNet.schoolRevision,65537)+Math.imul(paving.size,4099)+(e.active?e.stats().columns:0))|0
  }
- return {height,sample,valid,get revision(){return revision()}}
+ return {height,sample,valid,mountain:CDTerrain.mountain,get revision(){return revision()}}
 })();

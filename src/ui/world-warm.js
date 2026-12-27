@@ -36,6 +36,35 @@ async function finishPrograms(){
  }
 }
 
+// Drain a burst of uploads without a blocking GPU wait. On a lost context,
+// background tab or slow driver, let the existing recovery path take over.
+async function settleGraphics(ms){
+ if(document.hidden)return;
+ const gl=renderer.getContext(),ticket=gl.fenceSync?.(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
+ if(!ticket)return;
+ try{
+   gl.flush();
+   const until=performance.now()+ms;
+   while(!document.hidden&&performance.now()<until&&gl.clientWaitSync(ticket,0,0)===gl.TIMEOUT_EXPIRED)
+     await new Promise(done=>setTimeout(done,8))
+ }finally{gl.deleteSync(ticket)}
+}
+
+// Understory has painted the final tree layer. Keep gameplay on the
+// original 2 m grid. Only the distant colour layer needs to survive for
+// uploads and context restoration. Nearby lane tiles are independent.
+async function shrinkRoadMap(tex){
+ const small=document.createElement('canvas');
+ small.width=roadTexture.width/2;small.height=roadTexture.height/2;
+ const g=small.getContext('2d',{alpha:false});
+ if(!g)return false;
+ await StreetStart.slice(PebbleSpots.bake());
+ g.drawImage(roadTexture,0,0,small.width,small.height);
+ tex.image=small;tex.needsUpdate=true;
+ roadTexture.width=0;
+ return true
+}
+
 // Allocate the complete mip chain but upload the 4K CPU canvas a narrow
 // band at a time. Preserve the source for context restore. The last copy
 // alone generates the final mip chain. Texture rows run bottom to top.

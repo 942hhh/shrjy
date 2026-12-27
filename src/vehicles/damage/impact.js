@@ -8,7 +8,7 @@
     const id=c.rig?16+c.support:c.style,f=c.rig?rigSize[c.support]:c.def;
     if(!f)return;
     const st=strikes.get(c)||{};
-    const fitted=id<=8||id===12||!c.rig&&id>=22;
+    const fitted=!c.rig&&(id<=16||id>=20);
     if(fitted){
        locate(c,from,f,st,hp>0?before:st.hp??before,hp,loss);
        if(from?.type==='car'&&!from.rig||from?.fixedImpact&&loss>.065){
@@ -21,7 +21,7 @@
     strikes.set(c,st);st.t=sim;st.k=clamp(.172+loss*3.24);
     const D=hp<.29&&before>=.29;
     if(fitted&&(from?.type==='car'||from?.fixedImpact)&&st.buckled){
-       const flank=abs(st.v)<.393;
+       const flank=st.flank;
        const row=flank?2:st.v<0?0:4,mask=1<<(row+(st.hitSide>0?1:0));
        const zone=st.zones[row+(st.hitSide>0?1:0)];
        if(zone>(flank?.27:.154)&&!(st.off&mask)){
@@ -36,7 +36,7 @@
     const st=stamp(c);
     if(!st?.zones||c.dead||far(c))return;
     const f=c.def,side=st.hitSide,end=st.end;
-    const sideHit=abs(st.v)<.39;
+    const sideHit=st.flank;
     const x=sideHit?side*f.w*.49:clamp(st.u,-.83,.83)*f.w*.5;
     const y=clamp(f.h*.46,.48,.92),z=sideHit?st.v*f.d*.5:end*f.d*.46;
     const si=sin(c.a),co=cos(c.a);

@@ -8,6 +8,15 @@ function createParkMesh({clock=()=>performance.now(),RTC=window.RTCPeerConnectio
  // The room grants links, not simulation authority. A city link may stay
  // warm across zones. Only watched peers may exchange their own replicas.
  let packedSent=0,packedReceived=0,city=false,controls=0;
+ // Count only game payloads accepted by the channel, never probes,
+ // forecasts or encrypted sends still waiting on WebCrypto.
+ const stats=Array(14).fill(0);
+ function reportRoutes(send){
+   if(stats.some(Boolean)&&send(stats.slice()))stats.fill(0)
+ }
+ function once(o,key,i){
+   if(!o[key]){o[key]=true;stats[i]++}
+ }
  function clear(){
    const old=[...peers.values()];peers.clear();transit.clear();
    for(const o of old)wire.stop(o);
@@ -15,14 +24,14 @@ function createParkMesh({clock=()=>performance.now(),RTC=window.RTCPeerConnectio
  }
  function stop(){clear();me=-1;wire=post=consume=null}
  function start(slot,send,handle){
-   stop();me=slot;post=send;consume=handle;forwarded=sent=usage=packedSent=packedReceived=0;
+   stop();stats.fill(0);me=slot;post=send;consume=handle;forwarded=sent=usage=packedSent=packedReceived=0;
    wire=wireFactory({self:slot,post,clock,receive,opened,closed,RTC})
  }
  function open(o){
    const state=o?.pc?.connectionState;
    return o?.pipe?.readyState==='open'&&state!=='disconnected'&&state!=='closed'&&state!=='failed'
  }
- function opened(o){o.rx=o.up=clock();o.direct=quality();o.confirm=o.lastAd=0}
+ function opened(o){once(o,"countOpen",1);o.rx=o.up=clock();o.direct=quality();o.confirm=o.lastAd=0}
  function closed(o){
    o.channel++;o.up=o.confirm=o.lastAd=o.adAt=o.stable=o.uplink=0;
    o.host=false;o.direct=quality();o.ads=[];
@@ -46,6 +55,7 @@ function createParkMesh({clock=()=>performance.now(),RTC=window.RTCPeerConnectio
  }
  function setPath(o,path){
    if(path===o.via)return;
+   if(path===-1)once(o,"countDirect",2);else if(path>=0)once(o,"countRelay",3);
    o.switches++;o.since=clock();o.via=path;
    // Promote the probe cadence too. A spare may otherwise expire while
    // still waiting for its next slow background check.
@@ -140,6 +150,7 @@ function createParkMesh({clock=()=>performance.now(),RTC=window.RTCPeerConnectio
      if(!probe&&o.probe)revoke(o);
      if(o.watch!==allowed)o.grant++;
      if(!probe||!city&&!allowed)fallback(o);
+     if(probe)once(o,"countAttempt",0);
      o.probe=probe;o.compact=compact===1&&!!motion;o.watch=allowed
      wire.authorize?.(o,probe&&city&&m.ice===1?m.icePairs?.[slot]:null)
    }
@@ -182,11 +193,11 @@ function createParkMesh({clock=()=>performance.now(),RTC=window.RTCPeerConnectio
         !p.probe||!hop.probe||!open(hop)||!probe&&!p.watch)return;
      const b64=btoa(String.fromCharCode(...new Uint8Array(buffer)));
      const raw=JSON.stringify(probe?[3,p.slot,serial,b64,1]:[3,p.slot,serial,b64]);
-     if(wire.send(hop,raw)){sent+=raw.length;if(packed)packedSent++;return}
+     if(wire.send(hop,raw)){if(!probe){stats[6]++;stats[7]+=raw.length}sent+=raw.length;if(packed)packedSent++;return}
    }catch{}
    if(p.via===hop.slot)fallback(p)
  }
- async function unwrap(p,hop,serial,b64,probe){
+ async function unwrap(p,hop,serial,b64,probe,size){
    if(!p.key||serial<=p.low||p.seen.has(serial))return;
    const grant=p.grant,channel=hop.channel;
    try{
@@ -203,16 +214,16 @@ function createParkMesh({clock=()=>performance.now(),RTC=window.RTCPeerConnectio
      if(body[0]===1){
        const q=p.indirect.get(hop.slot);
        if(q)sample(q,body[1],clock());
-     }else if(!probe&&body[0]===2)deliver(p,body)
+     }else if(!probe&&body[0]===2)deliver(p,body,10,size)
    }catch{}
  }
- function deliver(p,v){
+ function deliver(p,v,i,size){
    if(!p.watch||!Number.isSafeInteger(v[1])||v[1]<1||!Array.isArray(v[2]))return;
    if(v[1]<=p.seq-64||p.delivered?.has(v[1]))return;
    if(!p.delivered)p.delivered=new Set();
    p.seq=Math.max(p.seq,v[1]);p.delivered.add(v[1]);
    if(p.delivered.size>98)for(const i of p.delivered)if(i<=p.seq-64)p.delivered.delete(i);
-   consume(p.slot,v[2])
+   stats[i]++;stats[i+1]+=size;consume(p.slot,v[2])
  }
  function band(){
    let b=baseRate;
@@ -227,12 +238,12 @@ function createParkMesh({clock=()=>performance.now(),RTC=window.RTCPeerConnectio
    // Short, authenticated echo probes have a separate, small packet budget
    // so testing a spare does not occupy one of the two payload circuits.
    const id=pair(p.slot,o.slot),can=probe?controls<32:transit.has(id)||transit.size<cap;
-   const msg=probe?[4,p.slot,v[2],v[3],1]:[4,p.slot,v[2],v[3]];
-   if(!can||!open(o)||busy()||spent+size>band()||!wire.send(o,JSON.stringify(msg),26000)){
+   const msg=JSON.stringify(probe?[4,p.slot,v[2],v[3],1]:[4,p.slot,v[2],v[3]]);
+   if(!can||!open(o)||busy()||spent+size>band()||!wire.send(o,msg,26000)){
      wire.send(p,JSON.stringify([5,o.slot]));return
    }
    spent+=size;forwarded+=size;
-   if(probe)controls++;else transit.set(id,t+1700)
+   if(probe)controls++;else{stats[12]++;stats[13]+=msg.length;transit.set(id,t+1700)}
  }
  function receive(o,str){
    if(peers.get(o.slot)!==o||!o.probe||!open(o)||typeof str!=='string'&&!o.watch)return;
@@ -274,7 +285,7 @@ function createParkMesh({clock=()=>performance.now(),RTC=window.RTCPeerConnectio
      }
      return
    }
-   if(v[0]===2)return deliver(o,v);
+   if(v[0]===2)return deliver(o,v,8,str.length);
    const other=peers.get(v[1]);if(!other?.probe||other===o)return;
    if(v[0]===5){
      const q=other.indirect.get(o.slot);if(!q)return;
@@ -286,7 +297,7 @@ function createParkMesh({clock=()=>performance.now(),RTC=window.RTCPeerConnectio
    const probe=city&&v[4]===1;
    if(probe&&v[3].length>80)return;
    if(v[0]===3)return forward(o,other,v,t,str.length,probe);
-   if(other.watch||probe)unwrap(other,o,v[2],v[3],probe)
+   if(other.watch||probe)unwrap(other,o,v[2],v[3],probe,str.length)
  }
  function select(p,t){
    if(directReady(p,t)){
@@ -367,13 +378,13 @@ function createParkMesh({clock=()=>performance.now(),RTC=window.RTCPeerConnectio
    const data=[2,++marker,value];
    if(p.via===-1){
      const part=compact(p,data),s=part||JSON.stringify(data);
-     if(wire.send(p,s)){sent+=s.length;if(part)packedSent++;return true}
+     if(wire.send(p,s)){stats[4]++;stats[5]+=s.length;sent+=s.length;if(part)packedSent++;return true}
    }else{
      const via=peers.get(p.via);
      return tunnel(p,via,data)
    }
    fallback(p);return false
  }
- return Object.freeze({start,stop,send,handle,status,reach,tick,report,
+ return Object.freeze({start,stop,send,handle,status,reach,tick,report,reportRoutes,
    get active(){return ok()},get supported(){return ok()}})
 }

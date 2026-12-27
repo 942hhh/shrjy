@@ -4,10 +4,28 @@ const sites=new Map(),recent=new Map(),pool=[];
 let planX=Infinity,planZ=Infinity,next=0,cursor=0,chat=0,sharedCooldown=0;
 const dist2=(a,b)=>(a.x-b.x)**2+(a.z-b.z)**2;
 const en=()=>window.parkLanguage.en;
-const tints=[0xad3325,0xc14d19,0x216c75,0x984726,0xc23636,0x365c45,0x923c52,0x277179,0xc7482d,0x24837c,0xca7033,0x12695a];
+const tints=[0xad3325,0xc14d19,0x216c75,0x984726,0xc23636,0x365c45,0x923c52,0x277179,0xc7482d,0x24837c,0xca7033,0x12695a,
+ 0xb72b32,0x177e78,0x904525];
 
 function local(o,u,v){
  return {x:o.x+u*o.c+v*o.s,z:o.z-u*o.s+v*o.c}
+}
+// A named pitch keeps its address and opening hours even while its cart
+// is streamed out. Never mutate this directory with a mobile scene owner.
+const pitches=(typeof desserts==='undefined'?[]:desserts).map(([id,x,z,a,dish,legacy,area,areaEn])=>
+ ({id,x,z,a,dish,legacy,area,areaEn,c:cos(a),s:sin(a),r:2.08,dessert:true}));
+function dessertStops(){
+ const hour=inGameTime();
+ return pitches.map(q=>{
+   // Frame the high sign or the hawthorn pole on map arrival. The
+   // closer eating pose and the checkout centre stay on their old marks.
+   const [title,english,price,,,start,end]=menu[q.dish],stand=local(q,0,2.85);
+   return {...q,title,english,price,start,end,px:stand.x,pz:stand.z,
+     open:opening(q.dish,hour),cart:sites.get(q.id)}
+ })
+}
+function dessertVerb(dish){
+ return dish===12?(en()?'Buy':'购买'):(en()?'Choose toppings':'选料')
 }
 let survey;
 function surveyGrid(){
@@ -22,9 +40,15 @@ function surveyGrid(){
  }
  return {bytes,offset}
 }
-function nearby(p,reach){
+function nearby(p,reach,withDesserts=false){
  const {bytes:raw,offset}=survey??=surveyGrid();
  const list=[];
+ // Clothing racks and public benches share the procedural survey. Keep
+ // their original seeds independent of these fixed food addresses.
+ if(withDesserts)for(const pitch of pitches){
+   const d=dist2(p,pitch);
+   if(d<=reach*reach)list.push({...pitch,d})
+ }
  for(let i=floor((p.x-reach)/192);i<=floor((p.x+reach)/192);i++)
   for(let j=floor((p.z-reach)/192);j<=floor((p.z+reach)/192);j++){
    const key=(i+256)*512+j+256,bits=offset.get(key);
@@ -97,15 +121,16 @@ function install(o,y){
    const n=o.host={...host,type:'citizen',y,id,styleId:id,x0:host.x,z0:host.z,
      palette:tints[o.dish],jobStyle:3,variant:o.id%6,a:o.a,rest:o.a,
      step:0,tilt:0,phase:o.id%17,speed:0,down:0,wave:0,look:0,gathering:o,
-     pose:o.dish===11?'pot':[2,6,7,9,10].includes(o.dish)?'syrup':'cook',u:0,v:-.68,index:0};
+     pose:[11,14].includes(o.dish)?'pot':[2,6,7,9,10,12,13].includes(o.dish)?'syrup':'cook',u:0,v:-.68,index:0};
    o.people.push(n);
+   if(o.dessert)p.verb=dessertVerb(o.dish);
    Object.assign(p,{menu:o.dish,dish:poses[o.dish],mealId:o.id,price:d[2],hp:d[3],energy:d[4],
      host:n,cooldown:max(sharedCooldown,recent.get(o.id)||0)})
  }
  sites.set(o.id,o);
  if(typeof StreetImpacts!=='undefined')StreetImpacts.mount(o,0,fixture,retire);
  if(o.vendor){
-   o.shiftAge=(inGameTime()-d[5])*(typeof daySeconds==='number'?daySeconds:360)/24;
+   o.shiftAge=(inGameTime()-d[5])*(typeof daySeconds==='number'?daySeconds:600)/24;
    CityLife.market?.open(o)
  }
 }
@@ -129,6 +154,7 @@ function tick(p){
  for(const o of sites.values()){
    if(o.english!==en()){
      o.english=en();
+     if(o.dessert)o.stop.verb=dessertVerb(o.dish);
      o.stop.title=o.vendor?menu[o.dish][Number(en())]:en()?'Lane bench':'巷口长凳'
    }
    if(player.stool?.p===o.stop)continue;
@@ -149,7 +175,7 @@ function tick(p){
  if(high)return;
  if((p.x-planX)**2+(p.z-planZ)**2>18**2||cursor>=pool.length&&sim>checkAt){
    planX=p.x;planZ=p.z;checkAt=sim+3.45;
-   pool.length=cursor=0;pool.push(...nearby(p,108))
+   pool.length=cursor=0;pool.push(...nearby(p,108,true))
  }
  let tries=0;
  while(cursor<pool.length&&tries<3&&sites.size<20){
@@ -173,7 +199,7 @@ function tick(p){
    for(const o of sites.values()){
      if(o.gone||o.entry||!o.host||o.host.captured||dist2(o,p)>12.7**2||dist2(o,p)<3.24**2||o.hailed>sim||stationCD(o.stop)>0)continue;
      if(CityLife.hawker(o.host,call(o,false))){
-       o.hailed=sim+49;chat=sim+9.2;break
+       o.hailedAt=sim;o.hailed=sim+49;chat=sim+9.2;break
      }
    }
  }

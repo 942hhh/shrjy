@@ -33,6 +33,17 @@
      const r=solo.route;
      return {c:solo.c,previous:r,fee:r.price,free:!solo.hired,left:r.left,name:r.name}
    }
+   // A passenger may share a hired taxi. Never speak for a player at
+   // the wheel or for a cab still driving to a future passenger.
+   function passenger(c){
+     if(!c?.motorRemote||c!==vehicle||c.dead||!(c.motorSeat>0)||c.motorPeople?.[c.motorSeat]!==player)return;
+     const n=c.motorPeople[0];
+     if(!n?.seated||n.dead||n.captured||n.pooled||n.down||n.streetDown)return;
+     if(!Online.active)return solo?.c===c&&c.driver===n?solo:null;
+     if(!ready||!Online.connected)return;
+     const s=mine(),d=s?.data;
+     if(s?.c===c&&d.cab&&!d.cab.valet&&s.cabDriver===n&&!d.people[0]&&d.people[c.motorSeat]===self())return s
+   }
    function available(){
      return !gate&&!paused&&!hudPause&&!player.stool&&!Takeover.active()&&!guard?.awaitStart&&
        !Online.page&&!Online.arena&&!director&&!guard?.ended&&!race
@@ -58,7 +69,7 @@
      if(vehicle||!eligible(c)||!available()||blip(c,player)>6.71)return false;
      if(Online.active){
        if(pending||rideInfo)return false;
-       ZoneNet.flush();wait('hail',{street:c.streetId,style:c.style},c);
+       ZoneNet.flush(true,c.streetId);wait('hail',{street:c.streetId,style:c.style},c);
        return true
      }
      if(c.metroLane)CDRoads.traffic.untrack(c);
@@ -109,6 +120,7 @@
        path.push(p)
      }
      if(length<22||path.length<2)return ticket.cb({error:'就在附近，步行更方便'});
+     globalThis.parkDistricts?.target(path.at(-1).x,path.at(-1).z);
      const prior=ticket.change?.previous;
      const free=prior?ticket.change.free:!!ticket.street;
      const meter=length+(prior?max(0,prior.meter-prior.left):0),price=free?0:Solo.fare(meter);
@@ -138,7 +150,9 @@
        if(guard)rideReady();else syncUI()
      }
      mapStop(ticket);
+     const first=!solo.route;
      solo.route=ticket.local;ticket.quote=null;
+     if(first)globalThis.ParkStats?.taxiStart(solo.c.style,solo.hired?'map':'curb');
      resumeGame();cb({ok:true});
      toast((ticket.change?text('改往 ','Now heading to '):text('出发 · ','Off to '))+solo.route.name);
    }
@@ -168,13 +182,21 @@
      r.waitingKerb=true
    }
    function finish(skip){
-     const {c,route}=solo,p=!skip&&clearKerb(c,c)?c:landing(c,route.path);
+     const {c,route}=solo;
+     if(skip&&globalThis.parkDistricts){
+       const end=route.path.at(-1);
+       if(WorldStream.prepare(end.x,end.z,()=>{
+         if(solo?.route===route&&vehicle===c)finish(true)
+       }))return
+     }
+     const p=!skip&&clearKerb(c,c)?c:landing(c,route.path);
      if(!p){waitKerb(route,skip);return}
      if(skip&&solo.hired&&!Online.spendSolo(skipFee,'跳过行驶过程 · '+route.name))return;
      if(p!==c)Object.assign(c,{x:p.x,y:p.y,z:p.z,a:p.a});
      const nearby=blip(c,route.path.at(-1))>1;
      c.sp=c.vx=c.vz=0;
      board();if(guard)rideReady();else syncUI();
+     if(skip&&vehicle!==c)globalThis.ParkStats?.taxiSkip(c.style);
      toast(nearby?text('目的地附近已安全靠边','Pulled over safely near your destination.'):text('已到达 ','Arrived at ')+route.name)
    }
    function drive(dt,trip=solo,arrive=finish){
@@ -271,6 +293,8 @@
      if(waiting()){hide();openAtlas();return true}
      if(solo?.route&&vehicle===solo.c){if(solo.hired)return ask();finish(true);return true}
      if(paid())return ask();
+     const ride=Online.active&&vehicle&&mine();
+     if(ride&&ride.c===vehicle&&ride.data.cab?.paid&&ride.data.cab.for===self()){confirmSkip();return true}
      return false
    }
    function hide(){
@@ -324,7 +348,7 @@
      shell.hidden=false
    }
    function quoteCost(fee){
-     return ItemPrice.tag(fee,(Online.me||Online.solo).cash,n=>'¥'+n.toLocaleString('zh-CN'))
+     return ItemPrice.tag(fee,(Online.me||Online.solo).cash,money)
    }
    function init(){
      if(shell)return;
@@ -392,5 +416,5 @@
      enabled=false;refresh=0;hide()
    }
    return {enable:x=>{enabled=x===1},eligible,taxiSeat,waiting,changing,boardCar,take:c=>choose(true,c),sceneKeys,leave,quote,start,ask,action,
-     init,tick,reset,hide,drive}
+     init,tick,reset,hide,drive,passenger,get confirming(){return !!asking||pending?.cmd==='skip'}}
  })();

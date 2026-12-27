@@ -6,6 +6,12 @@
 
 离线入口 [build.mjs](build.mjs) 读取 [VERSION](VERSION)、HTML、样式、Three.js 和游戏源码，输出可在本地打开的单文件。模块顺序见 [src/order.txt](src/order.txt)。[tools/sources.mjs](tools/sources.mjs) 在原位置展开 `@include` 标记，同一文件只能引入一次。单人游戏需要的物品、店铺与地点表由 [tools/client-inputs.mjs](tools/client-inputs.mjs) 提供，比赛和活动的共用客户端逻辑位于 [tools/solo-rules.js](tools/solo-rules.js)。
 
+## 地图与楼群
+
+单文件与 Windows 客户端都包含完整的游戏地图。道路、水系、地表和五组楼群数据随 [地图源码](src/chengdu-map/) 提供。地图在本地按视距建立模型和碰撞，去另一片区时仍可能短暂加载。读取游戏使用的轮廓及估计楼高，见[建筑数据说明](tools/chengdu/footprints.md)。
+
+网页分区模式由 [分包工具](tools/district-packages.mjs) 从同一份数据生成。地面、路网和主要地标常驻，[加载器](hosting/district-pages.js)按玩家位置和目的地取回楼群。单机构建使用内嵌数据，无需配置分区服务。
+
 ## 生成 Windows x64 版
 
 在 Windows x64 上用 Node.js 22.13+ 执行 `node desktop/build.mjs`。需要 .NET Framework 4.8 的编译器、系统 curl 和 tar。脚本默认下载固定版本的 WebView2 SDK 并校验 SHA-256，也可用 `--sdk 本地文件.nupkg`。生成 `dist/PC`，再次构建用 `--out 新目录`。分发时保留可执行文件、两个 DLL、说明和 licenses。玩家无需 Node.js 或开发工具，详见[游玩说明](docs/windows.md)。

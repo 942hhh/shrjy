@@ -1,4 +1,4 @@
- let offsets,distances,length=0,initial=false,removed=0,highest=0,stock=0,generations=0,props=0;
+ let offsets,distances,roadBase=0,length=0,initial=false,removed=0,highest=0,stock=0,generations=0,props=0;
  const sstep=(a,b,x)=>{const q=clamp((x-a)/(b-a));return q*q*(3-2*q)};
  function hsh(x,z){
   let r=Math.imul(x|0,0x1f862b23)^Math.imul(z|0,0x521f1abd);
@@ -128,9 +128,22 @@
  if(typeof addEventListener==='function')addEventListener('pagehide',retireSampler);
  function* establishSteps(){
   if(initial)return;
-  const nodes=layout(),row=mx+1,nv=(NZ+1)*row;
+  const nodes=layout(),row=mx+1,radius=46;
   prepareStops();yield;
-  const radius=46,dr=new Float32Array(nv).fill(1e5),off=new Float32Array(nv),arc=new Float32Array(nv),yy=crest;
+  // Only rows within the swept road bounds can have a station or offset.
+  // Include the neighbouring row for the four-corner slope calculation.
+  let first=0,last=NZ;
+  if(globalThis.parkMobileDevice&&nodes.length){
+    first=NZ;last=0;
+    for(const p of nodes){
+      first=min(first,iz(p.z-radius)-1);
+      last=max(last,iz(p.z+radius)+1)
+    }
+    first=max(0,first);last=min(NZ,last)
+  }
+  roadBase=first*row;
+  const nv=(last-first+1)*row,dr=new Float32Array(nv).fill(1e5);
+  const off=new Float32Array(nv),arc=new Float32Array(nv),yy=crest;
   yield;
   for(let k=1;k<nodes.length;k++){
     if(k%24===0)yield;
@@ -138,7 +151,7 @@
     const l=max(0,ix(min(A.x,B.x)-radius)),r=min(mx,ix(max(A.x,B.x)+radius));
     for(let j=max(0,iz(min(A.z,B.z)-radius)),e=min(NZ,iz(max(A.z,B.z)+radius));j<=e;j++){
       for(let i=l;i<=r;i++){
-        const id=i+row*j,x=slopeX(i)-A.x,z=z0(j)-A.z,p=clamp((x*dx+z*dz)*inv),dist=(x-p*dx)**2+(z-p*dz)**2;
+        const id=i+row*j-roadBase,x=slopeX(i)-A.x,z=z0(j)-A.z,p=clamp((x*dx+z*dz)*inv),dist=(x-p*dx)**2+(z-p*dz)**2;
         if(dist<dr[id]){
           dr[id]=dist;off[id]=(z*dx-x*dz<0?-1:1)*sqrt(dist);arc[id]=A.s+(B.s-A.s)*p
         }
@@ -147,7 +160,8 @@
   }
   for(let j=0;j<=NZ;j++){
     if(!(j%32))yield;
-    for(let i=0;i<=mx;i++)yy[i+j*row]=grade(arc[i+j*row])
+    if(j<first||j>last)yy.fill(grade(0),j*row,(j+1)*row);
+    else for(let i=0;i<=mx;i++)yy[i+j*row]=grade(arc[i+j*row-roadBase])
   }
   // The central 2 m grid is flat subsoil except for the channel mask,
   // tunnels, hand-built relief and excavations. Fill dry cells in native
@@ -178,12 +192,13 @@
         if(EastCourt.inside(x,z)){h=minimum=-4.676;kind=EARTH;shores[chunkID(i,j)]=1}
       }
       if(i<mx){
-        const id=i+j*row,near=sqrt(min(dr[id],dr[id+row],dr[id+row+1],dr[id+1]));
+        const id=i+j*row,q=id-roadBase;
+        const near=j<first||j>=last?sqrt(1e5):sqrt(min(dr[q],dr[q+row],dr[q+row+1],dr[q+1]));
         const rs=hypot(x-summit.x,z-summit.z),lot=max(abs(x-start.x)-16,abs(z-start.z)-11);
         const base=height?height[i+j*mx]:terrain(x,z)*.81;
         let rough=base;
         if(near<42){
-          const bench=grade((arc[id]+arc[id+row]+arc[id+row+1]+arc[id+1])*.25);
+          const bench=grade((arc[q]+arc[q+row]+arc[q+row+1]+arc[q+1])*.25);
           rough=mix(bench,clamp(base,bench-max(2,near-6)*1.4,bench+max(3,near-6)*1.8),sstep(7,36,near))
         }
         if(rs<50)rough=mix(summit.y,rough,sstep(23,50,rs));
@@ -191,14 +206,14 @@
         h=minimum=clamp(rough,0,222);kind=0;
         if(near<18||rs<32||lot<9||j>=NZ-sz)finer[chunkID(i,j)]=1;
         if(near<=7.65){
-          const v=[id,id+row,id+row+1,id+1],y=v.map(q=>yy[q]),s=v.map(q=>arc[q]),d=v.map(q=>off[q]);
+          const v=[id,id+row,id+row+1,id+1],y=v.map(q=>yy[q]),s=v.map(q=>arc[q-roadBase]),d=v.map(q=>off[q-roadBase]);
           h=(y[0]+y[1]+y[2]+y[3])*.25;minimum=min(...y);
           ramp[k]={y,s,d};kind=ROAD
         }
         if(kind===0||kind===ROAD&&near>=1.51){
           const b=bayAt(x,z);
           if(b){
-            const v=[id,id+row,id+row+1,id+1],y=v.map(q=>mix(yy[q],b.y,sstep(10.5,18.1,abs(off[q]))));
+            const v=[id,id+row,id+row+1,id+1],y=v.map(q=>mix(yy[q],b.y,sstep(10.5,18.1,abs(off[q-roadBase]??0))));
             const s=[],d=[];
             for(let q=0;q<4;q++){
               const a=x0(i)+(q>1?2:0)-b.u,c=z0(j)+(q===1||q===2?2:0)-b.v;

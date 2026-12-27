@@ -2,7 +2,28 @@
  // ODbL 1.0. See tools/chengdu/README.md for sources and game-only changes.
  // Append after the existing water and road indices. This keeps old netIndex
  // values stable for traffic, saved replays and cross-client ownership.
+ // The southeast carriageway into Furong Avenue had been cut off at
+ // both ends. Use the existing cross street as a through junction.
+ function connectPiduApproach(rows){
+   const a=rows[1137],b=rows[1201],c=rows[1138];
+   const end=c.pts[0],p=b.pts[0],t=25/hypot(end[0]-p[0],end[1]-p[1]);
+   const bend=[mix(end[0],p[0],t)+1,mix(end[1],p[1],t)-1,0];
+   connect({...a,id:73999,postSurvey:true,pts:[a.pts.at(-1),p,bend,end]},false);
+   // Side streets already entering the middle of an unbroken street
+   // need only a routing cut. Obey the host direction and layer.
+   for(const [id,host] of [[-709,14549],[-999,3767],[-1090,14545],[-1254,2884],
+        [-1401,14550],[1790,13393],[1976,14592],[2067,14592],[2094,14660],[2435,70139],[2586,14186]]){
+     const q=rows[abs(id)].pts.at(id<0?-1:0),[x,z,h]=q;
+     const s=fine.get(cell(x,z))?.ways.find(v=>v.r.id===host&&dist(v,x,z)<.51&&abs(height(v,x,z)-h)<.13);
+     if(s)slipJoins.push([s.a,q,s.r,s.r.oneway],[q,s.b,s.r,s.r.oneway])
+   }
+ }
  function* completeCorridors(){
+   // Retain the old wire addresses once the northwest survey carries
+   // traffic over the former limits, including the Kexin feeders.
+   if(CDData.pidu?.roads.length)for(const id of [
+     30103,30109,30126,30127,30130,30133,30149,30151,30154,30200,30201,30224
+   ])formerEnds.add(id);
    function add(id,name,kind,lanes,width,pts,link=false,oneway=true,traced=false){
      const p=pts.map(([x,z,y=0])=>[x,z,y]);
      const r={id,name,kind,lanes,width,oneway,link,traced,pts:p,
@@ -263,6 +284,14 @@
        const r={...CDData.roads[i],id:40000+i-CDData.baseRoads};
        // Only the timed jump now starts at seaStart-41. The parallel
        // road continues straight to the amphibious gate on the beach.
+       // Move only the four invented seafront roads. Keep the original
+       // number and order of segments for old fleet and route addresses.
+       // Shorten the former approach to the last survey junction. Every
+       // sample still maps to one legacy segment before the SA2 extension.
+       if(r.id===40990||r.id===42013)r.pts=r.pts.map(p=>p[1]<=17899?p:
+         [r.id===40990?-318.2:-291.9,17899+(p[1]-17899)*201/892,0]);
+       if(r.id>=43721&&r.id<=43724)
+         r.pts=r.pts.map(([x,z,y])=>[x,z+seaStart-18880,y]);
        if(r.name==='海风之门')r.pts=[r.pts[0],[r.pts[0][0],seaStart-6,0]];
        // Split at the drop-off mouth in place of an interpolated knot.
        // The 526 m span still has three segments and keeps every old ID.

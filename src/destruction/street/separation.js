@@ -13,7 +13,7 @@
  }
  function rows(list,m,dark){
    for(const r of list){
-      const out=r.B===pillars?wheel:r.B===greens?frag:dyn;
+      const out=r.B===pillars?wheel:r.B===greens||r.B.foliage?frag:dyn;
       const black=dark&&(r.t===7||r.t===153||r.t===255);
       matrix.multiplyMatrices(m,r.m);
       out.add(matrix,black?0x3a464a:r.c,black?4:r.t,

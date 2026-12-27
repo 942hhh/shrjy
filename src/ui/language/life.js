@@ -24,7 +24,7 @@ lex(`
 站台在儿童乐园里。两圈螺旋拧在一起，坐稳再看谁喊得大声。|Look for the platform in the playground. Take a seat for the twin spirals.
 人民公园 · 碰碰车|Park Bumper Cars
 玩碰碰车|Ride bumper cars
-五块钱，一分钟。拐角那台最会躲。|One minute for ¥5. Watch that corner!
+5 蓉币玩一分钟。拐角那台最会躲。|One minute for 5 Rongbi. Watch that corner!
 进场选台碰碰车，方向打满绕着边儿走，小心对面突然倒车。|Pick a car and sweep around the rail. The other drivers know how to reverse, too.
 少城码头|Shaocheng Pier
 一条船能坐四个，今天也能一个人划。|Four seats, but you can row solo.
@@ -38,7 +38,7 @@ lex(`
 锦江快艇俱乐部|Jinjiang Speedboat Club
 快艇过门赛|Speedboat Slalom
 锦江快艇赛等你来！点开地图，到岸边摊位报名。|Jinjiang speedboat race! Tap the map to find a race desk.
-锦江有三段快艇赛。点开地图，去标记的岸边摊位报名。开赛时收报名费 20 元和租艇费 100 元。依次从亮起的两根门杆中间穿过，漏门就掉头重过。|Jinjiang has three speedboat courses. Tap the map and sign up at the marked riverside desk. At the start you pay ¥20 to enter and ¥100 to rent the boat. Pass between each pair of lit poles in order. Miss one? Turn back and cross it again.
+锦江有三段快艇赛。点开地图，去标记的岸边摊位报名。开赛时收报名费 20 蓉币和租艇费 100 蓉币。依次从亮起的两根门杆中间穿过，漏门就掉头重过。|Jinjiang has three speedboat courses. Tap the map and sign up at the marked riverside desk. At the start you pay 20 Rongbi to enter and 100 Rongbi to rent the boat. Pass between each pair of lit poles in order. Miss one? Turn back and cross it again.
 标记快艇报名摊|Mark the race desk
 街坊火锅局|Neighborhood Hotpot
 涮毛肚|Hotpot
@@ -53,7 +53,7 @@ lex(`
 西财东门蛋烘糕|SWUFE East Gate Egg Cake
 蛋烘糕摊主|Pancake Vendor
 摊位我来找，掌勺的事交给你。|I'll find a spot. You take the pan.
-找块空地支起摊子，客人点什么馅就夹什么。递到手上，一个挣 5 元。|Set up on open ground, add the filling each customer orders and earn ¥5 per cake you serve.
+找块空地支起摊子，客人点什么馅就夹什么。递到手上，一个挣 5 蓉币。|Set up on open ground, add the filling each customer orders and earn 5 Rongbi per cake you serve.
 蓉城司机群|Chengdu Drivers
 附近有乘客等车，顺路跑一单？|Someone nearby needs a ride. Heading their way?
 先看上车点和目的地。接上人再往终点开，送到了才有车费。|Check both stops first. Pick up your passenger and take them to their destination to earn the fare.
@@ -126,6 +126,9 @@ lex(`
 约台球|Pool
 约钓鱼|Fishing
 约斗地主|Dou Dizhu
+约象棋|Xiangqi
+象棋|Xiangqi
+中国象棋|Chinese chess
 约篮球|Basketball
 约真人 CS|Field CS
 约抢星期六|Saturday
@@ -141,14 +144,29 @@ lex(`
 手机练习|Practice
 跑网约车|Drive
 卖蛋烘糕|Cake Stall
+卖冰粉|Ice Jelly
+数签签|Skewers
+来碗手搓冰粉。|Serve hand-made ice jelly.
+7 蓉币 / 碗|7 Rongbi per bowl
+搓好冰粉籽，浇上红糖水。按客人点的两样配料装碗，递到手里收钱。|Rub the seeds, pour brown sugar syrup and add the two toppings your guest ordered. Get paid when you hand it over.
+串串摊 · 临时工|Skewer stall · Shift work
+帮忙数一桌签签。|Count skewers at a table.
+8 蓉币 / 桌，数准再奖 2|8 Rongbi per table, plus 2 for an exact count
+把签签一根根抛到右盘，记住总数，按小键盘报数。差 1 根不扣，差 2 到 3 根扣 3 蓉币，差 4 根及以上这桌没工资。|Toss skewers to the right one at a time. Enter the count on the keypad. Off by 1 keeps full pay, 2–3 costs 3 Rongbi, 4 or more loses this table’s pay.
+去附近帮工|Take a shift nearby
+不用交摊位费，加错料可以重选。|No fee. You can change the toppings.
+可以重数。只扣当桌工钱，不动钱包余额。|Recounts are free. Deductions only affect this table’s pay.
+摆摊 · 手搓冰粉|Street stall · Ice jelly
+串串摊 · 数签签|Skewer stall · Counting
 街头小吃 · 自己当老板|Street food · Your own boss
 今天，锅归你了。|The griddle is yours.
-¥5 / 个|¥5 per cake
+5 蓉币 / 个|5 Rongbi per cake
 等客人点单，倒蛋液，看火候。加好馅，用夹子合起来，递到手才收钱。|Take the order. Pour the batter and time the filling. Fold with tongs, then hand it over to get paid.
 在附近摆摊|Set up nearby
 不用交摊位费，没烤好可以重新做。|Free pitch. Try again if a cake burns.
 摆摊 · 蛋烘糕|Street stall · Egg cake
 请在街边下车，结束通话和订单再摆摊|Stand outside on foot and finish any calls or jobs first
+先结束本轮挑战，再来街边开工|Finish this challenge before starting a street job
 这里摆不开，去街边空地试试|No room here. Try an open spot by the street
 摊位已更新，请重新核对订单|Order changed. Check your stall again
 已经离开摊位，请重新摆摊|You left your pitch. Set up again
@@ -186,6 +204,8 @@ P 关闭|P to close
 按 Menu 或点击手机外收起|Menu or click outside to close
 轻点手机外任意区域收起|Tap outside to close
 点击手机外任意区域收起　·　P|Click outside or press P to close
+滑动手机外的画面取景 · 轻点收起|Swipe outside to aim · Tap to close
+在手机外拖动取景 · 点击收起|Drag outside to aim · Click to close
 天府通 · 我的钱包|Tianfu Go · My Wallet
 轻点空白处返回桌面|Tap outside to go back
 成都移动 · 个人号码|Chengdu Mobile · Personal line
@@ -234,7 +254,6 @@ P 关闭|P to close
 已标记街坊方向 · 手机中可取消|Tracking this player. Unpin on your phone.
 已取消标记|Pin removed
 我的钱包|My Wallet
-游戏币余额|Balance
 仅在 Online 游戏内使用。这里显示近 30 天内最新的 12 笔收支。|Online mode only. Your last 12 transactions in the past 30 days.
 还没有收支记录|No transactions yet
 可以叫车、接单或报名活动|to call a taxi, take a job or join an event
@@ -289,7 +308,7 @@ D 区绿道出没了一队异兽。它们现在还不知道你在哪儿。先看
 查看怪物地图|Open monster map
 蓉城看房团|Chengdu Open Homes
 找房|House hunt
-预算四十万，能不能买到顶楼？能。|A top floor for ¥400,000? Yes.
+预算四十万，能不能买到顶楼？能。|A top floor for 400,000 Rongbi? Yes.
 抚琴的老小区也有顶楼。想住得再高点，就来金融城看看。想省脚力，约个中介带你逛一圈。|Even the old blocks in 抚琴 have top floors. For extra height, try 金融城. Save yourself the steps and book a guided tour.
 中介带看 · 先看房，再决定|Guided tours · Visit before you buy
 打开在售房源|Browse listings
@@ -303,9 +322,9 @@ D 区绿道出没了一队异兽。它们现在还不知道你在哪儿。先看
 标记茶府|Pin the teahouse
 蓉城营销招聘|Chengdu Sales Jobs
 招聘|Hiring
-每通 5 元。电话费公司出，尴尬自己扛。|¥5 a call. We pay for airtime. You handle the awkwardness.
-居家办公，名单现成。每打完一通挣 5 元。电话费公司出，尴尬自己扛。个人手机欠费也能用公司专线。|Work from home with our contact list. ¥5 per completed call. We cover airtime. You cover the awkwardness. The company line works even if your own bill is overdue.
-找工作 · 完成通话 +¥5|Jobs · +¥5 per call
+每通 5 蓉币。电话费公司出，尴尬自己扛。|5 Rongbi a call. We pay for airtime. You handle the awkwardness.
+居家办公，名单现成。每打完一通挣 5 蓉币。电话费公司出，尴尬自己扛。个人手机欠费也能用公司专线。|Work from home with our contact list. 5 Rongbi per completed call. We cover airtime. You cover the awkwardness. The company line works even if your own bill is overdue.
+找工作 · 完成通话 +5 蓉币|Jobs · +5 Rongbi per call
 打开公司专线|Open work line
 天府车友会|Tianfu Racing Club
 3.264 公里，19 个弯，来跑两圈。|3.264 km. 19 turns. Two laps.
@@ -390,7 +409,7 @@ AI 已修复自己的全部 Bug|AI fixes all its own bugs
 lex(`
 公司专线|Work line
 蓉城营销 · 公司专线|Chengdu Sales · Work line
-¥5 / 通|¥5 / call
+5 蓉币 / 通|5 Rongbi / call
 ✓ 已完成|✓ Done
 分机|Ext.
 拨打|Call
@@ -402,9 +421,9 @@ lex(`
 通话已结束|Call ended
 完成一次骚扰电话|Spam call complete
 ✓　完成一次骚扰电话|✓ Spam call complete
-+5 元|+¥5
-完成一次骚扰电话，+5 元|Spam call complete · +¥5
-完成一次骚扰电话 +5 元|Spam call complete · +¥5
++5 蓉币|+5 Rongbi
+完成一次骚扰电话，+5 蓉币|Spam call complete · +5 Rongbi
+完成一次骚扰电话 +5 蓉币|Spam call complete · +5 Rongbi
 回名单|Contacts
 下一通|Next call
 下一批|Next batch
@@ -464,7 +483,7 @@ lex(`
 lex(`
 乐狗 · 研发部　/　D4|Legou · R&D / D4
 AI 写代码，你开会。|AI codes. You go to meetings.
-¥100 / 班|¥100 / shift
+100 蓉币 / 班|100 Rongbi / shift
 直达三楼工位，坐下就能操作电脑。AI 工作时可以离座，回来接着做。|Go straight to your 3F desk. Work continues while you step away.
 三楼工位正在抢修，暂不可上班。|3F desks are under repair. Shifts paused.
 车费按距离计算，确认后直接到座|Distance fare. Go straight to your desk.
@@ -538,7 +557,7 @@ AI 还在写，先喝口水吧|AI is still typing. Grab some water.
 先核对待办|Check your tasks first
 验证尚未完成|QA still in progress
 游戏开发 · 本班已结|Game Dev · Shift paid
-工资已到账 +¥100|Pay received · +¥100
+工资已到账 +100 蓉币|Pay received · +100 Rongbi
 `);
 
 // English UI · Studio terminal
@@ -605,7 +624,7 @@ Codex 正在运行|Codex is working
 饮水机也在排队，前面有三个智能杯。|Three smart cups ahead of you at the water cooler.
 这件事已经办过了|Already done
 请查看最新的策划消息|Read the latest from GD
-100 金币|100 coins
+100 蓉币|100 Rongbi
 `);
 
 // English UI · Garage and flight
@@ -630,7 +649,7 @@ lex(`
 两轮|Bikes
 轿车|Cars
 跑车|GT
-请在户外空地召唤。首次免费，之后每次 ¥150。|Use an open area. First call free, then ¥150.
+请在户外空地召唤。首次免费，之后每次 150 蓉币。|Use an open area. First call free, then 150 Rongbi.
 首次送车已包含。购买后可在已拥有的车里呼叫和养护。|First delivery included. Use Owned for delivery and service.
 这一栏没有待购车型|Nothing left to buy here
 召唤费|Call fee
@@ -663,11 +682,11 @@ lex(`
 养护|Service
 送修 / 补能|Service
 车库还没有车|Your garage is empty
-先在街上接管车辆也能出发。攒够 ¥699，就可以拥有第一辆单车。|Take a street vehicle or save ¥699 for your first bike.
+先在街上接管车辆也能出发。攒够 699 蓉币，就可以拥有第一辆单车。|Take a street vehicle or save 699 Rongbi for your first bike.
 逛逛天府车行|Browse vehicles
 车况和剩余能源会保留。叫新车时，之前停放的私家车会送回车库。|Condition and fuel are saved. Calling another vehicle returns your last one to the garage.
-按损伤计费，最高 ¥5,000。飞行不消耗燃油。|Repairs depend on damage, up to ¥5,000. Flying uses no fuel.
-上门维修按车价和损伤计费，最高 ¥5,000。上门补能含 ¥35 跑腿费。|Repairs cost up to ¥5,000 based on price and damage. Refueling includes a ¥35 call-out fee.
+按损伤计费，最高 5,000 蓉币。飞行不消耗燃油。|Repairs depend on damage, up to 5,000 Rongbi. Flying uses no fuel.
+上门维修按车价和损伤计费，最高 5,000 蓉币。上门补能含 35 蓉币跑腿费。|Repairs cost up to 5,000 Rongbi based on price and damage. Refueling includes a 35 Rongbi call-out fee.
 修复全部损伤|Full repair
 状态良好，随时可以起飞。|Ready for takeoff.
 车况完好，无需维修。|No repairs needed.
@@ -702,7 +721,7 @@ lex(`
 接手驾驶|Take the wheel
 呼叫补能|Request fuel
 选购车辆|Shop vehicles
-召唤 ¥150|Call · ¥150
+召唤 150 蓉币|Call · 150 Rongbi
 立即送车|Deliver now
 下车后步行|Walk from drop-off
 上车支付|Pay on boarding
@@ -885,7 +904,7 @@ lex(`
 步行、骑车或开车，在小吃摊 14 米内取餐，到收餐点 24 米内送达。|Walk, ride or drive. Pick up within 14 m and deliver within 24 m.
 步行或开车靠近地面入口，园区 48 米、城区地标 60 米内自动交接。|Approach street level. Auto handoff within 48 m in the park or 60 m at city landmarks.
 再送|Deliver
-单加奖 ¥1|more for +¥1
+单加奖 1,500 蓉币|more for +1,500 Rongbi
 成都印章|Chengdu stamps
 集齐 +|Full set +
 已领|Claimed
@@ -918,7 +937,7 @@ lex(`
 每件武器自带一包弹药。街头拾取也能解锁，倒下后保留。|Guns include ammo. Street pickups also unlock weapons. Keep them after a KO.
 高阶首领抵抗轻武器，建议带 AK。|Elite bosses resist light weapons. Bring an AK.
 体力已满|Full health
-使用急救包　¥25|Use medkit · ¥25
+使用急救包　25 蓉币|Use medkit · 25 Rongbi
 可购置一处公寓。倒下后在附近医院恢复。到家后可免费恢复体力，每 30 分钟还能领取手枪补给。|Own one flat. Respawn at a nearby hospital. Heal at home for free and collect pistol ammo every 30 min.
 已入住|Moved in
 尚差|Need
@@ -964,13 +983,14 @@ P / 手机|P / phone
 打开菜单，世界继续运行|Menu. The world keeps running.
 从第一单开始|Your first job
 步行也能送件，靠近取送点自动交接|Deliver on foot. Approach each stop for automatic handoff.
-全部弹药用完且买不起手枪弹时，可领 8 发应急弹药|Out of ammo and cash? Claim 8 emergency rounds.
+全部弹药用完且买不起手枪弹时，可领 8 发应急弹药|Out of ammo and Rongbi? Claim 8 emergency rounds.
 标记朋友的位置，或发起车赛和牌局|Find friends or invite them to races and card games.
 `);
 
 // Keep short labels out of the substring matcher. “我的车” is also shouted
 // during a takeover, where the existing dialogue translation still applies.
 const lifeExact=new Map([
+ ['蹬','Pedal'],
  ['我的车','My Cars'],['男','Male'],['女','Female'],['接','P'],['送','D']
 ]);
 // Company line dialogues are full utterances. Do not feed them to the
@@ -1429,7 +1449,7 @@ for(const row of `
 谢姐|Ms Xie
 姐，打扰了，这一通还差几秒钟。|Sorry to bother you. Just a few seconds more.
 通话打完你有好多钱？|What do you make per call?
-五块。|Five yuan.
+五块。|Five Rongbi.
 莫挂，我把手机换到另外个耳朵。看能不能再算五块。|Stay on. I’ll swap ears. See if you can get another five.
 师傅，又是我。上回说那个车位还要不？|Me again. Still want that parking spot?
 要。给我整一个。|Yes. I'll take one.
@@ -1445,7 +1465,7 @@ function lifePhrase(t){
    return m[1].replace('in99 旁','by in99')+'  '+m[2]+'  '+compose(m[3]);
  if((m=t.match(/^(抚琴北一巷|香年广场|远大海湾云锦|银泰中心 · 华悦府|麓湖 · 鸿鹄岸)(.*)$/)))
    return m[1]+(m[2]?' '+compose(m[2]):'');
- if((m=t.match(/^(?:还差 )?(¥[\d,]+)，可通过比赛和打怪攒钱。$/)))return 'Short by '+m[1]+'. Race or hunt monsters to earn more.';
+ if((m=t.match(/^(?:还差 )?([\d,]+) (?:蓉币|Rongbi)，可通过比赛和打怪攒钱。$/)))return 'Short by '+m[1]+' Rongbi. Race or hunt monsters to earn more.';
  if((m=t.match(/^(燃油|油电|脚踏|纯电|飞行|骑乘) · (\d+) 座(?: · 满(?:电|箱) ([\d.]+ km))?$/)))
    return (m[1]==='飞行'?'Air':compose(m[1]))+' · '+m[2]+(m[2]==='1'?' seat':' seats')+(m[3]?' · '+m[3]:'');
 }

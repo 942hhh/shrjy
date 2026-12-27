@@ -10,7 +10,7 @@ styles.textContent=`
 .csCard .csSeats{display:flex;gap:4px;margin:12px 0 5px}
 .csCard .csSeats i{flex:1;display:block;background:#41596b;border-radius:2px;height:7px}
 .csCard .csSeats .in{background:#87ecd2}
-.csCard .csLine{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:#c4d5e0;line-height:1.45;gap:4px}
+.csCard .csLine{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;font-size:13px;color:#c4d5e0;line-height:1.45;gap:4px}
 .csCard .csLine b{font-size:16px;color:#fff}
 .csCard [data-cost-state=ok]{color:#89edbd!important}.csCard [data-cost-state=low]{color:#ff8e89!important}
 .csCard button{min-height:43px;border:1px solid #38546a;color:#d8ebf6;background:#203a4e;border-radius:12px;font-size:14px;padding:8px;width:100%}
@@ -167,10 +167,10 @@ function open(back=null){
  const body=Online.phone('真人 CS',`<div class="csCard">
  <article><small>SOFTWARE PARK　/　A</small><h3>软件园 A 区 · 八人场</h3>
  <p id="csState" tabindex="0" aria-live="polite">正在连接报名点…</p><div class="csSeats">`+'<i></i>'.repeat(8)+`</div></article>
- <div class="csLine">报名费 <b id="csFee" data-cost="100">¥100</b><span>余额 <strong id="csBalance" data-wallet></strong></span></div>
+ <div class="csLine">报名费 <b id="csFee" data-cost="100">100 蓉币</b><span>余额 <strong id="csBalance" data-wallet></strong></span></div>
  <button type="button" id="csSignup" disabled>正在读取赛况</button>
  <button type="button" id="csCancel" hidden>取消报名 · 全额退费</button>
- <div class="csPayout"><span>冠军<b>¥1,000</b></span><span>亚军<b>¥500</b></span><span>季军<b>¥300</b></span></div>
+ <div class="csPayout"><span>冠军<b>1,000 蓉币</b></span><span>亚军<b>500 蓉币</b></span><span>季军<b>300 蓉币</b></span></div>
  <p>街区实时开赛，缺席由 NPC 补位。报名后留在街区，开赛自动入场。赛前取消可退费，开赛后主动退出或掉线无奖金、不退费。</p>
  <p>八处分散出生，拾取标有「吃鸡专属」的装备。蓝圈持续收缩，圈外扣血，生存到最后。生命和装备仅在本局生效。</p>
  <button type="button" id="csLocate">在地图上看 A 区西门　›</button></div>`,back);
@@ -244,10 +244,10 @@ function showResult(m){
  const en=window.parkLanguage.en;
  const rank=en?'Rank #'+m.rank:m.rank?'第 '+m.rank+' 名':'本局结束';
  const title=m.cause==='won'?'成功吃鸡！':m.cause==='quit'?'已退出比赛':m.cause==='shutdown'?'本轮中止':rank;
- const cause=en?(m.cause==='quit'?'Entry forfeited.':m.cause==='shutdown'?'¥100 refunded for maintenance.':
+ const cause=en?(m.cause==='quit'?'Entry forfeited.':m.cause==='shutdown'?'100 Rongbi refunded for maintenance.':
    (m.cause==='zone'?'Outside the safe zone. ':m.cause==='hit'?'Tagged out. ':'Last player standing. ')+
    m.kills+' KOs · '+Online.money(m.award)+' prize.'):
-   m.cause==='quit'?'主动退出，报名费不退。':m.cause==='shutdown'?'维护退费 ¥100。':
+   m.cause==='quit'?'主动退出，报名费不退。':m.cause==='shutdown'?'维护退费 100 蓉币。':
    (m.cause==='zone'?'圈外淘汰。':m.cause==='hit'?'被对手淘汰。':'坚守到最后。')+
    '淘汰 '+m.kills+' 人，奖金 '+Online.money(m.award)+'。';
  openSheet('csResult','<div id="csResult"><section><small>软件园 A 区　/　真人 CS</small><h3>'+title+

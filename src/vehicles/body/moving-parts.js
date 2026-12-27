@@ -5,12 +5,14 @@ function movingParts(c,m,p,level,hp,col){
  const dent=impact?.roof,drop=dent?dent.middle*dent.fade:0,tail=dent?dent.tail*dent.fade:0;
  if(id===4&&hp>=.29&&tail<.18){
     const tilt=hp>=.53?0:-.374;
-    fit(m,E,tilt*.205,1.119+tilt*.318,2.283,.301,.417,.417,-HPI-tilt*.336,tilt*.627,tilt);
+    const spare=pressedOffset(c,0,1.119,2.123);
+    fit(m,E,tilt*.205+spare.x,1.119+tilt*.318,2.283+spare.z,.301,.417,.417,-HPI-tilt*.336,tilt*.627,tilt);
     put(discKit(3,level),E,0xffffff,hp);
     if(close){
        const sway=.014*sin(sim*9.47+.31)*(v+.191)+clamp((c.brakePitch||0)*.75,-.083,.083);
        const bend=clamp(.073*(c.steer||0)*v+(c.roll||0)*.43,-.16,.16);
-       fit(m,J,-.712,1.101,2.12,1,1,1,0,.068+.166*v+sway,bend);
+       const mast=pressedOffset(c,-.712,1.101,2.12);
+       fit(m,J,-.712+mast.x,1.101,2.12+mast.z,1,1,1,0,.068+.166*v+sway,bend);
        q(J,0,.396,0,.017,.791,.017,carbon);
        q(J,0,.121,0,.031,.202,.033,silver);
        q(J,0,.793,0,.027,.053,.027,amber);
@@ -22,11 +24,12 @@ function movingParts(c,m,p,level,hp,col){
     // The streamliner's deployed blade has a fixed pivot on two rising
     // supports. Deceleration tips it up. Both motions follow the drivetrain.
     const active=id===6,stream=active?clamp(((c.sp||0)-8.5)/16.4):0;
-    const airbrake=active?clamp(-(c.brakePitch||0)*17.2-.092)*clamp(((c.sp||0)-3.1)/7.9):0;
+    const airbrake=active?Tyres.wingBrake(c):0;
     const lift=.119*stream*stream*(3-2*stream)+airbrake*.133;
     const z=id===2?2.03:id===5?2.11:2.212;
     const y=(id===2?.947+.103*clamp((abs(c.sp)-23)/11):id===5?1.14:.977)+lift;
-    fit(m,E,0,y-wear*.056,z+wear*.061,1,1,1,0,.041+wear*.09,-wear*(.14+.051*v*sin(sim*17)));
+    const mount=pressedOffset(c,0,y-.092,z);
+    fit(m,E,mount.x,y-wear*.056,z+mount.z+wear*.061,1,1,1,0,.041+wear*.09,-wear*(.14+.051*v*sin(sim*17)));
     const brakeLamp=hp<.33?ink:brakeMode(c)>0?0xff6040:0x822029;
     if(close){nearWing(c,E,id,y,hp,col,stream,airbrake)}else if(active){
        for(let j of both){
@@ -79,7 +82,8 @@ function movingParts(c,m,p,level,hp,col){
  }
  if(id===3&&hp>=.29&&tail<.14){
     const sway=wear*(.806+.035*sin(sim*14)+.037*v*sin(sim*24));
-    fit(m,E,0,.786,2.436,1,1,1,0,sway,.028*wear);
+    const bed=pressedOffset(c,0,.786,2.436);
+    fit(m,E,bed.x,.786,2.436+bed.z,1,1,1,0,sway,.028*wear);
     q(E,0,.184,0,1.365,.378,.094,col);
     q(E,0,.376,0,1.39,.044,.113,ink);
     q(E,0,.268,.055,.287,.064,.026,carbon);
@@ -94,9 +98,10 @@ function movingParts(c,m,p,level,hp,col){
     if((s===side&&hp<.53)||drop>.21||dent&&dent.nose*dent.fade>.23)continue;
     const z=cabin[0]+(field?.311:race?.519:.372),y=belt(p,z)+(field?.154:race?.086:.128)-drop*.29;
     const x=p.W+(race?.017:field?.036:.021),swing=s<0&&!level?-clamp(c.door||0,0,1.442):0;
-    const u=swing?s*x-p.doorX:0,vz=swing?z-p.doorZ:0;
-    const X=swing?p.doorX+cos(swing)*u+sin(swing)*vz:s*x;
-    const Z=swing?p.doorZ+cos(swing)*vz-sin(swing)*u:z;
+    const mount=pressedOffset(c,s*x,y,z);
+    const u=swing?s*x+mount.x-p.doorX:0,vz=swing?z+mount.z-p.doorZ:0;
+    const X=swing?p.doorX+cos(swing)*u+sin(swing)*vz:s*x+mount.x;
+    const Z=swing?p.doorZ+cos(swing)*vz-sin(swing)*u:z+mount.z;
     fit(m,E,X,y,Z,1,1,1,swing+s*.094,0,s*.029);
     if(close&&(race||id===4||id===35)){
        fit(E,D,0,0,0,s,1,1);put(nearMirror(id===4||id===35),D,col,hp);
@@ -119,13 +124,14 @@ function movingParts(c,m,p,level,hp,col){
        q(m,p.W+.002-.047*k,.543+.05*j,.026-j*.076,.03,.021,(.219-j*.049)*(.766+.697*k),j===1?silver:iron,4,0,.261);
        if(id!==4)q(m,-.4-j*.064,y-.023*j,z-wear*.033,.092+k*.177,.017,.022,j===1?silver:carbon,4,0,0,-.227)
     }
-    if(hp<=.77&&(!impact||impact.back>.21||hp<.278)){
-       fit(m,E,-side*.034,p.rise+.082,H-.061,side,1,1,0,-.034,side*(-.032-.178*k+.019*v*sin(sim*14)));
+    if(hp<=.77&&(!impact||impact.back>.21||hp<.278)&&!impact?.focus){
+       const beam=pressedOffset(c,-side*.034,p.rise+.082,H-.061);
+       fit(m,E,-side*.034+beam.x,p.rise+.082,H-.061+beam.z,side,1,1,0,-.034,side*(-.032-.178*k+.019*v*sin(sim*14)));
        q(E,.147,.017,0,.976,.092,.151,carbon);
        q(E,.149,.048,.082,.961,.021,.033,grey);
        if(hp<.53)q(E,.641,.016,-.003,.094,.117,.183,0x813d31)
     }
-    if(hp<.33&&id!==4&&(!impact||impact.back>.16)){
+    if(hp<.33&&id!==4&&!impact?.focus&&(!impact||impact.back>.16)){
        q(m,side*.532,y+.037,z-.099,.209,.07,.059,black,4,0,0,-.137);
        q(m,side*.583,y+.031,z-.065,.041,.062,.021,0x794435,4)
     }

@@ -7,7 +7,7 @@
     if(c.wyrm){
        note=45+drive*18;second=note*.81;
        high=131+121*lift;left=.033;right=.048;air=.055+.153*drive+.032*lift
-    }else if(c.jinjiang==='kayak'||c.parkId){
+    }else if(c.jinjiang==='kayak'||c.parkId||c.rowing){
        note=38;second=62;high=117;left=right=0;air=.008+.142*(s.strokePower||0)+.047*s.thrust
     }else if(c.jinjiang==='yacht'){
        note=37+32*drive+2.1*s.load;second=note*1.027;

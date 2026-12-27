@@ -1,6 +1,6 @@
-// The survey uses the same WGS84 metre grid as CDData. Model each cluster
-// rather than reserving a full kilometre of campus; the streets, old shop
-// keys and mapped buildings between clusters remain in service.
+// Keep the three campus street networks and shop addresses. The upgraded
+// buildings replace only named survey lots after decoding, leaving the
+// other buildings and the original sequence of fallback lots untouched.
 const parcels=[],walks=[],visibleSites=[],oldKeys=new Set([
  'l9.-317.3p','l8.-317.30', // Mingde Hall, old generic kiosk on its steps
  'l-17.-345.1m','l-17.-345.05' // Shude Hall and its entrance projection
@@ -35,14 +35,16 @@ function pin(idx,short,hint,h,x,z,cam,aliases,pitch=.14){
 }
 function* sections(){
  yield* wangjiang();
+ yield* wangjiangPark.sections();
  yield* westChina();
  yield* jiangan();
  for(const s of visibleSites){
+   if(s.wj?.buildings.length)continue;
    s.outlines=s.hit.filter(o=>o.parcel&&o.top>2&&o.w*o.d>5&&(o.roof||o.top-o.base>=2.1));
    yield
  }
 }
-function drawMap(g,x,z,rx,rz,alpha){
+function drawMap(g,x,z,rx,rz,alpha,shellTone){
  if(alpha<=0)return;
  for(const s of visibleSites){
    if(abs(x-s.x)>rx+s.rx||abs(z-s.z)>rz+s.rz)continue;
@@ -51,8 +53,9 @@ function drawMap(g,x,z,rx,rz,alpha){
      g.save();g.translate(u,v);g.rotate(a);g.fillStyle=tint;
      g.fillRect(-w*.5,-d*.5,w,d);g.restore()
    }
+   if(s.wj)wangjiangPark.draw(g,s,ink,shellTone);
    for(const o of s.tint)ink(o.x,o.z,o.w,o.d,o.a,o.tint);
-   for(const o of s.outlines||[])if(!o.parcel.down)ink(o.x,o.z,o.w*2,o.d*2,atan2(o.t,o.c),o.roof?'#728797':'#afc2c9');
+   for(const o of s.outlines||[])if(!o.parcel.down)ink(o.x,o.z,o.w*2,o.d*2,atan2(o.t,o.c),(!s.bridge&&shellTone)||(o.roof?'#728797':'#afc2c9'));
    if(s.lotus){
      g.beginPath();for(const [u,v] of s.lotus)g.lineTo(u,v);
      g.closePath();g.fillStyle='#3a95af';g.fill()
@@ -111,13 +114,14 @@ function glazing(x,z,a,w,b,h,n,shade=0x3a5160,columns=2){
  }
 }
 function stairs(x,z,w,depth,n,rise,lo=0){
+ // From the opposite pavement the treads are almost edge-on. Use
+ // whole risers to mark the rhythm, without a subpixel white strip.
  const q=depth/n;
  for(let i=1;i<=n;i++){
-   const v=z+(i-.5)*q,Y=lo+i*rise;
+   const v=z+(i-.5)*q,Y=lo+i*rise,band=i%4===0;
    hit(x,v,w,q+.007,lo-.04,Y);
-   patch(x,v,w,q+.007,Y,i%5===0?0xb69a88:0xceae99);
-   trim(x,v-q/2,w,Y-rise,rise,0x9e7965);
-   fine(()=>patch(x,v-q*.399,w,.051,Y+.008,0xe7dacc))
+   patch(x,v,w,q,Y,band?0x978172:0x887466);
+   trim(x,v-q/2,w,Y-rise,rise,band?0xd1b6a4:0xbda291)
  }
 }
 function alley(x,z,width,depth,n,h){

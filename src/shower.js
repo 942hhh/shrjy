@@ -83,14 +83,13 @@ const BasinRain=(()=>{
    const x=floor(obj.x-wx),z=floor(obj.z-wz);
    return x<0||x>=tile||z<0||z>=tile||columns[x+tile*z]<=obj.y+ey
  }
- // Keep one complete shower out of each pair. A room used to replay
- // one shower every 360 s, whereas solo uses a continuous 267 s wave.
+ // Keep the fourth full wave. Solo advances in 267 s waves, rooms in
+ // game days. Skipping whole waves keeps rainfall and drying in sync.
  function rainPhase(time,room){
    const seconds=room?time%daySeconds:time;
    const wave=seconds+8*sin(seconds*.02);
-   if(room)return time<daySeconds?0:wave;
-   const pair=wave%(2*267);
-   return pair<267?0:pair-267
+   if(room)return time<3*daySeconds?0:wave;
+   return max(0,wave%(4*267)-3*267)
  }
  function update(){
    const room=Online.active,time=room?Online.weatherSeconds:sim;

@@ -1,3 +1,36 @@
+// Metres in hand space. Origin is the firing palm, -Z points down the
+// barrel. A missing front grip leaves the other arm free to swing.
+const HeldGear=(()=>{
+ const spec=(tip,top,reach,x=-.047,y=.048)=>({tip,top,support:reach==null?null:V(x,y,-reach)});
+ const shapes={
+   pulse:spec(.272,.211),rapid:spec(.458,.225,.207),storm:spec(.708,.258,.266),
+   fan:spec(.642,.212,.271),bolt:spec(.579,.221,.238),rail:spec(.751,.252,.237),
+   glaze:spec(.549,.315,.211),arc:spec(.549,.301,.211),
+   shell:spec(.635,.322,.21,-.076,.029),rift:spec(.628,.326,.179,-.077,.04),
+   orbit:spec(.634,.336,.183,-.061,.04),nova:spec(.698,.314,.205,-.084,.034),
+   swirl:spec(.384,.299,.008,-.336,0)
+ };
+ const key=g=>g.slot===2?'nova':g.slot===3?'swirl':g.gear?.k;
+ const shape=g=>shapes[key(g)]||shapes.pulse;
+ const loading=g=>g.slot===0&&g.reload>0&&g.gear?.reload?sin(PI*clamp(g.reload/g.gear.reload)):0;
+ const shoulder=V(),palm=V(),axis=V(),pole=V();
+ function limitReach(gun,body,q,contact){
+   shoulder.set(q*.354,.358,0).applyMatrix4(body);
+   if(contact)axis.copy(contact).applyMatrix4(gun);
+   else axis.setFromMatrixPosition(gun);
+   const length=axis.sub(shoulder).length();
+   if(length>.5)gun.setPosition(palm.setFromMatrixPosition(gun).addScaledVector(axis,.5/length-1))
+ }
+ function bendArm(frame,q,shoulder,elbow,palm){
+   axis.subVectors(palm,shoulder);
+   const d=max(.001,axis.length()),along=.5*(d+(.263**2-.25**2)/d);
+   axis.multiplyScalar(1/d);
+   pole.set(q*.49,-1,-.1).transformDirection(frame);
+   pole.addScaledVector(axis,-pole.dot(axis)).normalize();
+   elbow.copy(shoulder).addScaledVector(axis,along).addScaledVector(pole,sqrt(max(.0021,.263**2-along**2)));
+ }
+ return {key,shape,loading,limitReach,bendArm}
+})();
 // Additional details for the playable character. Use the same instanced
 // world mesh as the pedestrians, so the body, clothing and carried items
 // all receive daylight, street lights, fog and ambient shading together.
@@ -20,7 +53,7 @@ const HeroLook=(()=>{
  function rig(o,q){
    if(Takeover.active()||!guard||o.swim||o.stool||o.wave>0||o.strike>0||punchTime>.05||shootout)return false;
    if(tool===3&&!guard.orbMode)return false;
-   return q===-1||tool===0&&guard.slot===2
+   return q===-1
  }
  function arm(o,q,stride,baseLean,step=o.step){
    const up=clamp(o.p,-1.17,1.25),heavy=guard.slot===2;
@@ -30,26 +63,13 @@ const HeroLook=(()=>{
    return -(carry+up*.62+baseLean+swing+q*.08)+min(1,lifting)*.49
  }
  function inWorld(frame,x,y,z,w,h,d,color,mat,ry=0,rx=0,rz=0){
-   if(mat===ringHand){
-     for(let i=0;i<8;i++){
-       const a=i*PI*.25+rx;
-       model(frame,x+sin(a)*w*.45,y+cos(a)*h*.45,z,.126,.032,.032,color,7,ry,0,-a)
-     }
-   }else model(frame,x,y,z,w,h,d,color,mat===bright?7:0,ry,rx,rz)
+   model(frame,x,y,z,w,h,d,color,mat===bright?7:0,ry,rx,rz)
  }
- function hand(o,q,lower){
+ function hand(o,lower){
    model(lower,0,-.137,.001,.16,.108,.192,ink);
    model(lower,0,-.111,0,.164,.028,.197,gold);
-   if(q!==-1)return;
    const p=palmPoint.set(0,-.251,0).applyMatrix4(lower);
-   const heavy=guard.slot===2;
-   const scale=heavy?1.54:1.34;
    const tilt=clamp(o.p,-1.17,1.24)+min(kick,.27)*.41-min(lifting,1)*.56;
-   if(tool===0){
-     trs(gun,p.x,p.y,p.z,scale,scale,scale,-o.a,tilt,0);
-     drawGear(inWorld,gun,true);
-     return
-   }
    trs(attachment,p.x,p.y,p.z,1,1,1,-o.a,tilt*.4,0);
    const box=(x,y,z,w,h,d,color,lit=0,a=0,r=0)=>model(attachment,x,y,z,w,h,d,color,lit,a,0,r);
    if(guard.slot===1){
@@ -91,18 +111,49 @@ const HeroLook=(()=>{
      }
    }
  }
- // The firing arm is drawn first. Follow its actual grip when the
- // player pitches or recoils, without moving the pelvis or planted feet.
- const shoulder=V(),elbow=V(),palm=V(),supportPoint=V(),mid=V();
- function support(o,style,joint,lower,lod,focus){
-   shoulder.setFromMatrixPosition(joint);
-   elbow.setFromMatrixPosition(lower);
-   supportPoint.set(-.084,-.021,guard.slot===2?-.071:-.008).applyMatrix4(gun);
-   palm.set(0,-.25,0).applyMatrix4(lower).lerp(supportPoint,focus);
-   mid.lerpVectors(shoulder,palm,.49);mid.y-=.113;
-   elbow.lerp(mid,focus);
-   People.art.arm(style,null,1,shoulder,elbow,palm,lod,false,-o.a);
-   People.art.palm(style,trs(attachment,palm.x,palm.y,palm.z,1,1,1,PI-o.a,-1.31-clamp(o.p,-1,1),-.67),1,lod)
+ // Both hands track the same receiver. Aim and recoil move the grips,
+ // then each elbow bends towards a pole below and outside the shoulder.
+ const anchor=V(),shoulder=V(),elbow=V(),palm=V(),wrist=M();
+ function peer(o){
+   const k=o.heldGun,a=arsenal[k];
+   if(!a)return null;
+   return {slot:0,reload:0,flash:o.flash||0,gear:{k,color:a.color,crowns:0}}
+ }
+ function hold(view,hero,body,g,focus,run,step){
+   const spec=HeldGear.shape(g),long=!!spec.support,orb=g.slot===3;
+   const recoil=hero?clamp(kick):clamp(g.flash*8),lower=hero?clamp(lifting):0;
+   const pitch=clamp(view.p||0,-1.12,1.15)+.091*recoil-.38*lower;
+   const yaw=hero?-view.a:view.a-PI,lean=HeldGear.loading(g);
+   const swing=sin(step)*run*(1-focus);
+   const reach=long?(orb?.39:.217):.391+.047*focus;
+   const travel=reach-.044*recoil-.038*lower;
+   const x=orb?.168:long?.266-.034*focus+.039*abs(sin(pitch)):.309-.139*focus+.019*swing;
+   const y=(long?-.09:-.131)+.082*focus-.058*lower+.014*swing+.11*sin(pitch)-.038*lean;
+   anchor.set(0,.358,0).applyMatrix4(body);
+   trs(gun,anchor.x+x*cos(yaw)-travel*sin(yaw),anchor.y+y,
+     anchor.z-x*sin(yaw)-travel*cos(yaw),1,1,1,yaw,pitch,-.38*lean+.028*swing);
+   // Tuck the receiver inward rather than stretching an arm on steep
+   // slopes. Leave a small bend in each elbow at full extension.
+   if(long)HeldGear.limitReach(gun,body,1,spec.support);
+   HeldGear.limitReach(gun,body,-1)
+ }
+ function weaponArm(frame,g,q,style,lod){
+   const left=q===1;
+   const support=HeldGear.shape(g).support;
+   shoulder.set(.354*q,.358,0).applyMatrix4(frame);
+   if(left)palm.copy(support).applyMatrix4(gun);
+   else palm.setFromMatrixPosition(gun);
+   HeldGear.bendArm(frame,q,shoulder,elbow,palm);
+   const yaw=atan2(gun.elements[8],gun.elements[10]);
+   People.art.arm(style,null,q,shoulder,elbow,palm,lod,false,yaw);
+   wrist.multiplyMatrices(gun,trs(localFrame,0,0,0,1,1,1,PI,0,left&&g.slot!==3?-.58:0)).setPosition(palm);
+   People.art.palm(style,wrist,q,lod);
+   if(!lod){
+     const cuff=People.art.segment(null,elbow,palm,.25,yaw);
+     model(cuff,0,-.152,0,.17,.091,.199,ink);
+     model(cuff,0,-.133,0,.175,.022,.205,gold)
+   }
+   if(!left)drawGear(inWorld,gun,true,g,lod)
  }
  // Reading freezes the solo simulation. The case and wrist still follow
  // the panel's real-time lift, including a reversal during either motion.
@@ -177,12 +228,5 @@ const HeroLook=(()=>{
    model(phoneCase,-.011,.023,-.021,.086,.024,.004,aqua,7);
    model(phoneCase,0,-.108,-.021,.058,.006,.004,cream,7)
  }
- function peer(o,lower){
-   const p=palmPoint.set(0,-.251,0).applyMatrix4(lower);
-   const k=o.heldGun;if(!arsenal[k])return;
-   const tilt=clamp(o.p||0,-1.17,1.24)+(o.flash||0);
-   trs(gun,p.x,p.y,p.z,1.34,1.34,1.34,o.a-PI,tilt,0);
-   drawGear(inWorld,gun,true,{slot:0,reload:0,flash:o.flash,gear:{k,color:arsenal[k].color,tier:round((arsenal[k].lo-1)*.69),crowns:0}})
- }
- return {uniform,rig,arm,hand,support,peer,phoneLift,phoneArm}
+ return {uniform,rig,arm,hand,hold,weaponArm,peer,phoneLift,phoneArm}
 })();

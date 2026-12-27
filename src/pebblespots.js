@@ -27,9 +27,9 @@ const PebbleSpots=(()=>{
  // Preserve the original painted-pixel test at 2 m resolution. Read each
  // band already copied by uploadDistrict and keep just one bit per pixel.
  // A drive across cells will never wait for GPU-to-canvas readback.
- let lawnBits;
+ let lawnBits,lawnWidth;
  function terrain(g,y,h,sourceRow=0){
-   const w=roadTexture.width;
+   const w=lawnWidth=roadTexture.width;
    if(!y)lawnBits=new Uint8Array(ceil(w*roadTexture.height/8));
    const data=g.getImageData(0,sourceRow,w,h).data;
    for(let j=y*w,k=0;k<data.length;k+=4,j++)
@@ -41,9 +41,10 @@ const PebbleSpots=(()=>{
    for(let y=0;y<h;y+=128){terrain(g,y,min(128,h-y),y);yield}
  }
  function grass(x,z){
-   if(x<west||x>=east||z<north||z>=coast)return true;
+   if(x<west||x>=east||z<north||z>=coast)
+     return typeof CDTerrain==='undefined'||!CDTerrain.paving?.(x,z);
    if(!lawnBits)return false;
-   const j=floor((x-west)*.5)+roadTexture.width*floor((z-north)*.5);
+   const j=floor((x-west)*.5)+lawnWidth*floor((z-north)*.5);
    return !!(lawnBits[j>>3]&1<<(j&7))
  }
  function lawn(i,j,key){

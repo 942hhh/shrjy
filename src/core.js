@@ -47,6 +47,8 @@ window.parkBeginScene?.();
 // A phone with a trackpad can have a fine pointer. Its graphics memory
 // budget stays mobile even while the keyboard and pointer are in use.
 const lightScene=!!window.parkMemorySaver;
+const retryScene=lightScene&&!!window.parkRetryScene;
+const recoveryScene=retryScene&&!!window.parkRecoveryMode;
 const compactScene=lightScene||!!window.parkMobileDevice||matchMedia('(pointer:coarse)').matches;
 if(window.parkOnline)await window.siegePaint();
 const canvas=$('world'),scene=new T.Scene(),camera=new T.PerspectiveCamera(62,1,.065,9850),mirror=new T.PerspectiveCamera(),sunCam=new T.OrthographicCamera(-84,84,84,-84,1,1040);
@@ -68,7 +70,12 @@ function streetGraphics(surface){
 const renderer=streetGraphics(canvas);
 if(!renderer)return;
 canvas.addEventListener('webglcontextlost',()=>{
- if(!StreetStart.ready)window.siegeFail('','context-lost')
+ if(!StreetStart.ready)window.siegeFail('','context-lost');
+ else window.parkGraphicsLost?.()
+});
+canvas.addEventListener('webglcontextrestored',()=>{
+ shadowDirty=reflectDirty=pauseFrameDirty=true;
+ window.parkGraphicsBack?.()
 });
 if(window.parkOnline)await StreetStart.yieldToUI(true);
 const renderLimits=(()=>{
@@ -80,7 +87,7 @@ renderer.autoClear=false;renderer.setClearColor(0xb6dbf6);renderer.info.autoRese
 const sunlight=V(-.48,.87,.46).normalize();
 sunCam.position.copy(sunlight).multiplyScalar(150);sunCam.lookAt(0,0,0);sunCam.updateMatrixWorld();
 const lightM=M().multiplyMatrices(sunCam.projectionMatrix,sunCam.matrixWorldInverse);
-const shadowSize=lightScene?896:compactScene?1536:2560;
+const shadowSize=recoveryScene?448:retryScene?576:lightScene?896:compactScene?1536:2560;
 const shadows=new T.WebGLRenderTarget(shadowSize,shadowSize,{minFilter:T.NearestFilter,magFilter:T.NearestFilter});
 shadows.depthTexture=new T.DepthTexture(shadowSize,shadowSize,T.UnsignedIntType);
 // A cached city map cannot carry fast traffic: at 180 km/h even two missed
@@ -98,13 +105,16 @@ const uniforms={shower:{value:new T.Vector4()},dialTime:{value:12},roadMap:{valu
 Object.assign(uniforms,{motionMap:{value:motionShadows.depthTexture},motionSize:{value:motionShadows.width},motionM:{value:motionM}});
 let W=0,H=0,quality=1,frame=0,shadowDirty=true,reflectDirty=true,sim=0,now=0,dt=0,paused=false,slow=false,soundOn=false,mutedUI=false,director=null,isTouch=!!window.parkMobileDevice||matchMedia('(pointer:coarse)').matches,shaking=0,kick=0,tool=0,score=0,combo=1,comboUntil=0,stats={},goal=0,high=0,player,subject=null,vehicle=null,cool=0,modeCam=0,aiming=false;
 // A resize clears the WebGL drawing buffer even while gameplay is paused.
-let pauseFrameDirty=true,pendingPixelRatio=0;
+let pauseFrameDirty=true,pendingPixelRatio=0,pictureApplied=null;
 function presentSize(){
  const r=pendingPixelRatio;
  if(!r||!W||!H)return;
  pendingPixelRatio=0;
  if(abs(renderer.getPixelRatio()-r)>1e-5||canvas.width!==floor(W*r)||canvas.height!==floor(H*r))renderer.setDrawingBufferSize(W,H,r);
- if($('pixelReadout'))$('pixelReadout').textContent=renderReadout()
+ if($('pixelReadout')){
+   UI.write($('pixelReadout'),renderReadout());
+   if(!pictureApplied)syncPicture()
+ }
 }
 function resize(defer=false){
  pauseFrameDirty=true;
@@ -112,11 +122,12 @@ function resize(defer=false){
  camera.aspect=W/H;camera.updateProjectionMatrix();
  // Keep the camera and the hand at the same pixel density. Scene detail only
  // scales the secondary passes (the water reflection, shadows, particles).
- const r=budget?.tier>=0?renderPixelRatio():min(devicePixelRatio||1,1,sqrt(2240000/(W*H)));
+ const initial=recoveryScene?360000:retryScene?460000:lightScene?840000:2240000;
+ const r=budget?.tier>=0?renderPixelRatio():min(devicePixelRatio||1,1,sqrt(initial/(W*H)));
  const f=(budget?.mirrorRes??.5)*min(r,sqrt((budget?.pixels||2240000)/(W*H)));
  if(budget?.tier>=0){
-   const target=min(lightScene?896:isTouch?1536:3072,renderer.capabilities.maxTextureSize,budget.tier<2?1280:budget.tier<3?1792:budget.tier<5?2560:3072);
-   const liveSize=min(target,lightScene?512:isTouch||budget.tier<2?768:budget.tier<5?1024:1536);
+   const target=min(lightScene?shadowSize:isTouch?1536:3072,renderer.capabilities.maxTextureSize,budget.tier<2?1280:budget.tier<3?1792:budget.tier<5?2560:3072);
+   const liveSize=min(target,recoveryScene?256:retryScene?320:lightScene?512:isTouch||budget.tier<2?768:budget.tier<5?1024:1536);
    if(motionShadows.width!==liveSize){
      motionShadows.setSize(liveSize,liveSize);
      uniforms.motionSize.value=liveSize;
@@ -238,5 +249,8 @@ function cameraPass(){
  finally{LawnGrass.hide();if(portal)portal.visible=false}
  fineEdges.apply();
  frame++;
+ // The main pass has consumed both the pending canvas size and the AA choice.
+ // A second tap before this point supersedes the first one.
+ if(pictureApplied){const notify=pictureApplied;pictureApplied=null;notify()}
 }
 

@@ -11,12 +11,12 @@
  const stucco=0xe8e4d9,aluminium=0xb4b9ba,inkstone=0x37484e,
        brickRed=0xac4836,bronzeRed=0x934231,slab=0xbebbb2,sand=0xd4bfaa;
  const {patch,trim,shadeTree}=schools;
- function wenMap(g,x,z,rx,rz,alpha){
+ function wenMap(g,x,z,rx,rz,alpha,shellTone){
    if(alpha<=0)return;
    for(const s of wenSites){
      if(abs(s.x-x)>rx+s.rx||abs(s.z-z)>rz+s.rz)continue;
      g.save();g.globalAlpha*=alpha;g.translate(s.x,s.z);g.rotate(s.angle);
-     g.fillStyle='#9bb3bf';
+     g.fillStyle=s.avenue!==71&&s.avenue!==73&&shellTone||'#9bb3bf';
      for(const p of s.plan)if(!p.parcel.down){
        g.save();g.translate(p.x,p.z);g.rotate(atan2(p.t,p.c));
        g.fillRect(-p.w,-p.d,p.w*2,p.d*2);g.restore()

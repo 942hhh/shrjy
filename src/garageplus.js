@@ -11,6 +11,7 @@ const cache=[],discs=[],industrial=[],grain=[],classic=[],extras=[],sidecars=[],
 const lens=V();
 /* @include vehicles/body/windows-and-lights.js */
 
+/* @include vehicles/body/panel-press.js */
 /* @include vehicles/body/shaders.js */
 
 /* @include vehicles/body/mesh.js */
@@ -28,6 +29,7 @@ const lens=V();
 /* @include vehicles/body/tuning.js */
 /* @include vehicles/body/moving-parts.js */
 /* @include vehicles/body/rongguang.js */
+/* @include vehicles/body/summit-coupe.js */
 /* @include vehicles/body/coachwork.js */
 /* @include vehicles/body/open-cars.js */
 /* @include vehicles/body/detail-levels.js */
@@ -59,6 +61,12 @@ const lampsByStyle=[
  [0,1.049,-.747,0,.707,.986]
 ];
 lampsByStyle[39]=[.984,.844,-4.119,.949,.824,4.118];
+lampsByStyle[46]=[0,.75,-.91,0,1.03,.96];
+lampsByStyle[45]=[0,.91,-.86,0,.90,.99];
+lampsByStyle[41]=[0,.83,-.73,0,.80,.96];
+lampsByStyle[42]=[0,.94,-.82,0,.59,1.18];
+lampsByStyle[43]=[0,.86,-.77,0,.90,.86];
+lampsByStyle[44]=[0,.77,-.90,0,1.01,.95];
 markers[39]=[1.127,.823,4.119,.795,.823,4.119];
 function lights(c,k){
  const id=c.style,info=lampsByStyle[id];
@@ -70,7 +78,7 @@ function lights(c,k){
  const front=angle>0,visibility=clamp((abs(angle)-.035)*1.42);
  if(visibility<.022||!Number.isFinite(visibility))return true;
  const broken=lampCode(c)<0&&(hp<.33||hp<.529&&sin(sim*8.1+info[front?2:5])<-.654);
- const bike=id>=15&&id<=21,small=bike?.693:id===8||id===10||id===13||id===14||id===39?1.143:1;
+ const bike=(id>=15&&id<=21)||(id>=41&&id<=46),small=bike?.693:id===8||id===10||id===13||id===14||id===39?1.143:1;
   const b=brakeMode(c),brakes=b>0,backing=b<0,f=signal(c);
  const stage=clamp((dist-6)/36),near=stage<.436;
  const radius=small*((front?.618:brakes?.668:.531)+stage*.673);
@@ -84,17 +92,18 @@ function lights(c,k){
     if(!fade||broken&&j===dentSide(c)||bike&&j>0)continue;
     const x=info[t]*j-(front&&id===9?.566:0);
     const y=info[t+1],z=info[t+2];
+    const delta=pressedOffset(c,x,y,z);
     const wreck=hp<.77&&j===dentSide(c)?(1-hp)*.116:0;
-    lens.set(x,y+.014,z+(front?1:-1)*wreck).applyMatrix4(K);
+    lens.set(x+delta.x,y+.014,z+(strike(c)?.mask?delta.z:(front?1:-1)*wreck)).applyMatrix4(K);
     billboard(lens.x,lens.y,lens.z,radius,clr,fade,3,0,0,front?.752:.724);
     if(near&&puffMesh.count<841&&!bike)billboard(lens.x,lens.y,lens.z,radius*.63,front?0xfffdef:0xff5532,fade*.74,3,0,0,.426);
     const hot=sweep(f,j),bus=id===8,service=bus||id===13||id===14;
     if(hot>.09&&!bike&&puffMesh.count<840){
        const X=j*(abs(x)+(id===3||id===4?0:.089));
-       lens.set(service&&!front?x:X,front?y-.032:bus?.863:id===13?.895:id===14?.917:id===4||id===3?.807:y-.051,z+(front?-.017:.022)).applyMatrix4(K);
+       lens.set((service&&!front?x:X)+delta.x,front?y-.032:bus?.863:id===13?.895:id===14?.917:id===4||id===3?.807:y-.051,z+delta.z+(front?-.017:.022)).applyMatrix4(K);
        billboard(lens.x,lens.y,lens.z,radius*1.02,0xff8b0c,fade*hot*1.004,3,0,0,.536)
     }else if(!front&&backing&&!bike&&puffMesh.count<840){
-       lens.set(id===3||id===4||service?x:x*.819,bus?.749:id===13?.797:id===14?.835:y-.051,z+.017).applyMatrix4(K);
+       lens.set((id===3||id===4||service?x:x*.819)+delta.x,bus?.749:id===13?.797:id===14?.835:y-.051,z+delta.z+.017).applyMatrix4(K);
        billboard(lens.x,lens.y,lens.z,radius*1.19,0xd2f2ff,fade*1.257,3,0,0,.616)
     }
  }
@@ -112,7 +121,7 @@ function doorway(id){
     const [x,y,z]=seat;
     return {sx:-x,sy:y,sz:z,tall:true}
  }
- const z=p.race?.344:.057,hinge=-p.axle*.5+p.aw+.041;
+ const z=(p.race||p.twoDoor) ? .344 : .057,hinge=-p.axle*.5+p.aw+.041;
  return {sx:-(p.field?.453:p.race?.421:.423),sy:seatRail(p),
          sz:p.race?.063:id===3?-.263:id===4?-.151:id===7?-.304:-.162,
          hinge,pin:-profile(p,hinge)[0]+.028,hx:-profile(p,z)[0]-.019,hy:belt(p,z)-.133,hz:z}
@@ -124,7 +133,7 @@ function shaderMesh(){
  m.instanceColor=new T.InstancedBufferAttribute(new Float32Array(3),3);
  return m
 }
-return {doorway,draw,lights,signal,ignition,skin,heavyMotion,aeroPlan,aero,cyclePlan,cycleParts,rimCycle,bikeCompound,ruin,shaderMesh,
- prepareBodies,pump,rearPane:id=>rearPanes[id]}
+return {doorway,draw,lights,signal,ignition,skin,heavyMotion,aeroPlan,aero,cyclePlan,cycleParts,rimCycle,g368Draw,tx250Draw,roadKingDraw,ktm1290Draw,zx820rrDraw,ducatiV4Draw,bikeCompound,ruin,shaderMesh,
+ pressure,pressedOffset,pressParts,prepareBodies,pump,rearPane:id=>rearPanes[id]}
 })();
 // GARAGEPLUS END

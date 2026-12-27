@@ -96,11 +96,11 @@
      const nx=ceil(w/20),nz=max(1,round(d/6.13)),width=w/nx,depth=d/nz;
      const key=b.key??('l'+floor(b.x/32)+'.'+floor(b.z/32));
      for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){
-       const stairs=count>1&&width>=5.04&&depth>=4.34&&depth>=2.58+h*.51;
-       const half=stairs?1.21:0,origin=stairs&&width<7.82?half:width*.5;
-       const u=i*width+origin,a=depth*j,run=depth-2.56;
+       const stairs=count>1&&width>=5.16&&depth>=4.46&&depth>=2.70+h*.51;
+       const half=stairs?1.32:0,origin=stairs&&width<7.82?half:width*.5;
+       const u=i*width+origin,a=depth*j,run=depth-2.70;
        list.push({bay:true,key,seed:A.hash(key+'/infill/'+list.length),x:x+ux*u-uz*a,z:z+uz*u+ux*a,
-         ux,uz,l:-origin,r:width-origin,depth,count,h,half,front:1.49,turn:depth-1.07,run,
+         ux,uz,l:-origin,r:width-origin,depth,count,h,half,front:1.52,turn:depth-1.18,run,
          steps:ceil(h/.363),stairs,floors:new Map()})
      }
    }
@@ -110,8 +110,13 @@
      const box=(l,r,d,e,y,t,kind)=>boxes.push({l,r,d,e,y:base+y,t:base+t,kind});
      const wall=(l,r,d,e)=>box(l,r,d,e,0,h-.14,'wall');
      const slab=(l,r,d,e,y,kind)=>plates.push({l,r,d,e,y:base+y-.14,t:base+y,kind});
-     wall(l,r,.006,.104);wall(l,r,depth-.104,depth-.006);
-     wall(l,l+.102,.104,depth-.104);wall(r-.102,r,.104,depth-.104);
+     // The four perimeter walls share the section exposed by a cut.
+     // Keep the thicker corners inside the original footprint.
+     const wallBack=.326;
+     wall(l,r,.006,wallBack);wall(l,r,depth-wallBack,depth-.006);
+     wall(l,l+.32,wallBack,depth-wallBack);wall(r-.32,r,wallBack,depth-wallBack);
+     if(r-l>=5.2&&depth>4.6)for(const a of [l,r-.52])
+       wall(a,a+.52,depth-.56,depth-wallBack);
      if(!stairs||!k)slab(l,r,0,depth,0,'floor');
      else{
        slab(l,r,0,front,0,'floor');
@@ -120,8 +125,8 @@
      }
      if(k===p.count-1)slab(l,r,0,depth,h,'roof');
      if(stairs){
-       if(l< -half)wall(-half-.05,-half+.05,front,depth-.104);
-       wall(half-.05,half+.05,front,depth-.104);
+       if(l< -half)wall(-half-.09,-half+.09,front,depth-wallBack);
+       wall(half-.09,half+.09,front,depth-wallBack);
        if(k+1<p.count){
          slab(-half,half,turn,depth,h/2,'return');
          for(let i=0;i<steps;i++){
@@ -139,16 +144,16 @@
        for(let i=0;i<count;i++){
          const a=start+w*i,b=a+w,c=(a+b)/2;
          const split=depth>=3.66,entry=split?front:1.13;
-         if(i)wall(a-.057,a+.057,entry,depth-.104);
+         if(i)wall(a-.085,a+.085,entry,depth-wallBack);
          if(split){
-           wall(a+.054,c-.676,front,front+.106);wall(c+.676,b-.054,front,front+.106);
-           box(c-.676,c+.676,front,front+.106,2.1,h-.14,'lintel')
+           wall(a+.085,c-.676,front,front+.176);wall(c+.676,b-.085,front,front+.176);
+           box(c-.676,c+.676,front,front+.176,2.1,h-.14,'lintel')
          }
          const dir=(p.seed+k+rooms)%2?1:-1;
-         const desk=c+dir*min(.43,(w-1.8)*.31);
-         box(desk-.754,desk+.754,depth-.914,depth-.205,.01,.795,'desk');
+         const desk=c+dir*min(.43,max(0,(w-2.56)*.31));
+         box(desk-.754,desk+.754,depth-1.056,depth-.347,.01,.795,'desk');
          const seat=desk-dir*.164;
-         box(seat-.277,seat+.277,depth-1.61,depth-1.043,.01,.97,'chair');
+         box(seat-.277,seat+.277,depth-1.75,depth-1.183,.01,.97,'chair');
          rooms++
        }
      }
@@ -169,7 +174,7 @@
      for(const p of layout(b)){
        const u=U(p,x,z),d=D(p,x,z);
        if(u<p.l-r||u>p.r+r||d< -r||d>p.depth+r)continue;
-       if((u-r<p.l||u+r>p.r||d-r<0||d+r>p.depth)&&!LotRupture.span(b,x,z,r,y+.012,head-.012))continue;
+       if((u-r<p.l||u+r>p.r||d-r<0||d+r>p.depth)&&!LotRupture.notch(b,x,z,r,y+.012,head-.012,p))continue;
        const lift=rise(p,u,d),k=floor((y+min(.47,max(.08,step))-lift)/p.h),deck=k*p.h+lift;
        if(k<0||k>=p.count||lift&&k===p.count-1)continue;
        if(head>deck+p.h-.135&&!LotRupture.span(b,x,z,r,deck+p.h-.14,deck+p.h))continue;

@@ -14,6 +14,7 @@
    if(album){
      try{await album.add(l.user,row)}catch(e){problem=e?.message||'unavailable'}
      if(!problem){
+       if(roll===localShots&&photoOwner()===l.user)globalThis.ParkStats?.photo();
        if(l===lens)phoneToast('已存入本机相册 · '+row.w+' × '+row.h);
        return
      }
@@ -21,12 +22,20 @@
    if(roll!==localShots||photoOwner()!==l.user)return;
    if(roll.length>=temporaryPhotoLimit){if(l===lens)photoFull();return}
    roll.unshift({...row,file:'visit-'+row.at});
+   globalThis.ParkStats?.photo();
    if(l!==lens)return;
    if(!album)phoneToast(photoText('本局暂存，可从照片页下载到本机','Saved for this game. Download it in Photos.'));
    else phoneToast(problem==='album full'?'相册已满，请从照片页下载这张临时照片':'本机相册不可写，请在退出前从照片页下载',4800)
  }
  function endLens(){
    lens=null
+ }
+ function panPhoto(finder,dx,dy,swipe){
+   const l=lens;
+   if(gate!=='phone'||!l||l.finder!==finder||!finder.isConnected||photoOwner()!==l.user||
+      director||viewer||document.hidden||window.parkViewport?.blocked)return;
+   applyViewPan(dx,dy,swipe,sensitivity/l.scale);
+   l.dirty=true;l.turnUntil=performance.now()+120
  }
  function cameraApp(){
    const el=phone('相机',
@@ -36,21 +45,27 @@
     '<small>只拍取景框内的街景 · 保存在这台设备</small></div>');
    el.parentElement.classList.add('ios-dark');
    const finder=$('iosFinder');
-   const l=lens={finder,ctx:finder.getContext('2d',{alpha:false}),last:-1e4,scale:1,save:false,user:photoOwner()};
+   const l=lens={finder,ctx:finder.getContext('2d',{alpha:false}),last:-1e4,turnUntil:0,scale:1,dirty:true,save:false,user:photoOwner()};
    $('iosShoot').onclick=()=>{
      if(lens!==l||l.save||l.saving)return;
      if(photoWrites.has(localShots))return phoneToast(photoText('上一张还在保存，请稍候','Still saving the last photo.'));
      if(!window.parkOnline?.album&&localShots.length>=temporaryPhotoLimit)return photoFull();
-     l.save=true;l.last=-1e4
+     l.save=l.dirty=true;l.last=-1e4
    };
    $('iosRoll').onclick=()=>photoRoll();
-   $('iosZoom').onclick=e=>{l.scale=l.scale===1?2:1;e.currentTarget.textContent=l.scale+'×';l.last=-1e4}
+   $('iosZoom').onclick=e=>{
+     l.scale=l.scale===1?2:1;e.currentTarget.textContent=l.scale+'×';
+     l.dirty=true;l.last=-1e4
+   }
  }
  function photoFrame(){
    if(!lens)return;
    const l=lens,at=performance.now();
    if(gate!=='phone'||!l.finder.isConnected||photoOwner()!==l.user){endLens();return}
-   if(at-l.last<66)return;
+   // Hold the driver's chosen angle until the camera is put away.
+   if(l.turnUntil&&vehicle)lookFree=max(lookFree,.2);
+   if(at-l.last<(at<l.turnUntil?33:66))return;
+   l.dirty=false;
    const box=l.finder.getBoundingClientRect(),v=canvas.getBoundingClientRect();
    if(!box.width||!v.width||!canvas.width||box.bottom>v.bottom+1||box.left<v.left-1)return;
    const dx=canvas.width/v.width,dz=canvas.height/v.height;

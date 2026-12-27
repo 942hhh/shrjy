@@ -1,6 +1,6 @@
 function fireGuard(x,y){
  const g=guard;if(!g||paused||gate||RaceProtection.banned()||cool>0||g.reload>0||g.finish>0)return;
- if(SchoolGuard.banned(vehicle||player))return;
+ if(SchoolGuard.banned(vehicle||player)||SchoolGuard.noAim(x,y))return;
  if(Online.active&&(!Online.canFire()||!FieldNet.ready(g)))return;
  if(g.clip<=0){refill();return}
  const a=g.gear,k=g.path,rig=vehicle?.support,bonus=(g.buff>0?1.45:1)*(rig>=0?rigs[rig].mult:1);

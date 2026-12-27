@@ -108,8 +108,10 @@ const CycleWorks=(()=>{
     }
     s.last=sim;s.travel=travel;
     const turn=clamp(c.turn||0,-.534,.534)*(park?.374:1);
-    const carve=turn*clamp(speed/(e?9.6:6.02))*(e?.589:.494);
-    const roll=clamp((c.roll||0)*.562+carve+(park?.072:!rider?0:.037*s.rest),-.379,.379);
+    const balanced=e&&hero&&c.dynamics&&c.sp>1.7&&!c.dynamics.hand;
+    const carve=balanced?-c.dynamics.lean:turn*clamp(speed/(e?9.6:6.02))*(e?.589:.494);
+    const limit=balanced?c.def.rider.bank:.379;
+    const roll=clamp((c.roll||0)*.562+carve+(park?.072:!rider?0:.037*s.rest),-limit,limit);
     const pitch=c.pitch||0;
     trs(root,c.x,c.y,c.z,1,1,1,-(c.a||0),pitch,roll);
     if(c.valetScale!=null)root.scale(sc.setScalar(c.valetScale*(1-.54*c.valetFold)));
@@ -118,7 +120,7 @@ const CycleWorks=(()=>{
     const f=e?scooterSpec:cycleSpec;
     const paint=cover(c.color??f.color,shade);
     const lights=hp>.29&&(!!rider||uniforms.cycle.value.z>.277);
-    const rows=plan[+e];
+    const rows=plan[+e],start=dyn.mesh.count;
     const detail=!level&&typeof GaragePlus!=='undefined'?GaragePlus.cyclePlan(e,rows):null;
     for(let j=0;j<rows.length;j++){
        const p=rows[j];if(level>p.l)break;
@@ -143,6 +145,7 @@ const CycleWorks=(()=>{
        }
     }
     if(e&&c.foodBox===true)showDeliveryCase(level,hp,brake,back);
+    if(hp<1&&level<2&&typeof GaragePlus!=='undefined')GaragePlus.pressParts(c,root,dyn,start);
     wheelSet(c,e,false,level,paint,travel);wheelSet(c,e,true,level,paint,travel);
     if(!e)cranks(s.angle,level);
     if(level<2){

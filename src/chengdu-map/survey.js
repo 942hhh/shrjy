@@ -37,6 +37,28 @@
        if(hit)slipJoins.push([p,hit,r])
      }
      if(ramp){join(pts[0]);join(pts.at(-1))}
+     trace(r,pts,ring);
+     if(road.id==='kehua')zizhou(dir,dir===1?pts.at(-1):pts[0])
+   }
+   // The short hand-built Zizhou strip is an island in the old street
+   // graph. Follow its two carriageways between the bridge and the edge
+   // of the survey, including the fork above the tunnel portal.
+   function zizhou(dir,tip){
+     const street=RoadReal.roads?.find(o=>o.id==='zizhou-n');
+     if(!street||street.pts.length!==4)return;
+     const exit=dir===1,id=exit?40460:40461;
+     const edge=fine.get(cell(east,exit?-1289.1:-1304.3))?.ways.find(s=>
+       s.r.id===id&&(exit?s.a:s.b)[0]===east);
+     if(!edge)return;
+     const point=(j,u,v)=>[street.pts[j][0]+u,street.pts[j][1]+v,0];
+     const line=exit?[tip,point(1,-5.5,1.9),point(2,-5.7,.5),
+       point(3,-5.7,-17.2),point(3,-2.6,-7.1),point(3,4.3,1.8),edge.a]:
+       [edge.b,point(3,9.1,-10.6),point(3,5.6,-21.4),
+        point(2,5.7,-.5),point(1,5.5,-1.9),tip];
+     trace({id:street.id,name:street.name,kind:'trunk',width:11.5,lanes:3,
+       oneway:true,survey:true,approach:true},line,false)
+   }
+   function trace(r,pts,ring){
      let previous=null;
      for(let i=1;i<pts.length;i++){
        const a=pts[i-1],b=pts[i],dx=b[0]-a[0],dz=b[1]-a[1],d=hypot(dx,dz);
@@ -62,10 +84,12 @@
    for(const r of RoadReal.bridges)if(/^ring[NSEW]+$/.test(r.id))lanes(r,1)
  }
  function surveyedRoad(x,z,y){
-   if(!(y>.86))return null;
+   const landing=x>1002&&x<1088&&z> -1440&&z< -1280&&y>=-.45;
+   if(!(y>.86||landing))return null;
    const q=bridgesByCell.get(cell(x,z));if(!q)return null;
    let best=null,score=1e4;
    for(const s of q){
+     if(y<=.86&&!s.r.approach&&s.r.id!=='kehua')continue;
      const v=height(s,x,z);
      if(abs(v-y)>1.44)continue;
      const d=dist(s,x,z),metric=d+(y-v)**2*5;

@@ -18,6 +18,9 @@ const CityLife=(()=>{
  /* @include gameplay/city-life/fixed-benches.js */
  /* @include gameplay/city-life/curb-drinks.js */
  /* @include gameplay/city-life/banter.js */
+ /* @include gameplay/city-life/taxi-lines.js */
+ /* @include gameplay/city-life/driver-voice.js */
+ /* @include gameplay/city-life/taxi-talk.js */
  /* @include gameplay/city-life/driveby.js */
  /* @include gameplay/city-life/caption-layout.js */
  /* @include gameplay/city-life/speech.js */
@@ -53,6 +56,7 @@ const CityLife=(()=>{
  /* @include gameplay/city-life/pets-art.js */
  /* @include gameplay/city-life/pets.js */
  /* @include gameplay/city-life/street-alarm.js */
+ /* @include gameplay/city-life/wangjiang.js */
  /* @include gameplay/city-life/campus.js */
  function reset(){
    StreetAlarm.reset();AlarmVoice.reset();
@@ -75,12 +79,13 @@ const CityLife=(()=>{
    Diner.update(p);RiverUncle.update(p);StreetTalk.update(p);StreetSayings.update(p);
    if(abs(p.y)<6.5||vehicle)conversation(p)
  }
- // Races skip the normal town loop. Visit the road ahead and animate
- // impacts here without offering orders, conversations or a spare seat.
+ // Races skip the normal town loop. Keep road reactions and impacts,
+ // but omit unrelated street conversations, orders and spare seats.
  function raceTick(dt){
    if(dt>0&&alive()&&race?.cup)refreshStreet(dt,race.car||vehicle||player)
  }
  function refreshStreet(dt,p){
+   if(vehicle)PassTalk.update(p);
    if(typeof StreetImpacts!=='undefined')StreetImpacts.tick(dt);
    StreetActors.tick(dt,p);
    ChengduStalls.tick(p);

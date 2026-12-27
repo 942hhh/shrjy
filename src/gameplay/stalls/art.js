@@ -23,8 +23,9 @@ function fixture(o,d,emit=model){
    if(fine)for(const s of [-1,1])for(const j of [-2,0,2])box(.827*s,.5,.115*j,.022,.009,.022,steel);
    return
  }
+ if(o.dish===12)return dessertArt.basket(o,f,emit,mid,fine);
  const k=o.dish,tint=tints[k],cloth=0xffedc2,shade=0x3a2921,black=0x242625;
- const parasol=[0,9,11].includes(k),wooden=[2,3,6,10].includes(k);
+ const parasol=[0,9,11].includes(k),wooden=[2,3,6,10,14].includes(k);
  const metal=wooden?timber:steel,bright=0xffbf4a;
  box(0,.566,0,2.156,.68,.844,wooden?0xb97948:tint);
  box(0,.949,0,2.333,.112,1.041,wooden?0xce965c:0xc3c9bd);
@@ -78,6 +79,7 @@ function fixture(o,d,emit=model){
  disc(.928,2.081,.391,.158,.043,shade);
  disc(.928,1.742,.391,.046,.117,bright);
  if(wooden)for(let i=-4;i<=4;i++)box(i*.216,.57,.421,.011,.621,.018,0x68442b);
+ if(k===13||k===14)return dessertArt.counter(o,f,emit,fine);
  for(let i=0;i<3;i++){
    const x=-.859+.248*i;
    disc(x,1.076,.288,.227,.144,porcelain);
@@ -137,6 +139,7 @@ function serving(frame,q,grip){
  const k=q.p.menu,{y,z,raise}=grip,mouth=q.mouth;
  const part=(u,v,w,dx,dy,dz,color,mesh,pitch=0,roll=0)=>model(frame,u,y+v,z+w,dx,dy,dz,color,0,0,pitch,roll,mesh);
  const roundPart=(u,v,w,d,h,c)=>part(u,v,w,d,h,d,c,wheel);
+ if(k===13||k===14)return dessertArt.portion(frame,q,grip);
  if(k===11){
    const pitch=-.55*raise;
    const band=(v,d,h,c)=>part(0,v*cos(pitch),v*sin(pitch),d,h,d,c,wheel,pitch);
@@ -194,11 +197,19 @@ function draw(){
    if(o.pack||o.entry){CityLife.market.draw(o,d,fixture);continue}
    fixture(o,d);
    if(o.host&&!o.host.captured&&!o.host.streetDown){
-      o.host.a=o.a+.058*sin(sim*.92+o.id);
-      personMesh(o.host)
+      if(o.dish>=12&&o.dish<=14)dessertArt.hawker(o,d);
+      else{
+        o.host.a=o.a+.058*sin(sim*.92+o.id);
+        personMesh(o.host)
+      }
    }
  }
  flushSigns()
+}
+function stallShadow(o,blob){
+ if(o.dish===12){
+   const p=local(o,.39,.055);blob(p.x,o.y,p.z,1.16,.62,-o.a)
+ }else blob(o.x,o.y,o.z,2.42,o.vendor?1.244:.683,-o.a)
 }
 function shadows(blob){
  if(!guard||Online.arena||director)return;
@@ -206,11 +217,11 @@ function shadows(blob){
    if(o.pack||o.entry){
      const q=o.pack||o.entry;
      if(q.mobile&&!q.car&&!q.mirror)blob(q.x,o.y,q.z,1.27,q.trike?2.55:1.43,-q.a);
-     if(q.t>5.44)blob(o.x,o.y,o.z,2.42,1.244,-o.a);
+     if(q.t>5.44)stallShadow(o,blob);
      if(!o.host.onTrike&&!o.host.streetDown&&!o.host.captured)blob(o.host.x,o.y,o.host.z,.69,.62,-o.a);
      continue
    }
-   blob(o.x,o.y,o.z,2.42,o.vendor?1.244:.683,-o.a);
+   stallShadow(o,blob);
    if(o.host&&!o.host.captured&&!o.host.streetDown)blob(o.host.x,o.y,o.host.z,.69,.62,-o.a)
  }
 }

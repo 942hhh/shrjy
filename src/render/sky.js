@@ -117,7 +117,7 @@ void main(){
  if(d.y<.14){
    vec3 atmosphere=hazeColor(d);
    vec2 v2=normalize(d.xz);
-   float waterHorizon=smoothstep(.024,.40,v2.y)*smoothstep(18600.,20700.,cameraPosition.z+v2.y*7200.);
+   float waterHorizon=smoothstep(.024,.40,v2.y)*smoothstep(${(seaStart-280).toFixed(1)},${(seaStart+1820).toFixed(1)},cameraPosition.z+v2.y*7200.);
    float hill1=fb(v2*5.1+71.4)*.038+fb(v2*21.6+7.9)*.019+fb(v2*97.4)*.006;
    float hill2=fb(v2*7.2+39.6)*.024+fb(v2*46.62)*.014+fb(v2*172.7)*.003;
    float highRidge=(.006+1.54*hill1)*(1.-waterHorizon)-altitude/23500.;
@@ -134,7 +134,7 @@ void main(){
      vec3 terrain=groundBase(hit,xy,dFdx(hit),dFdy(hit),false)*mix(vec3(.31,.39,.56),vec3(.99,1.,1.08),day);
      vec3 surface=mix(terrain,atmosphere,cityAir(ray));
      vec3 sea=mix(vec3(.031,.306,.397)*(.35+.65*day),atmosphere,1.-.57*exp(-ray*.00148));
-     if(hit.y>18880.)surface=sea;
+     if(hit.y>${seaStart.toFixed(1)})surface=sea;
      c=mix(c,surface,1.-smoothstep(7100.,9900.,ray));
    }
  }

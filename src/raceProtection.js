@@ -181,9 +181,9 @@ const RaceProtection=(()=>{
      // Do not move an unoccupied display car or the starter of the
      // opposite mountain course which shares this finish line.
      if(!c.driver&&!c.passenger&&!c.autoFlow)continue;
-     // The Ring stays open. Recycle only ambient cars overlapping the
+     // Open roads stay live. Recycle only ambient cars overlapping the
      // standing grid, leaving the rest on their ordinary traffic paths.
-     if(course?.ring&&c.metroLane){
+     if((course?.ring||course?.mountain)&&c.metroLane){
        if(abs(c.y-course.origin.y)<2.65&&blip(c,course.origin)<23)CDRoads.traffic.clearGrid(c);
        continue
      }
@@ -197,6 +197,7 @@ const RaceProtection=(()=>{
    offline=r;live.set('solo',q);sweep(q,r.course)
  }
  function leave(r,settled=false){
+   if(r?.railGaps?.size)RaceContacts.restoreRails(r);
    if(!r||r!==offline)return;
    const q=live.get('solo');
    if(q&&!settled&&!r.finished&&r.car===vehicle){

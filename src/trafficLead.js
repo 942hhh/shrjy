@@ -29,6 +29,8 @@ const TrafficLead=(()=>{
    return side<36+along*.52?along:-1
  }
  function visible(c){
+   if((c.metroLane?.s?.pass||c.streetRow?.[17]===1&&typeof Longquan!=='undefined'&&Longquan.traffic?.slot(c.streetRow[18]))&&
+      (c.x-camera.position.x)**2+(c.z-camera.position.z)**2<205**2)return true;
    if(!local)return false;
    const d=sector(local,c.x,c.z);
    return d>=0&&(local.x-c.x)**2+(local.z-c.z)**2<local.display**2

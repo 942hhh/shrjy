@@ -2,7 +2,7 @@
 // references move. Position 0 (key 1) and position 9 (key 0) are reserved.
 const locked=i=>i===0||i===9;
 const skateKey='skate-0';
-const hasSkate=g=>Number.isSafeInteger(g.skateboard)&&g.skateboard>0&&!Online.arena;
+const hasSkate=g=>!Online.arena&&(Number.isSafeInteger(g.skateboard)&&g.skateboard>0||!Online.active&&!!g.rushMode);
 const activeOrb=g=>g.orbMode?'orb-'+(OrbTeam.selection>=0?OrbTeam.selection:'empty'):'slot-4';
 function vacancy(cells,storage=false){
  let i=cells.indexOf(null,storage?10:1);
@@ -25,21 +25,30 @@ function normalise(g){
  g.packOrder++
 }
 function special(g,accept){
+ // A box can be on a shortcut. Preserve its position when it crumbles,
+ // merging into an existing stack only if there is one.
+ if(g.tofu?.broken&&!g.tofu.whole&&!g.packCells.includes('tofu-broken')){
+   const i=g.packCells.indexOf('tofu-whole');
+   if(i>0){g.packCells[i]='tofu-broken';g.packOrder++}
+ }
  if(OrbTeam.count>0)accept('orb-empty');
  OrbTeam.slots?.forEach((v,i)=>{if(v)accept('orb-'+i)});
  if(g.fishMeals>0)accept('meal-0');
+ if(g.tofu?.whole>0)accept('tofu-whole');
+ if(g.tofu?.broken>0)accept('tofu-broken');
+ if(typeof Skewer!=='undefined'&&Skewer.has(g))accept(Skewer.key);
  if(hasSkate(g))accept(skateKey);
  if(g.mahjong>0)accept('plan-2')
 }
 function updateSpecial(g){
- const stamp=(g.orbVersion||0)+'/'+OrbTeam.count+'/'+(g.fishMeals||0)+'/'+(g.mahjong||0)+'/'+Number(hasSkate(g));
+ const stamp=(g.orbVersion||0)+'/'+OrbTeam.count+'/'+(g.fishMeals||0)+'/'+(g.mahjong||0)+'/'+Number(hasSkate(g))+'/'+(g.skewer?.rev||0)+'/'+(g.tofu?.rev||0);
  if(g.specialStamp===stamp)return;
  g.specialStamp=stamp;
  const wanted=new Set(),a=g.packCells;
  special(g,id=>wanted.add(id));
  for(let i=1;i<a.length;i++){
    const id=a[i];
-   if(!id||!(id.startsWith('orb-')||id==='plan-2'||id==='meal-0'||id===skateKey))continue;
+   if(!id||!(id.startsWith('orb-')||id==='plan-2'||id==='meal-0'||id==='skewer-0'||id.startsWith('tofu-')||id===skateKey))continue;
    if(!wanted.delete(id)){a[i]=null;g.packOrder++}
  }
  for(const id of wanted){
@@ -63,11 +72,11 @@ function full(g){
 }
 function canGain(g,id,warn=true){
  if(!g?.packCells||Online.arena)return false;
- if(id===skateKey&&hasSkate(g))return false;
+ if(id===skateKey&&g.skateboard&&hasSkate(g))return false;
  if(g.specialStamp===undefined)refresh(g);else normalise(g);
  const stacked=g.packCells.includes(id)&&!id.startsWith('wear-');
  const last=id.startsWith('orb-')&&id!=='orb-empty'&&OrbTeam.count===1&&g.packCells.includes('orb-empty');
- if(id==='slot-6'&&g.firstAid>=9||id==='meal-0'&&g.fishMeals>=9)return warn&&full(g);
+ if(Online.active&&(id==='slot-6'&&g.firstAid>=9||id==='meal-0'&&g.fishMeals>=9))return warn&&full(g);
  if(stacked||last||id.startsWith('wear-')&&catalog[id.slice(5)]?.slot==='bag'&&!g.kit.wear.bag)return true;
  return roomFor(g)||warn&&full(g)
 }
@@ -92,6 +101,7 @@ function placeGain(g,id){
  return true
 }
 function focusGain(g,id){
+ if(inParty())return false;
  if(id===skateKey||!g.packCells.includes(id)||g!==guard||g.ended||g.hp<=0||Online.arena)return false;
  if(!AutoEquip.available()){g.pendingGain=id;return false}
  delete g.pendingGain;
@@ -142,11 +152,14 @@ function flushGain(g){
 }
 function orbDetail(id){
  const item=OrbTeam.slots?.[+id];
- if(!item)return ['orb','精灵球',OrbTeam.count,'#62f8d1',slotTips[4],'收服',OrbTeam.count>0];
+ if(!item)return ['orb','精灵球',OrbTeam.count===Infinity?'∞':OrbTeam.count,'#62f8d1',slotTips[4],'收服',OrbTeam.count>0];
  const name=String(item.name||'伙伴').replace(/[&<>"']/g,'');
  return ['orb',name+' · 精灵球',1,'#c5a7e5','对准前方空地投出，放出'+name,'伙伴',true]
 }
 function itemArt(id,icon){
+ if(id?.startsWith('car-')&&+id.slice(4)>=100&&+id.slice(4)<200){
+   return ItemArt.svg(icon,'glyph',hexColor(SoloRides.tint(+id.slice(4))))||glyph(icon)
+ }
  if(clothing(id)){
    const a=catalog[id.slice(5)];
    return ItemArt.svg('wear'+a.cut,'glyph',a.color)||glyph(icon)

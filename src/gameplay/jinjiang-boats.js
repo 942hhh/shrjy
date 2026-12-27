@@ -203,6 +203,14 @@ const JinjiangBoats=(()=>{
         stroke:0,paddle:0,bot:false,drive:0,step:0,trip:0,shot:1.3,dmg:0,light:0,locked:0,
         shore:ashore,berth:q};
  }
+ // Solo inventory boats use the hull and controls of their riverside
+ // counterparts without occupying or polling a public berth.
+ function launchSolo(kind,x,z,a){
+   const c=launch({kind},x,z,a,null);
+   c.soloCraft=true;c.rowing=kind==='row'||kind==='raft';
+   if(c.rowing)Object.assign(c,{parkSeat:0,crew:[],pulls:[],motorPeople:[],arms:[]});
+   return c
+ }
  function tick(dt){
    if(owner!==guard){owner=guard;active.clear();cool.clear();tips.clear();delay=0;plan()}
    if(typeof ParkBoats!=='undefined')ParkBoats.step(dt,launch);
@@ -230,7 +238,8 @@ const JinjiangBoats=(()=>{
    }
  }
  function board(c,approved=false){
-   if(!c?.jinjiang||vehicle||c.motorId||!guard||c.dead||c.hull<=0||(c.parkId?!ParkBoats.present(c):active.get(c.berth)!==c)||
+   if(!c?.jinjiang||vehicle||c.motorId||!guard||c.dead||c.hull<=0||
+     (c.soloCraft?Online.active||!guard.rushMode:c.parkId?!ParkBoats.present(c):active.get(c.berth)!==c)||
      !parkedRigs.includes(c)||!close(player,c,7.52)||!water(c.x,c.z)||
      Online.arena||race||director||guard.ended||player.fly||Online.active&&!Online.connected)return false;
    const h=currentAt(c.x,c.z).h;
@@ -244,9 +253,8 @@ const JinjiangBoats=(()=>{
    player.a=c.a;player.p=-.188;player.fly=player.swim=false;player.depth=null;
    c.trip=0;c.paddle=c.stroke=c.turn=0;
    RigRide.mount(c);restorePerspective(c);stun=0;rideReady();viewCamera(.08);
-   if(c.parkId)ParkBoats.welcome(c);
-   else if(c.jinjiang!=='kayak')sfx('engine');
-   if(c.parkId)return true;
+   if(c.parkId||c.rowing){ParkBoats.welcome(c);return true}
+   if(c.jinjiang!=='kayak')sfx('engine');
    if(!tips.has(c.jinjiang)){
      tips.add(c.jinjiang);
      toast(c.name+' · '+(padActive?PadHud.boatHelp(c):touchUI?'摇杆前进或转向 · 点离开下船':
@@ -255,13 +263,15 @@ const JinjiangBoats=(()=>{
    return true
  }
  function moor(c){
+   if(c.rowing)ParkBoats.leave(c);
    c.sp=c.vx=c.vy=c.vz=c.pitch=c.roll=c.paddle=c.turn=c.steer=0;
    c.y=currentAt(c.x,c.z).h+.059;
    c.lastOut=sim;
    if(!c.dead&&c.hull>0&&!parkedRigs.includes(c))parkedRigs.push(c)
  }
  function input(c,s,t,gas,steer,stop,boost){
-   const old=c.sp,kayak=c.jinjiang==='kayak'||!!c.parkId,yacht=c.jinjiang==='yacht';
+   const old=c.sp,kayak=c.jinjiang==='kayak'||!!c.parkId||c.rowing,yacht=c.jinjiang==='yacht';
+   if(c.rowing)gas=ParkBoats.pull(c,t,stop?0:gas,steer);
    if(kayak){
      // A tap completes one stroke. A held key alternates sides, then
      // coasts. Steering alone plants the blade and pivots a stationary hull.
@@ -353,6 +363,9 @@ const JinjiangBoats=(()=>{
    return Object.assign(c,{regatta:true,color,keel,def:{...craft.speed,top:26,r:1,axle:c.axle},
      motorPeople:[{id:7401+bib,styleId:7401+bib,type:'citizen',palette:color,variant:bib%6}]})
  }
- return {tick,board,moor,input,clear,peerKind,pose,drawPeer,peerOverlaps,afloat,chart,raceBoat}
+ // Keep all potential boarding lanes clear even before a player triggers
+ // the first boat spawn. The planner does not touch the live fleet.
+ function shoreSlots(){if(!berths.length)plan();return berths}
+ return {tick,board,moor,input,clear,peerKind,pose,drawPeer,peerOverlaps,afloat,chart,raceBoat,craft,launchSolo,shoreSlots}
 })();
 

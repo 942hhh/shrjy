@@ -45,7 +45,7 @@ const Storefronts=(()=>{
  }
  function shop(id,x,z,t,where){
    const label=labels[id-590],c=parseInt(label[2].slice(1),16),stripe=parseInt(label[4].slice(1),16),food=id>=594&&id!==598;
-   const b=site(label[0].replaceAll(' ','')+' · '+where,x,z,9.2,4.6,4.16,1,t,'shopfront');
+   const b=site(label[0].replace(/ /g,'')+' · '+where,x,z,9.2,4.6,4.16,1,t,'shopfront');
    const box=(type,u,y,v,w,h,d,color,tex=4,B=stat)=>{
      const a=blockAt(b,0,type,u,y,v,w,h,d,color,tex,0,1,1,1,B);
      if(type==='bench'){a.ow=w;a.od=d;a.oc=b.co;a.os=b.si}

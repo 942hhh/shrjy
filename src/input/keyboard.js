@@ -24,6 +24,7 @@ addEventListener('keyup',e=>{
  if(typeof StreetPlay!=='undefined'&&(e.code==='KeyE'||e.code==='KeyF'))StreetPlay.up(e.code==='KeyE'?'e':'f')
 });
 addEventListener('keydown',e=>{
+ if(window.parkDistricts&&typeof WorldStream!=='undefined'&&WorldStream.control?.(e.repeat?'':e.code)){e.preventDefault();return}
  if(typeof repeatUnlockEscape==='function'&&repeatUnlockEscape(e)){e.preventDefault();return}
  if(gate==='auth'||gate==='phone'||gate==='arenaKit')return;
  if(gate==='workshop'){
@@ -42,7 +43,13 @@ addEventListener('keydown',e=>{
  if(typeof RiverSport!=='undefined'&&(e.code!=='KeyF'||typeof SceneKeys==='undefined'||!SceneKeys.enabled())&&RiverSport.key?.(e))return;
  if(typeof SceneKeys!=='undefined'&&SceneKeys.key(e)){e.preventDefault();return}
  if(BottleFlip.key(e))return;
+ if(typeof Christmas!=='undefined'&&Christmas.key(e))return;
  if(CakeCart.key(e))return;
+ if(gate==='quayJobs'&&QuayJobs.key(e))return;
+ if(gate==='quayFun'&&QuayFun.key(e))return;
+ if(gate==='busk'&&Busk.key(e))return;
+ if(gate==='quayDrift'&&QuayDrift.key(e))return;
+ if(gate==='xiangqi'&&Xiangqi.key(e))return;
  if(PebbleGame.key(e))return;
  if(typeof Hotpot!=='undefined'&&Hotpot.key(e))return;
  if(typeof MaltCandy!=='undefined'&&MaltCandy.key(e))return;

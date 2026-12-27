@@ -65,5 +65,6 @@ function phoneRepaint(){
     phoneViewportW=innerWidth;phoneViewportH=innerHeight;
     return true
   }
-  return performance.now()<=phoneRepaintUntil
+  // Keep a paused shutter, zoom or drag queued across long frame gaps.
+  return !!lens?.dirty||performance.now()<=phoneRepaintUntil
 }

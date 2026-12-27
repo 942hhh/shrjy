@@ -62,7 +62,7 @@ function swimArm(p,q){
 function personMesh(o,hero=false){
  if(hero&&typeof DanceHall!=='undefined'&&DanceHall.hero(o))return;
  if(hero&&CityLife.sugar.focused())return;
- if(hero&&(gate==='bottle'||gate==='cake'||gate==='pebble'))return;
+ if(hero&&(gate==='bottle'||gate==='cake'||gate==='pebble'||gate==='quayJobs'||gate==='quayDrift'||gate==='busk'))return;
  if(hero&&gate==='deskPC'&&Workday.focused())return;
  if(!hero&&o.down)StreetDamage.dizzy(o);
  if(o.skate&&typeof SkateArt!=='undefined'&&SkateArt.rider(o,hero))return;
@@ -99,11 +99,17 @@ function personMesh(o,hero=false){
  const jumping=hero&&!o.ground&&!sw&&!flying&&!sitting&&!pose&&!o.down;
  const side=hero?punchSide:o.punchSide||1;
  const supply=hero&&combat&&!phoneLift&&!o.volley&&!punch&&!shootout&&AutoEquip.art(guard);
- const armed=combat&&!phoneLift&&!o.volley&&!punch&&!supply&&(hero?guard&&tool===0&&!shootout:o.heldGun);
+ const equipped=hero&&!phoneLift&&!o.volley&&!punch&&!supply&&HeroLook.rig(o,-1);
+ const firearm=!Online.arena&&(combat||flying)&&!phoneLift&&!o.volley&&!punch&&!supply&&
+   (hero?equipped&&(tool===0||tool===1&&guard.slot===3)&&guard:o.heldGun&&HeroLook.peer(o));
+ const twoHands=firearm&&HeldGear.shape(firearm).support;
+ const matchLong=Online.arena&&combat&&typeof ArenaLoot!=='undefined'&&ArenaLoot.brace?.(o,hero);
+ const brace=twoHands&&firearm.slot!==3||matchLong?.73:0;
+ const armed=firearm||matchLong||combat&&Online.arena&&!punch&&(hero?guard&&tool===0:o.heldGun);
  const recoil=armed?(hero?clamp(kick*1.7):o.recoil||0):0;
- const focus=hero&&armed&&aimBlend&&!Online.arena&&HeroLook.rig(o,-1)?aimBlend:0;
+ const focus=hero&&firearm?aimBlend:0;
  if(punch||armed){
-   const twist=punch?-side*punch*.34:-focus*.167;
+   const twist=punch?-side*punch*.34:-brace-focus*.12;
    M0=torsoFrame.multiplyMatrices(pelvis,trs(localFrame,0,0,punch*.046-recoil*.028,1,1,1,
      twist,punch*.089-recoil*.073-run*.093+focus*.047,-focus*.036))
  }
@@ -117,7 +123,7 @@ function personMesh(o,hero=false){
  const glance=hero||pose?0:wave?sin(sim*4)*.19:sin(sim*.97+seed)*.15;
  const nod=hero||o.streetPeer?clamp(-pitch*.56-bend,-.76,.55):o.down>0?.34:texting?.314:sitting?-.07:0;
  let head=headMat.multiplyMatrices(M0,trs(localFrame,0,.695,0,1,1,1,
-   mix(glance,-.17,phoneLift),mix(pose?pose.head:nod,.37,phoneLift)));
+   mix(glance+brace,-.17,phoneLift),mix(pose?pose.head:nod,.37,phoneLift)));
  if(crawl){
    const breathe=clamp((cos(crawl.phase-1.16)-.28)*1.41)*crawl.effort*(1-crawl.dip);
    const neck=clamp(-bend+.11+.34*crawl.dip-(o.p||0)*.44,-1.17,.41);
@@ -125,7 +131,9 @@ function personMesh(o,hero=false){
  }
  if(o.playPitch&&!phoneLift)head.multiplyMatrices(M0,trs(localFrame,0,.695,0,1,1,1,0,o.playPitch));
  const matchOutfit=(hero||o.streetPeer)&&typeof ArenaLoot!=='undefined'&&ArenaLoot.cap(o,hero,M0,head);
- const style=People.of(o,hero,outfit,matchOutfit);
+ let style=People.of(o,hero,outfit,matchOutfit);
+ const festival=typeof Christmas!=='undefined'&&(hero||o.festive);
+ if(festival)style=Christmas.costume(o,hero,style);
  art.torso(style,M0,pelvis,lod,!!(sitting||pose||slide||sw||flying||o.down),sim);
  if(style.bag&&!matchOutfit)art.backpack(style,M0,lod);
  if(!matchOutfit&&flying)HeroLook.uniform(o,M0);
@@ -133,12 +141,17 @@ function personMesh(o,hero=false){
  const face={lod,covered:matchOutfit&&!!(hero?(Online.me?.hat||ArenaKit.kit?.gear?.helmet):(o.arenaHat||o.arenaHelmet)),offset:seed*.317,expression:o.down?'down':o.panic?'panic':punch||o.strike>0?'punch':wave?'wave':o.flinch?'hurt':''};
  const rel=!hero&&typeof CityLife!=='undefined'&&CityLife.gesture(o,M0,head,face)||props&&typeof StreetRelations!=='undefined'&&StreetRelations.draw(o,M0,head,face);
  const umbrella=props&&rel!==2&&BasinRain.parasol(o,M0);
- art.head(style,head,sim,face);
- const handsBusy=(matchOutfit||supply)&&ArenaLoot.pose(o,hero,M0,supply)||companion&&Partners.accessories(o,M0,head);
+ const holiday=festival&&Christmas.pose(o,hero,head,face);
+ if(style.turkey)Christmas.turkey(head,M0,lod);
+ else art.head(style,head,sim,face);
+ const peerStick=!hero&&combat&&!phoneLift&&!o.volley&&!Online.arena&&o.pose<8192&&(o.pose&15)===15;
+ const carried=peerStick?{id:'street/skewer',tier:0}:supply;
+ const handsBusy=(matchOutfit||carried)&&ArenaLoot.pose(o,hero,M0,carried)||companion&&Partners.accessories(o,M0,head);
  const candy=hero&&!phoneLift&&!handsBusy&&!pose&&CityLife.sugar.body(o,M0,style,lod);
- const parkArms=!phoneLift&&!pose&&!o.down&&!punch&&
+ const parkArms=holiday||!phoneLift&&!pose&&!o.down&&!punch&&
    (hero?typeof StreetPlay!=='undefined'&&StreetPlay.pose():o.playArms);
  const swing=gait?gait.swing:clamp(pace*.72)*(.48+.36*run);
+ if(firearm)HeroLook.hold(view,hero,M0,firearm,focus,run,t);
  const planted=hero&&combat&&o.ground&&!run&&!bend&&!lean&&!gait?.slope&&!gait?.rise&&
    !o.playScale&&!punch&&!o.volley&&!o.racket&&!shootout&&!parkArms&&!activity&&!Online.arena&&!Subway.active();
  for(let q of [-1,1]){
@@ -164,17 +177,11 @@ function personMesh(o,hero=false){
       arm=q===side?-.55-punch*1.06-bend*.6-clamp(pitch,-1,1)*.6:-.41+punch*.17;
       sz=q===side?q*.16*punch:-q*.17
    }else if(o.strike>0&&q===1){arm=-1.53-.49*sin(o.strike*12);sz=0}
-   const shared=q===-1&&!punch&&!phoneLift&&o.heldGun;
-   if(shared){
-     arm=-.79-clamp(o.p||0,-1,1)*.64-bend+.028*sin(t)*swing;
-     sz=-.16
-   }
-   const held=hero&&!phoneLift&&!o.volley&&!candy&&HeroLook.rig(o,q);
+   const held=equipped&&tool>=2&&!candy&&q===-1;
    if(held){
-      arm=HeroLook.arm(view,q,swing,bend,o.step);
-      sz=q===1?-.53:mix(-.155,.284,focus)
+     arm=HeroLook.arm(view,q,swing,bend,o.step);
+     sz=-.155
    }else if(flying&&!wave)arm=.25;
-   if(armed&&(held||shared))arm+=run*.09-recoil*.11;
    if(o.volley){const lift=sin(PI*clamp(o.volley.hit/.38));arm=-.58-lift*1.41;sz=-q*(.14+.26*lift)}
    const shooting=hero?shootout&&(!shootout.b||shootout.b.elapsed<.42):o.basketLift!=null;
    if(shooting){
@@ -184,15 +191,14 @@ function personMesh(o,hero=false){
    if(phoneLift&&q===-1)HeroLook.phoneArm(M0,style,lod,phoneLift);
    else if(!handsBusy&&!(candy&&q===-1)&&rel!==2&&!(umbrella&&q===1)&&!(o.racket&&Tennis.arm(o,q,M0))&&
       !(parkArms&&parkArms(q,M0,art,style,lod))){
-     joint.multiplyMatrices(M0,trs(localFrame,q*.354,.358,0,1,1,1,0,arm,sz));
-     limb.multiplyMatrices(joint,trs(localFrame,0,-.263,0,1,1,1,0,sweep?sweep.elbow:shooting?-.63:punch?(q===side?-1.07+.96*punch:-1.62):held||shared?-.67-clamp(pitch,-1,1)*.35:q===-1&&texting?-1.47:q===-1&&carry&&o.carry===4?-1.284:o.strike>0?-.13:-(.13+run*1.05)));
-     if(focus&&q===1)HeroLook.support(view,style,joint,limb,lod,focus);
+     if(firearm&&!candy&&(q===-1||twoHands))HeroLook.weaponArm(M0,firearm,q,style,lod);
      else{
+       joint.multiplyMatrices(M0,trs(localFrame,q*.354,.358,0,1,1,1,0,arm,sz));
+       limb.multiplyMatrices(joint,trs(localFrame,0,-.263,0,1,1,1,0,sweep?sweep.elbow:shooting?-.63:punch?(q===side?-1.07+.96*punch:-1.62):held?-.67-clamp(pitch,-1,1)*.35:q===-1&&texting?-1.47:q===-1&&carry&&o.carry===4?-1.284:o.strike>0?-.13:-(.13+run*1.05)));
        art.upper(style,joint,lod);
        art.lower(style,limb,lod);
        art.palm(style,BModel.frame(limb,0,-250,0),q,lod);
-       if(shared)HeroLook.peer(o,limb);
-       if(held)HeroLook.hand(view,q,limb);
+       if(held)HeroLook.hand(view,limb);
        if(q===-1&&carry)commuterHand(o,limb,texting);
      }
    }

@@ -64,7 +64,7 @@ const BossAtlas=(()=>{
  }
  function caption(s){
    if(s.mode===3)return countdown(s)||'…';
-   return '¥'+price(s)
+   return String(price(s))
  }
  function describe(s){
    const labels=en()?['Easy','Normal','Hard','Danger','Extreme','Dragon']:['轻松','普通','困难','高危','极难','天龙'];
@@ -72,7 +72,7 @@ const BossAtlas=(()=>{
    const info=labels[s.lv-1]+(s.count?' · '+s.count+(en()?' guards':' 护卫'):'')+(advice?' · '+advice+(en()?' · 280 rds':' · 280 发/人'):'');
    const gun=(s.drop==='storm'?'AK · ':'')+arsenal[s.drop].names[0]+' × '+ammo[s.drop][2];
    const extra=kills===0?(en()?' + Canvas pack':' ＋ 轻行背包'):(kills+1)%4===0?(en()?' + Random gear':' ＋ 随机装备'):'';
-   const earnings=(en()?'Bounty ':'赏金 ')+'¥'+price(s).toLocaleString()+(price(s)>s.base?(en()?' incl. bonus':' 含加成'):'');
+   const earnings=(en()?'Bounty ':'赏金 ')+Online.money(price(s))+(price(s)>s.base?(en()?' incl. bonus':' 含加成'):'');
    const label=badge(s);
    if(painted===s.id+':'+label+':'+kills+':'+info)return;
    painted=s.id+':'+label+':'+kills+':'+info;
@@ -84,7 +84,7 @@ const BossAtlas=(()=>{
    const where=en()?['Jinjiang Greenway · Block D','Century City','Global Center · East','Financial City','Riverside Road','Tianfu Square · SE','Block A · Greenway','South Station','Taikoo Li'][s.id]||s.place:s.place;
    const lines=down?
      [['bossDefeated',en()?'Defeated':'已被击杀',label],
-      ['bossChallenge',where,(en()?'Next bounty ':'下轮赏金 ')+'¥'+price(s).toLocaleString()],
+      ['bossChallenge',where,(en()?'Next bounty ':'下轮赏金 ')+Online.money(price(s))],
       ['bossDrop',en()?'Next drop':'下轮掉落',gun+extra]]:
      [['bossWhere',where,label],['bossChallenge',info,earnings],['bossDrop',en()?'Drops':'掉落',gun+extra]];
    for(const [type,left,right] of lines){

@@ -12,6 +12,7 @@ const RubbleNet=(()=>{
  /* @include online/rubble-transfer.js */
  /* @include online/rubble-sharing.js */
  /* @include online/rubble-wire.js */
+ /* @include online/hall-exits.js */
  /* @include online/rubble-city.js */
  /* @include online/rubble-earth.js */
  /* @include online/rubble-crew.js */
@@ -30,6 +31,7 @@ const RubbleNet=(()=>{
  }
  function reset(){
    CityProps.reset();
+   if(network&&typeof Longquan!=='undefined')Longquan.earth?.reset();
    // restart() reconstructs all static geometry. Don't write to last
    // session's GPU slots after that reconstruction.
    if(network)SiteArchive.save(true);SiteArchive.reset();
@@ -105,7 +107,8 @@ const RubbleNet=(()=>{
    Shared.notice(j,m);
    if(m.k[0]==='l'||m.k[0]==='a'){Lots.receive(j,m);return}
    if(m.same)return; // replay() and fall() also resolve an earlier rollback by the local shooter.
-   const p=V(j.x,.83,j.z),late=!!m.initial||camera.position.distanceToSquared(p)>235*235;
+   const y=typeof Longquan!=='undefined'?Longquan.ground?.(j.x,j.z):0;
+   const p=V(j.x,(y||0)+.83,j.z),late=!!m.initial||camera.position.distanceToSquared(p)>235*235;
    ++remote;
    try{
      if(m.d?.length)replay(j,m.d,p,late);
@@ -126,5 +129,5 @@ const RubbleNet=(()=>{
   peer:SiteTransfer.handle,saveCache:SiteArchive.save,lotHit:Lots.hit,renderCut:LotCuts.register,refreshCut:LotCuts.refresh,lotBlast:Lots.blast,stream:Lots.stream,unstream:Lots.unstream,scratch:Lots.scratch,
   get active(){return network},get remote(){return remote>0},
   get owner(){return owner},set owner(value){owner=value},
-  get any(){return Heap.any},surface:Heap.surface,shoot:Crew.shoot}
+  get any(){return Heap.any},surface:Heap.surface,underlay:Heap.underlay,shoot:Crew.shoot}
 })();

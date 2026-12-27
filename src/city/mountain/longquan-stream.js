@@ -7,8 +7,14 @@
  const gridCells=new Uint16Array(wide*wide);
  const gridFaces=new Uint16Array(COUNT*COUNT*6);
  let fullIndex=null,horizon=null,coarseCount=0,fineCount=0;
+ // One byte stores exposed depth in centimetres. Original material is
+ // recovered with the exact mesh, even after dropping a fine tile.
+ function exposure(id){
+   const top=excavations.get(id)?.[2]??earth.base(id);
+   return top==null?0:clamp(round(100*(top-grid.height[id])),0,255)
+ }
  function geometry(tile,fine,preview=false){
-   const {i:i0,j:j0}=tile,{W,height,signed,dist,arc}=grid;
+   const {i:i0,j:j0}=tile,{W,height,signed,dist,arc,pages}=grid;
    let count=0,faces=0;
    if(fine){
      count=wide*wide;
@@ -33,7 +39,7 @@
      };
      // Keep both sides of every tile boundary at full resolution so
      // neighbouring detail levels agree without vertical skirts.
-     const dense=(i,j)=>i<0||j<0||i>=COUNT||j>=COUNT||!preview&&dist[(j0+j+2)*W+i0+i+2]<41;
+     const dense=(i,j)=>i<0||j<0||i>=COUNT||j>=COUNT||!preview&&dist[passSlot(pages,(j0+j+2)*W+i0+i+2)]<41;
      for(let j=0;j<COUNT;j+=step)for(let i=0;i<COUNT;i+=step){
        const a=i+step,b=j+step;
        if(dense(i,j)){
@@ -65,20 +71,26 @@
    }
    const cells=preview?horizon.cells:gridCells;
    const P=new Float32Array(count*3),R=new Float32Array(count*3),N=new Int16Array(count*2);
+   const scars=new Uint8Array(count),edited=excavations.size||earth.active;
    for(let id=0;id<count;id++){
      const k=fine?id:cells[id],i=i0+k%wide,j=j0+floor(k/wide),q=i+j*W,o=id*3;
      P[o]=grid.x0+i*stride;P[o+1]=height[q];P[o+2]=grid.z0+j*stride;
      if(preview){
-       // A 48 m sample cannot describe a 14 m road. Leave distant road
+       // A 48 m sample cannot describe a two-lane road. Leave distant road
        // paint to the calibrated mesh, which is prioritized by distance.
        R[o]=96;R[o+2]=96
-     }else{R[o]=signed[q];R[o+1]=arc[q];R[o+2]=dist[q]}
+     }else{
+       const p=passSlot(pages,q);
+       R[o]=signed[p];R[o+1]=arc[p];R[o+2]=dist[p]
+     }
+     if(edited)scars[id]=exposure(q);
      slope(grid,q,N,id*2)
    }
    const geo=new T.BufferGeometry();
    geo.setAttribute('position',new T.BufferAttribute(P,3));
    geo.setAttribute('slope',new T.BufferAttribute(N,2,true));
    geo.setAttribute('routeData',new T.BufferAttribute(R,3));
+   geo.setAttribute('excavated',new T.BufferAttribute(scars,1));
    // Meshes share immutable CPU arrays but own their Three.js bindings:
    // disposing one near tile must not invalidate neighbouring GPU buffers.
    geo.setIndex(new T.BufferAttribute(fine?fullIndex:preview?horizon.index:gridFaces.slice(0,faces),1));
@@ -103,12 +115,14 @@
      if(!tile.m||abs(x-tile.x)>span*.5+r||abs(z-tile.z)>span*.5+r)continue;
      for(const geo of [tile.fine,tile.coarse,tile.preview]){
        if(!geo)continue;
-       const {position:a,slope:n}=geo.attributes;
+       const {position:a,slope:n,excavated:e}=geo.attributes;
        for(let k=0;k<a.count;k++){
-         const id=round((a.getX(k)-g.x0)/stride)+round((a.getZ(k)-g.z0)/stride)*g.W;
-         a.setY(k,g.height[id]);slope(g,id,n.array,2*k)
+         const u=a.getX(k),v=a.getZ(k);
+         if(abs(x-u)>r||abs(z-v)>r)continue;
+         const id=round((u-g.x0)/stride)+round((v-g.z0)/stride)*g.W;
+         a.setY(k,g.height[id]);e.array[k]=exposure(id);slope(g,id,n.array,2*k)
        }
-       a.needsUpdate=n.needsUpdate=true;geo.boundingSphere=null
+       a.needsUpdate=n.needsUpdate=e.needsUpdate=true;geo.boundingSphere=null
      }
    }
  }
@@ -118,7 +132,9 @@
  const nearPass=(x,z,d)=>built&&x>=foot-d&&x<=crestX+d&&z>=grid.z0-d&&z<=grid.z1+d;
  let visible=false,order=[],lastX=Infinity,lastZ=Infinity;
  function prepare(x,z,urgent=false){
+   restoreShopCar(x,z);
    if(!nearPass(x,z,3570))return;
+   if(urgent&&nearPass(x,z,540))traffic.build();
    // Vehicles on the pass already have 4 m precision in the coarser
    // mesh. Off-road, also pin the active tile to the collision grid.
    const road=roadAt(x,z);
@@ -176,6 +192,7 @@
  }
  function draw(){
    const {x,z}=camera.position;
+   if(abs(x-23529)<580&&abs(z-88)<580&&typeof CDPlaces!=='undefined')updateLamps();
    if(!nearPass(x,z,8200)){
      if(visible)for(const t of tiles)if(t.m)t.m.visible=false;
      visible=false;return

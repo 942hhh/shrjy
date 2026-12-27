@@ -66,8 +66,8 @@ const SideParking=(()=>{
    const key=i*4096+j;
    if(plans.has(key))return plans.get(key);
    const cx=i*64+32,cz=j*64+32,seed=hash(Math.imul(i,17197)^Math.imul(j,63853)^0x35becf);
-   let best=[];
-   if(CDTerrain.plain(cx,cz)&&CDTerrain.inBounds(cx,cz,8)){
+   let best=typeof WangjiangMobility==='undefined'?[]:WangjiangMobility.cars(i,j);
+   if(!best.length&&CDTerrain.plain(cx,cz)&&CDTerrain.inBounds(cx,cz,8)){
      const p=CDRoads.nearest(cx+(seed%13-6),cz+((seed>>>8)%13-6),0,43,eligible);
      if(p){
        const s=p.s,pct=hash(seed+1)%100;
@@ -104,7 +104,7 @@ const SideParking=(()=>{
    const {x,z}=q;
    if(abs(who.y)<3.2&&distance2(who,q)<4.26**2)return true;
    if(network)for(const p of Online.peers.values())if(abs(p.y)<3.2&&distance2(p,q)<4.26**2)return true;
-   if(CityLife.curbReserved(x,z,4.5)||gate==='cake'&&CakeCart.busy(x,z,4.5)||
+   if(CityLife.curbReserved(x,z,4.5)||gate==='cake'&&CakeCart.busy(x,z,4.5)||gate==='quayJobs'&&QuayJobs.busy(x,z,4.5)||
       typeof ChengduStalls!=='undefined'&&ChengduStalls.blocked(x,z,4.5)||
       typeof ClothesMarket!=='undefined'&&ClothesMarket.near(x,z,4.5))return true;
    for(const v of cars){

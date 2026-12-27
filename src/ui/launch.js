@@ -24,7 +24,7 @@
   const settings=opt('page-settings','settings','游戏设置');
   const download=window.parkOnline?.pcDownload||'';
      const mode=(id,key,label,art)=>'<button id="'+id+'" class="modeEntry" type="button" data-go="'+key+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+art+'</svg><span>' +label+'<em>'+(id==='joinOnline'?'联机游玩，一起赛车、对战':id==='joinArena'?'战场单排（还没打磨）':'旅游打卡专用，无限弹药破坏，随意传送')+'</em></span>'+(id==='joinArena'?'<small translate="no">Beta</small>':'')+'</button>';
-     return '<div class="modeSelect"><header class="modeHeading"><span>天府 GTA<small class="parkAddress" translate="no">tfgta.com</small></span><h2 id="pauseTitle">模式选择</h2></header><div class="modeList">'+
+     return '<div class="modeSelect"><header class="modeHeading modeBrand"><span id="pauseTitle" role="heading" aria-level="2">天府 GTA</span><small class="parkAddress" translate="no">TFGTA.COM</small></header><div class="modeList">'+
        mode('joinOnline','online','Online','<circle cx="9" cy="8" r="3.4"/><path d="M2.5 20v-1.4a6.5 5 0 0 1 13 0V20M15 5a3.2 3.2 0 0 1 0 6m2 3q5 1 4.5 6"/>')+
        mode('playNow','resume','单人爽打','<circle cx="12" cy="12" r="9"/><path d="m16 8-2.4 5.6L8 16l2.4-5.6Z"/>')+
        (listArena?mode('joinArena','arena','吃鸡战场','<path d="M2 12a10 10 0 0 1 20 0M2 12q2.5-2 5 0 5-2 10 0 2.5-2 5 0l-8 8h-4l-8-8m5 0 3 8m7-8-3 8M7 12Q8 4 12 2q4 2 5 10"/>'):'')+
@@ -98,7 +98,7 @@
     const panel=el.querySelector('.pausePanel');
     panel.innerHTML=open?'<div class="modeSelect launchSettings"><header class="modeHeading"><span>天府 GTA</span><h2 id="pauseTitle">游戏设置</h2></header>'+
      '<div class="launchQuality"><button type="button" class="uiAlt" data-go="lite" aria-pressed="'+window.parkMemorySaver+'"><span>轻量模式</span><b>'+(window.parkMemorySaver?'开':'关')+'</b></button>'+
-     '<p>降低画面清晰度，减少内存占用。本次启动生效。</p></div>'+
+     '<p role="status">降低画面清晰度，减少内存占用。本次启动生效。</p></div>'+
      '<button class="uiAlt" type="button" data-go="more-settings">更多游戏设置</button>'+
      '<button class="uiAlt" type="button" data-go="page-main">返回模式选择</button>'+
      document.querySelector('#splash [data-language]').outerHTML+'</div>':picker();
@@ -119,6 +119,7 @@
       if(window.parkMemorySaver)window.parkStep?.('liteManual');
       b.setAttribute('aria-pressed',window.parkMemorySaver);
       b.querySelector('b').textContent=window.parkMemorySaver?'开':'关';
+      UI.write(b.nextElementSibling,window.parkMemorySaver?'已开启。本次进入游戏时降低画质，减少内存占用。':'已关闭。本次进入游戏时按设备性能调整画质。');
       if(window.parkLanguage.en)UI.refresh(b)
      }
      return
@@ -204,8 +205,18 @@
     await new Promise(done=>setTimeout(done,0))
   }finally{seed=state;scheduledAt=performance.now()}
  }
+ // The first join request carries the ticket. A queue offer or a phone
+ // form alone must not start terrain construction on a mobile browser.
+ let resumeBuild;
+ function waitForLogin(){
+   return new Promise(done=>{resumeBuild=done})
+ }
+ function allowBuild(){
+   if(resumeBuild){resumeBuild();resumeBuild=null}
+ }
  function start(mode){
   if(hosted)trackChoice(mode);
+  if(mode!=='online')allowBuild();
   choice=mode;
   if(mode==='resume')cover('loading');else cover('options');
   if(nextMode){nextMode(mode);nextMode=null}
@@ -282,5 +293,5 @@
     if(!gate&&StreetStart.ready&&$('splash').dataset.stage==='street')entered()
   })
  }
- const api={inputPending,checkpoint,cityPass,entryProgress,onNetwork,report,get spawn(){return spawn},pick,takePad,picker,showCredits,chooseMode,accountMenu,esc,names,colors,skins,avatar,cover,game,start,settings,yieldToUI,settle,slice,rebuild,get built(){return built},builtCity,
+ const api={waitForLogin,allowBuild,inputPending,checkpoint,cityPass,entryProgress,onNetwork,report,get spawn(){return spawn},pick,takePad,picker,showCredits,chooseMode,accountMenu,esc,names,colors,skins,avatar,cover,game,start,settings,yieldToUI,settle,slice,rebuild,get built(){return built},builtCity,
   begin(){constructing=true;if(hosted)for(const k of activeEvents)addEventListener(k,activeInput,{passive:true,capture:true})},get loading(){return constructing},get ready(){return baseReady},get mode(){return choice},get pending(){return !!nextMode}}

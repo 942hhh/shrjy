@@ -30,6 +30,15 @@ const RaceContacts=(()=>{
        }
        p.reactionUntil=sim+.18
      }
+   }else if(!p&&b.metroLane?.s.pass&&!b.streetMirror&&!b.motorId){
+     // The racer takes the full impulse. Keep a passing civilian in its
+     // shared lane with a braking reaction, never turn a race-only lease
+     // into authority over parked vehicles, damage or somebody's driver.
+     // Continued bumper contact must not pin a yielding rider in place.
+     // Reverse only during a rear-clearance manoeuvre chosen by the driver.
+     b.sp=clamp(b.sp+h.bx*sin(b.a)-h.bz*cos(b.a),b.metroLane.back>0?-1.92:0,17);
+     b.brake=.42;
+     if(h.closing>3.25)b.stop=.26
    }else if(!b.streetMirror&&!b.motorRemote&&!b.motorHold){
      RoadImpulse.push(b,h,true);
      if(!p){
@@ -118,8 +127,46 @@ const RaceContacts=(()=>{
    for(const target of r.pendingHits)Online.send({t:'activity.carContact',room:r.netId,target});
    r.pendingHits.clear()
  }
+ // These are temporary holes in this heat only. No world rubble key,
+ // building, weapon or terrain operation can be addressed by a race hit.
+ function gap(r,o,p,force){
+   if(!r.course?.mountain||!o?.passRail||o.dead||Longquan.railAt(o.passRail)!==o)return false;
+   if(p)shatterObject(o,p,force,false,true,true);
+   else setHidden(o);
+   (r.railGaps??=new Set()).add(o);
+   shadowDirty=reflectDirty=bedDirty=true;
+   return true
+ }
+ function breakRail(r,o,p,force){
+   if(r.online){
+     Online.position(true);
+     if(!Online.send({t:'activity.carContact',room:r.netId,rail:o.passRail,revision:r.revision}))return false
+   }
+   return gap(r,o,p,force)
+ }
+ function restoreRails(r,except){
+   if(!r?.railGaps?.size)return;
+   for(const o of r.railGaps){
+     if(except?.has(o.passRail))continue;
+     r.railGaps.delete(o);
+     if(Longquan.railAt(o.passRail)!==o)continue;
+     o.dead=false;
+     for(const row of o.draw){row.B.mesh.setMatrixAt(row.k,row.m);row.B.dirty=true}
+     shadowDirty=reflectDirty=bedDirty=true
+   }
+ }
  function receive(m){
    const r=race;if(!r?.online||r.netId!==m.room||!r.started||r.finished)return;
+   if(Array.isArray(m.rails)&&r.course?.mountain){
+     restoreRails(r,new Set(m.rails));
+     for(const id of m.rails)gap(r,Longquan.railAt(id));
+     return
+   }
+   if(m.rail&&r.course?.mountain){
+     const o=Longquan.railAt(m.rail),other=r.riders.find(p=>p.id===m.source);
+     if(o&&other&&gap(r,o,V(o.x,o.y,o.z),7))other.car.longquanRailBreakAt=sim;
+     return
+   }
    if(m.t==='activity.trackHit'){r.car.sp*=.963;shaking=max(shaking,.07);return}
    const p=r.riders.find(p=>p.id===(m.target??m.source));
    if(!p||p.me||p.out||p.finish!=null)return;
@@ -140,5 +187,5 @@ const RaceContacts=(()=>{
    player.vx+=m.vx;player.vz+=m.vz;player.vy=max(player.vy,m.vy);player.ground=false;
    shaking=max(shaking,.12);sfx('bonk',.55)
  }
- return {resolve,moved,report,receive,byFoot}
+ return {resolve,moved,report,receive,byFoot,breakRail,restoreRails}
 })();

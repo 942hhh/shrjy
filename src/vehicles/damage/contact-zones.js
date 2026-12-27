@@ -71,8 +71,22 @@
        }
     }
     const d=max(.001,abs(u),abs(v));u/=d;v/=d;
+    // A clipped end can strike the edge of a door. The contact normal,
+    // when available, distinguishes that case from a rear-quarter impact.
+    const wall=Number.isFinite(from?.nx+from?.nz);
+    const flank=wall?abs(co*from.nx+si*from.nz)>.7071:abs(v)<.39;
+    const road=from?.type==='car'&&!from.rig||from?.fixedImpact;
+    if(road){
+       const old=before>.9995?null:st.focus;
+       const weight=old?old.loss*min(1,(1-before)/max(.0001,1-st.hp)):0;
+       if(loss>=weight){
+          const height=Number.isFinite(from.y)?from.y-c.y:min(.94,.42*f.h);
+          st.focus={face:flank?(u>0?3:2):(v>0?1:0),centre:flank?v:u,height,loss}
+       }else old.loss=weight
+    }
     const side=u<-.038?-1:u>.038?1:st.side||1;
-    const front=clamp((-v-.232)/.553),back=clamp((v-.232)/.553),left=clamp(.5-.672*u);
+    const lateral=wall&&flank;
+    const front=lateral?0:clamp((-v-.232)/.553),back=lateral?0:clamp((v-.232)/.553),left=clamp(.5-.672*u);
     const dz=[front,1-front-back,back],fresh=before>.9995||!st.zones;
     const q=st.zones||(st.zones=new Float32Array(6));
     const healing=fresh?0:min(1,(1-before)/max(.001,1-(st.hp??1)));
@@ -84,7 +98,7 @@
     const a=q[0]+q[2]+q[4],b=q[1]+q[3]+q[5];
     // Once a mirror has fallen, a scrape elsewhere may not swap the missing side.
     if(fresh||before>=.53)st.side=abs(a-b)<.006?side:a>b?-1:1;
-    st.hitSide=side;st.u=u;st.v=v;st.hp=hp;
+    st.hitSide=side;st.flank=flank;st.u=u;st.v=v;st.hp=hp;
     const fore=q[0]+q[1],aft=q[4]+q[5];
     st.end=fore>=aft?-1:1;
     st.front=clamp(fore/max(.016,1-hp));

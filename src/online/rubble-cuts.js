@@ -170,8 +170,7 @@ const LotCuts=(()=>{
    }
    const index=k=>keys.indexOf(k),offset=k=>channels.slice(0,index(k)).reduce((n,c)=>n+c.itemSize,0);
    const ink=a.ink?offset('ink'):-1,profile=a.profile?offset('profile'):-1;
-   function reveal(poly,k){
-     const c=[0x6f6561,0x827b72,0x544d4b][k];
+   function reveal(poly,k,c=[0x6f6561,0x827b72,0x544d4b][k]){
      fragment(poly.map(v=>{
        const p=[v[0],v[1],v[2]];
        for(let i=1;i<channels.length;i++){
@@ -181,6 +180,65 @@ const LotCuts=(()=>{
        }
        return p
      }))
+   }
+   // Facets start on a real cut edge, on the surviving side of the
+   // triangle. Interpolation towards its centroid keeps chips and hairline
+   // cracks inside the original face, including at a corner or a second
+   // nearby opening. They share the overlay's lifetime and draw call.
+   let remaining=min(244,64*cuts.length);
+   function fracture(poly,glass){
+     if(!remaining||poly.length<3)return;
+     const mid=V();
+     for(const p of poly){mid.x+=p[0];mid.y+=p[1];mid.z+=p[2]}
+     mid.multiplyScalar(1/poly.length);
+     for(let i=0;i<poly.length&&remaining;i++){
+       const a=poly[i],c=poly[(i+1)%poly.length];
+       const base=V().fromArray(a),along=V().fromArray(c).sub(base),length=along.length();
+       if(length<.062)continue;
+       const inward=mid.clone().sub(base);
+       const normal=V().crossVectors(along,inward),height=normal.length()/length;
+       if(height<.014)continue;
+       normal.normalize();
+       for(const q of cuts){
+         if(!remaining)break;
+         const origin=[q.x,q.y,q.z],r=q.r;
+         let start=0,end=1,onEdge=false;
+         for(let k=0;k<3;k++){
+           const d=c[k]-a[k],v=a[k]-origin[k];
+           if(abs(d)<epsilon){
+             if(abs(v)>r+epsilon){end=0;break}
+             if(abs(abs(v)-r)<epsilon)onEdge=true
+           }else{
+             const l=(-r-v)/d,h=(r-v)/d;
+             start=max(start,min(l,h));end=min(end,max(l,h))
+           }
+         }
+         const w=(end-start)*length;
+         if(!onEdge||w<.062)continue;
+         const count=min(11,remaining,max(1,round(w/.168)));
+         const edge=t=>base.clone().addScaledVector(along,start+(end-start)*t/count);
+         const fragmentAt=(t,depth,h)=>edge(t).lerp(mid,min(.69,depth/height))
+           .addScaledVector(normal,h).toArray();
+         remaining-=count;
+         for(let j=0;j<count;j++){
+           const f=.5+.5*sin(151*a[0]+37*a[1]-14*a[2]+j*13.7);
+           const deep=min(r*.42,(glass?.022:.041)+f*(glass?.063:.092));
+           const t=j+.21+.57*f;
+           const p=fragmentAt(j,0,.006),tip=fragmentAt(j+1,0,.006);
+           const v=fragmentAt(t,deep,.012),m=fragmentAt(t,deep*.22,.021);
+           reveal([p,m,tip],0,glass?0x8badbb:0x60554d);
+           reveal([p,v,m],0,glass?0xc5d9df:0xb1a08b);
+           reveal([tip,m,v],0,glass?0x5b7d8a:0x837971);
+           if(f>.46&&height>deep*2){
+             const k=fragmentAt(t+.22,deep*2.13,.009);
+             const tail=fragmentAt(t-.08,deep*3.1,.007);
+             const joint=fragmentAt(t+.16,deep*2.07,.009);
+             reveal([v,k,joint],0,glass?0xb7d1d5:0x372e2b);
+             reveal([joint,k,tail],0,glass?0x98b8c4:0x5b5048)
+           }
+         }
+       }
+     }
    }
    function jambs(inner,q){
      // Non-interior streamed city walls are single sheets. Give the new
@@ -204,10 +262,13 @@ const LotCuts=(()=>{
    let hit=false;
    for(const j of source){
      let polys=[[vertex(I?I[j]:j),vertex(I?I[j+1]:j+1),vertex(I?I[j+2]:j+2)]];
+     let breached=false;
+     const material=ink>=0?polys[0][0][ink+3]:profile>=0?polys[0][0][profile+3]:0;
+     const glass=ink>=0?[1,2,15,240,242].includes(material):material===-1;
      for(const q of cuts){
        if(!polys.length)break;
        polys=polys.flatMap(poly=>subtract(poly,q,inner=>{
-         hit=true;
+         hit=breached=true;
          if(!b.bounds){
            jambs(inner,q);
            // Keep the thin roof deck only under the polygon actually hit.
@@ -218,12 +279,13 @@ const LotCuts=(()=>{
          if(!spawn||q!==cuts.at(-1))return;
          const p=inner[0],tint=ink>=0?(round(p[ink])<<16)+(round(p[ink+1])<<8)+round(p[ink+2]):
            profile>=0&&p[profile+2]>255?round(p[profile+2]):b.c;
-         const style=ink>=0?p[ink+3]:profile>=0?p[profile+3]:0;
-         const glass=ink>=0?[1,2,240,242].includes(style):style===-1;
          if(spawn.length<96)spawn.push({inner,tint,glass,area:size(inner)})
        }))
      }
-     for(const p of polys)fragment(p)
+     for(const p of polys){
+       fragment(p);
+       if(breached&&layer.base&&remaining)fracture(p,glass)
+     }
    }
    if(!hit)return;
    if(layer.base)caps(b,cuts,reveal);

@@ -268,7 +268,7 @@ void main(){
        if((q.x< -32.365&&q.x> -47.53&&abs(q.y+27.45)<3.34)||
          (abs(q.x+19.7)<2.56&&abs(q.y)>9.14&&abs(q.y)<15.86))discard;
     }
-    if(texture2D(channelMask,p).g>.501)discard;
+    if(${globalThis.parkMobileDevice?'mod(floor(texture2D(channelMask,p).r*255.+.5),128.)>=64.':'texture2D(channelMask,p).g>.501'})discard;
     vec3 paint=groundInk(at,p,dx,dy);
     al.rgb=panelPrism||abs(n.y)>.1?finishGround(paint,at,abs(dx)+abs(dy)):vec3(.42,.35,.29);
     if(n.y>.9){

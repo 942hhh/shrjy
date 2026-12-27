@@ -59,6 +59,7 @@ const Motor=(()=>{
     const pieces=cache[id][level];
     const h=typeof GaragePlus!=='undefined'?GaragePlus.skin(id,level,pieces):null;
     const blink=id>=12&&hp>.21&&c.siren!==false?floor(sim*4.12)%2:-1;
+    const first=dyn.mesh.count;
     for(let i=0;i<pieces.length;i++){
       if(h&&h.remove[i])continue;
       const p=pieces[i],col=p.c,tex=p.id;
@@ -73,6 +74,7 @@ const Motor=(()=>{
       else if(col===signal)color=blink===0?0xffffd2:0x883c24;
       (p.cyl?wheel:dyn).add(part.multiplyMatrices(root,p.m),color,tex)
     }
+    if(h&&hp<1)GaragePlus.pressParts(c,root,dyn,first);
     if(id===9||id===11){for(let side of both)trackAt(c,s,side,level,id,hp)}
     else if(!h){
       if(id===14)for(let side of both)wheelAt(c,s,side,.439,.7195,level,id,hp);

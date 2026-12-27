@@ -30,10 +30,9 @@ function drawCityRadar(g,x,z,scale,alpha=1){
  const previous=g.globalAlpha;
  g.globalAlpha*=alpha;
  if(alpha>0)for(let b of parcels){
-   if(b.serviceHidden||abs(x-b.x)*scale>260+b.w||abs(z-b.z)*scale>260+b.d)continue;
+   if(b.serviceHidden||b.active<=0||abs(x-b.x)*scale>260+b.w||abs(z-b.z)*scale>260+b.d)continue;
    g.save();g.translate(b.x,b.z);g.rotate(-b.rot);
-   g.fillStyle=b.active<b.levels?'#3c4651':b.kind==='spawn'?'#d89c3a':b.kind==='house'?'#78919d':'#9dadb4';
-   g.fillRect(-b.w/2,-b.d/2,b.w,b.d);g.strokeStyle='#152e39c9';g.lineWidth=.65;g.strokeRect(-b.w/2,-b.d/2,b.w,b.d);
+   AtlasAreas.parcel(g,b);
    g.restore()
  }
  g.globalAlpha=previous;

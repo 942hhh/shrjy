@@ -21,10 +21,11 @@ const ItemGrade=(()=>{
  const styles=[
    2,0,3,2,0,1,3,1,1,2,1,3,1,1,2, // road vehicles 0..14
    0,1,2,3,4,2,2,3,1,3,4,3,2,2,3,3,1,0,0,4,1,
-   0,0,0 // street-only electric vehicles 36..38
+   0,0,0,0,3, // street-only EVs, tipper, sports coupe
+   1,4,3,3,2,4 // motorcycles 41–46
  ];
  const vehicle=i=>styles[i]??0;
- const ride=i=>i<15?vehicle(i):({15:2,16:3,17:4})[i]??0;
+ const ride=i=>i>=200?[2,1,0,1,3][i-200]??0:i>=100?vehicle(i-100):i<15?vehicle(i):({15:2,16:3,17:4})[i]??0;
  const of=id=>Object.hasOwn(grades,id)?grades[id]:0;
  const outfit=id=>Object.hasOwn(wear,id)?wear[id]:0;
  function pack(key,art){
@@ -66,6 +67,10 @@ const ItemGrade=(()=>{
 // Currency amounts are the only part of a row colored by purchasing power.
 // Unknown quotes, cash on hand, income and gifts are not expenses.
 const ItemPrice=(()=>{
+ // Both wallets use Rongbi. Keep funds separate for expense checks and refreshes.
+ const digits=new Intl.NumberFormat('zh-CN').format;
+ const money=n=>digits(n)+(globalThis.window?.parkLanguage?.en?' Rongbi':' 蓉币');
+ const note='<svg class="rongNote" aria-hidden="true"><use href="#i-rongbi"/></svg>';
  function state(cost,balance){
    return Number.isFinite(cost)&&cost>0&&Number.isFinite(balance)?balance>=cost?'ok':'low':'neutral'
  }
@@ -77,11 +82,13 @@ const ItemPrice=(()=>{
  // In-world prompts also contain names, controls, healing and energy. Keep
  // them text-only and tint just the quoted amount, not the other numbers.
  function line(node,raw,cost,balance,fund='cash'){
-   const s=UI.text(raw),coins=fund==='coins',key=coins?String(cost):'¥'+cost;
-   const i=coins?s.search(new RegExp('\\b'+key+'(?=\\s*(?:金币|coins?\\b))','i')):s.indexOf(key);
-   if(!Number.isFinite(cost)||cost<=0||i<0)return UI.write(node,raw);
+   if(!Number.isFinite(cost)||cost<=0)return UI.write(node,raw);
+   const s=UI.text(raw),coins=fund==='coins',key=money(cost);
+   let i=s.indexOf(key);
+   while(i>=0&&/[\d,]/.test(s[i-1]))i=s.indexOf(key,i+key.length);
+   if(i<0)return UI.write(node,raw);
    const old=node.querySelector('[data-cost-state]'),next=state(cost,balance);
-   if(old&&+old.dataset.cost===cost&&node.textContent===s){
+   if(old&&+old.dataset.cost===cost&&(old.dataset.costFund==='coins')===coins&&node.textContent===s){
      if(old.dataset.costState!==next)old.dataset.costState=next;
      return
    }
@@ -103,5 +110,5 @@ const ItemPrice=(()=>{
    for(const el of root.querySelectorAll('[data-cost-state]'))if(el.dataset.costFund!=='coins')el.dataset.costState=state(+el.dataset.cost,balance);
    if(Number.isFinite(balance))for(const el of root.querySelectorAll('[data-wallet]'))el.textContent=fmt(balance)
  }
- return {state,tag,refresh,line,stall}
+ return {money,note,state,tag,refresh,line,stall}
 })();

@@ -259,7 +259,7 @@ lex(`
 重炮子弹用完了|Out of heavy rounds
 击败蛛后|Defeat the queen
 拾取金箱就能解锁无限重炮|Open her gold crate for infinite ammo
-顶级装备与无限载具已加入背包|Top gear and unlimited vehicles added
+全武器、道具和载具已加入背包|All weapons, items and rides added
 查看|View
 暂停后可返回原进度|Return to your run from Pause
 返回原进度|Return to normal
@@ -448,6 +448,10 @@ lex(`
 瞄准路人、小怪和载具投出，收服后可随时放出|Aim and throw at a pedestrian, monster or vehicle. Release it any time.
 恢复 9 生命，受伤时也会自动使用|Restore 9 HP. Also used automatically when hurt.
 背包已满，先整理一下|Bag full · Make room first
+豆腐最多带 9 份|Carry up to 9 portions of tofu
+整块豆腐|Fresh tofu
+碎豆腐|Crumbled tofu
+买豆腐|Buy tofu
 背包已满，整理后再试|Bag full · Make room and try again
 备用弹药已满，先整理一下|Spare ammo full · Make room first
 1 出拳，P 打开手机补给|1 to punch · P to resupply

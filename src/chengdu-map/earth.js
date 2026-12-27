@@ -44,7 +44,7 @@
      const a=[];
      if(plain){
        const paving=typeof CDPlaces!=='undefined'&&CDPlaces.pavingHeight?.(x,z);
-       if(!exposed&&!water(x,z))a.push({x,z,h:0,slot:0,dx:0,dz:0,road:!!surface||paving>0&&paving<=.10,
+       if(!exposed&&!water(x,z))a.push({x,z,h:0,slot:0,dx:0,dz:0,road:!!surface||paving>0&&paving<=.10||!!CDTerrain.paving?.(x,z),
          open:false,ramp:surface&&surface.h>.02?surface:null});
        else if(surface)levels.push(surface)
      }

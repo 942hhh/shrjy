@@ -73,25 +73,45 @@ const Footwork=(()=>{
  // Reuse the local plane until the actual height departs from it or the
  // player travels a little further. Only the local avatar samples the floor.
  // Symmetric, same-layer probes reject a kerb, bridge edge or lower roadway.
- function incline(o,g){
+ function incline(o,g,dx,dz,d){
     const p=g.floor||(g.floor={x:Infinity,z:Infinity,y:0,dx:0,dz:0});
     const x=o.x,y=o.y,z=o.z,u=x-p.x,v=z-p.z;
-    if(u*u+v*v<.36&&abs(p.y+p.dx*u+p.dz*v-y)<.002)return p;
+    if(u*u+v*v<.36&&abs(p.y+p.dx*u+p.dz*v-y)<.002&&
+      (!d||p.edge||p.ax*dx+p.az*dz>.8*d))return p;
+    const changed=abs(p.y-y)>.002;
     p.x=x;p.y=y;p.z=z;
-    const platform=typeof Subway!=='undefined'&&Subway.active();
+    p.ax=d?dx/d:0;p.az=d?dz/d:0;
+    p.platform=typeof Subway!=='undefined'&&Subway.active();
+    align(p,p.platform);
+    // Look a stride ahead once per cached plane. On a level street
+    // neither swinging foot needs its own ground query every frame.
+    const grade=p.dx*p.ax+p.dz*p.az;
+    p.edge=!p.platform&&d&&(
+       abs(floorAt(x+.96*p.ax,y+.49,z+.96*p.az,.065)-y-.96*grade)>.002||
+       (changed||grade)&&abs(floorAt(x-.36*p.ax,y,z-.36*p.az,.065)-y+.36*grade)>.002);
+    return p
+ }
+ function align(p,platform){
+    const {x,y,z}=p;
     const height=(X,Z)=>platform?Subway.floor(X,Z):floorAt(X,y,Z,.065);
     const slope=(a,b)=>{
        const front=height(x+a,z+b)-y;
-       if(abs(front)<.00025||abs(front)>.132)return 0;
+       if(abs(front)<.00025||abs(front)>.222)return 0;
        const back=y-height(x-a,z-b);
        return abs(front-back)<.009?(front+back)/.44:0
     };
     p.dx=slope(.22,0);p.dz=slope(0,.22);
-    return p
  }
- function fit(f,o,p){
+ function fit(f,o,p,moving=false){
     f.dx=p.dx;f.dz=p.dz;
-    f.y=o.y+p.dx*(f.x-o.x)+p.dz*(f.z-o.z)
+    const x=f.x-o.x,z=f.z-o.z;
+    f.y=o.y+p.dx*x+p.dz*z;
+    // The leading shoe can already be on a landing while the other
+    // still stands on the incline. Never move an existing anchor.
+    if(!moving||!p.edge)return;
+    const y=floorAt(f.x,o.y,f.z,.065);
+    if(abs(y-f.y)<.002||abs(y-o.y)>hypot(x,z)+.002)return;
+    f.y=y;align(f,false)
  }
  function advance(o,x,z,dt,hero=false,wishX,wishZ){
     const dx=o.x-x,dz=o.z-z,d=hypot(dx,dz);
@@ -105,7 +125,7 @@ const Footwork=(()=>{
     if(hero)o.speed=v<.08?0:v;
     const g=o.gait||(o.gait={speed:0,dx:0,dz:1,feet:[{},{}],strikes:0});
     const cs=cos(a),sn=sin(a);
-    const p=hero?incline(o,g):null;
+    const p=hero?incline(o,g,dx,dz,d):null;
     g.slope=!!(p&&(p.dx||p.dz));
     if(v<.075){
        g.speed=0;g.rise=0;g.swing=0;g.forward=1;g.side=0;
@@ -142,7 +162,7 @@ const Footwork=(()=>{
             free&&q*((f.x-o.x)*cs-(f.z-o.z)*sn)<.081){
              const reach=(half-u*size*2)*(d/path);
              f.x=x0+reach*g.dx;f.z=z0+reach*g.dz;f.yaw=a;
-             if(p)fit(f,o,p);
+             if(p)fit(f,o,p,true);
              if(!f.planted){
                 g.strikes++;
                 if(hero&&v>.39)sfx('step',.21+.12*run)
@@ -153,7 +173,7 @@ const Footwork=(()=>{
           const t=(u-contact)/(1-contact),l=sin(t*PI);
           const reach=(half*(2*t*t*(3-2*t)-1)-.074*sin(TAU*t)*run*(1-side))*(d/path);
           f.x=x0+reach*g.dx;f.z=z0+reach*g.dz;
-          if(p)fit(f,o,p);
+          if(p)fit(f,o,p,true);
           f.lift=(.094+.218*run)*l*(1+.24*cos(t*PI))*(1-.48*side);
           f.pitch=(.145+.63*run)*l*(.45+.7*cos(t*PI))*g.forward;f.yaw=a
        }

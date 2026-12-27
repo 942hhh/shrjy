@@ -25,7 +25,7 @@
  // Broad phase for a limited number of additional routes below the legacy
  // city. The original roads remain authoritative over a covered tunnel.
  function embedded(x,z){
-   return z>=north-.04&&z< -1800&&x> -544&&x<=east&&!!fine.get(cell(x,z))?.embedded
+   return z>=north-.04&&z< -1800&&(x> -544||z< -4614&&x> -2040&&x< -1960)&&x<=east&&!!fine.get(cell(x,z))?.embedded
  }
  function embeddedStreet(x,z,y=0){
    if(!embedded(x,z))return false;
@@ -66,7 +66,7 @@
  }
  // Preserve road widths where the original and extended street grids meet.
  // A linear taper holds the adjacent junctions in place.
- function warp(p,r){
+ function warp(p,r,share){
    let [x,z,y=0]=p;
    // A single underground flag covered the whole of Cuma 2nd Street,
    // including three at-grade junctions. Retain only the bypass bore.
@@ -107,6 +107,10 @@
      else if(abs(z+3576)<32)z+=101*f;
      else if(abs(z+3005)<90&&r.kind==='motorway')z+=3*f
    }else if(abs(x-east)<180&&abs(z+3010)<100&&r.kind==='motorway')z-=11*clamp(1-(x-east)/180);
+   // Keep the decoded triple when no edit is possible. At a clipping
+   // plane fitCut can still move a point while building its neighbour.
+   if(share&&p.length===3&&!p.tip&&!p.span&&x!==west&&x!==east&&z!==north&&
+      Object.is(x,p[0])&&Object.is(z,p[1])&&Object.is(y,p[2]))return p;
    return [x,z,y]
  }
  // Width estimates at constrained cross-sections. The Jingjusi slip
@@ -169,17 +173,84 @@
  // Old snapshots must fail closed instead of assigning a driver to another
  // road when the relief tile moves or an artificial boundary turn is removed.
  const formerEnds=new Set([30117,30020,30218,30219,30119,30216,30217,40341,40342,43737,43738,43725,43726]);
+ // These old cut-off loops now have surveyed exits on both sides. Keep
+ // the slots (and references from the old wire protocol), never the
+ // overlapping asphalt or the shortcut across the Pi River.
+ const extendedReturns=new Set([
+   51222,
+   30037,30100,30106,30107,30111,30112,30118,30120,30121,30122,30123,30124,30125,30128,
+   30136,30137,30138,30139,30140,30141,30142,30143,30144,30146,30147,30148,30152,30153,30155,30156,30157,
+   30204,30205,30206,30207,30208,30209,30214,30215,30220,30221,30222,
+   43727,43728,43729,43730,43731,43732,43733,43734,43735,43736
+ ]);
  function inNewRange(p){
    return p[0]>=19744&&p[0]<=24544&&p[1]>=-2688&&p[1]<=1152
+ }
+ // The digits encode straight (1), left (2), right (4) and U-turn (8)
+ // from left to right. The same masks select lanes for through traffic.
+ const turnRows=['','22114','23114','211144','a1114','115','27'].map((row,id)=>{
+   const straight=[];
+   for(let i=0;i<row.length;i++)if(parseInt(row[i],16)&1)straight.push(i);
+   return {id,lanes:row.length,straight,bits:parseInt([...row].reverse().join(''),16)||0}
+ });
+ // Each segment address selects a road, widths at both ends, an optional
+ // arrow row and its distance from the end of the segment.
+ // Full-width exits narrow across the junction as turning traffic leaves.
+ const chunxiSections={
+   107247:[17488,11.9,14.8],107248:[17488,14.8,14.8,4,56],
+   107249:[17488,11.9,14.8],107250:[17488,14.8,14.8,2,34],
+   107254:[17489,12.05,12.05,5,15],
+   107277:[17493,11.95,17.3],107278:[17493,17.3,17.3,3,25],
+   107300:[17497,8.5,8.5,6,18.5],
+   107303:[17498,9.7,15.1],107304:[17498,15.1,15.1,1,43]
+ };
+ // The contact grid, vehicle lanes and map share these long-lived objects.
+ // A fitted centre line already contains all four measurements. Derive
+ // them from the final endpoints, including clipped and reversed spans.
+ class CitySegment{
+   constructor(r,k,a,b,len,inside,co,si,off,half){
+     this.r=r;this.k=k;this.a=a;this.b=b;this.len=len;this.inside=inside;
+     this.co=co;this.si=si;this.off=off;this.half=half;
+     this.x1=-si;this.z1=co;this.x2=-si;this.z2=co;
+     this.prev=null;this.next=null;this.j0=false;this.j1=false;
+     this.piers=null;this.netIndex=segments.length
+   }
+   get x(){return (this.a[0]+this.b[0])*.5}
+   get z(){return (this.a[1]+this.b[1])*.5}
+   get y(){return this.a[2]}
+   get dy(){return this.b[2]-this.a[2]}
  }
  function connect(r,river){
    if(!river&&r.id===43720)r={...r,legacyName:r.name,name:'新兴联络路'};
    if(!river)r=tianfuProfile(r);
    if(!river&&(r.id===16419||r.id===16458))r={...r,lanes:2,width:6.48};
-   const k=river?-1:grade(r),road=river?r.pts.map(p=>[p[0],p[1],-1.2,p[2]??r.width]):r.pts.map(p=>warp(p,r));
+   const k=river?-1:grade(r);
+   const offset=river?null:r.kind==='pedestrian'?walkOffsets[r.id]:deckOffsets[r.id];
+   // A deck correction writes into the transformed path. Later surveys
+   // can also reuse one control point across independent approaches.
+   const share=!offset&&!r.postSurvey;
+   // The outer grid is already clipped and fitted at export. Keep a single
+   // set of vertices for its drawing, turns and collision segments.
+   const road=river?r.pts.map(p=>[p[0],p[1],-1.2,p[2]??r.width]):r.outer?r.pts:r.pts.map(p=>warp(p,r,share));
+   // The two short carriageways beside the Xinmu bridges were traced
+   // against their arrows. Construct in travel order and then restore
+   // the published slot for each physical piece of pavement.
+   const reversed=!river&&(r.id===19532||r.id===19535)&&road.length===3;
+   if(reversed)road.reverse();
+   // The Pidu approach already covers the first 17 m of this road.
+   if(!river&&r.id===14087&&CDData.pidu?.roads[571]){
+     const end=CDData.pidu.roads[571].pts.at(-1);
+     if(end[0]===-14101.1&&end[1]===-16808)road[0]=end.slice()
+   }
+   // The newer survey owns the last few metres at these three seams.
+   // Join its endpoint once without drawing a second taper on top of it.
+   if(!river&&CDData.outer?.roads.length){
+     if(r.id===20393)road[road.length-1]=CDData.outer.roads[1614].pts[0].slice();
+     if(r.id===20394)road[0]=CDData.outer.roads[1615].pts.at(-1).slice();
+     if(r.id===13494)road[road.length-1]=CDData.outer.roads[7056].pts[0].slice()
+   }
    // Shared footbridge landings shift as one. Do not reorder segments:
    // the server, traffic and map rely on the original road and node IDs.
-   const offset=river?null:r.kind==='pedestrian'?walkOffsets[r.id]:deckOffsets[r.id];
    if(offset)for(let i=0;i<offset.length;i+=4){
      const p=road[offset[i]];
      p[0]+=offset[i+1]*.01;p[1]+=offset[i+2]*.01;p[2]+=offset[i+3]*.001
@@ -199,7 +270,7 @@
      if(len<.1)return;
      const x=(a[0]+b[0])*.5,z=(a[1]+b[1])*.5;
      const prior=r.id<51000||river&&r.id<61000;
-     const retire=(!river&&r.id===51402)||prior&&(formerEnds.has(r.id)||inNewRange(a)||inNewRange(b));
+     const retire=(!river&&(r.id===51402||formerEnds.has(r.id)))||prior&&(inNewRange(a)||inNewRange(b));
      // The upper Xiaojia stream originally ended at the mountain mask.
      // Its downstream reaches have new, appended addresses in westRoads.
      if(prior&&river&&x>=worldLeft&&x<west&&z>=CDTerrain.westJoin&&z<coast){last=null;return}
@@ -211,21 +282,28 @@
      // The final two street stubs cross the survey edge by 35–40 metres
      // to reach the first existing piece of pavement in the older district.
      if(inside&&!r.cityLanding&&!a.tip&&!b.tip&&(!originalBores.has(r)||z<north)){last=null;return}
-     const half=river?clamp(((a[3]??r.width)+(b[3]??r.width))*.25,1.7,73):customWidth||clamp(r.width*.5,1.55,27);
+     const band=chunxiSections[segments.length],section=band&&band[0]===r.id?band:null;
+     const half=river?clamp(((a[3]??r.width)+(b[3]??r.width))*.25,1.7,73):section?max(section[1],section[2])*.5:customWidth||clamp(r.width*.5,1.55,27);
      const co=dx/len,si=dz/len;
-     const s={r,k,a,b,len,x,z,inside,y:a[2],dy:b[2]-a[2],co,si,off,half,
-        x1:-si,z1:co,x2:-si,z2:co,prev:null,next:null,j0:false,j1:false,piers:null};
+     const s=new CitySegment(r,k,a,b,len,inside,co,si,off,half);
      if(retire){
-       s.netIndex=segments.length;s.retired=k;s.k=-2;segments.push(s);
+       s.retired=k;s.k=-2;segments.push(s);
        off+=len;last=null;return
      }
      // Keep the original unrideable river addresses for saved lane indices.
      // The baked shoreline owns the entire reach including bends and mouths.
      if(shore){
-       s.netIndex=segments.length;s.shore=true;segments.push(s);
+       s.shore=true;segments.push(s);
        off+=len;last=null;return
      }
      const at=tile(x,z);
+     if(section){
+       if(section[1]!==section[2])s.taper=[section[1]*.5,section[2]*.5];
+       if(section[3]){
+         s.guidance=turnRows[section[3]];
+         s.arrowOffset=section[4]-len
+       }
+     }
      if(startWidth||endWidth){
        s.taper=[startWidth||half,endWidth||half];
        if(startWidth){s.x1=a[1]===north?-Math.sign(si):0;s.z1=a[1]===north?0:Math.sign(co)}
@@ -243,7 +321,7 @@
        if(b===road[road.length-1])joint(b,s,false)
      }
      last=s;off+=len;
-     s.netIndex=segments.length;segments.push(s);at.lines.push(s);
+     segments.push(s);at.lines.push(s);
      if(k>=0&&k<=3)axes.push(s);
      const m=half*1.5+5;
      const embedded=inside||a.tip||b.tip;
@@ -267,6 +345,11 @@
        const end=[a[0]+dx*f,a[1]+dz*f,mix(a[2],b[2],f),river?mix(a[3],b[3],f):0];add(start,end);start=end
      }
      add(start,b)
+   }
+   if(reversed){
+     const i=segments.length-2,a=segments[i],b=segments[i+1];
+     if(a.r!==r||b.r!==r)throw Error('Xinmu approach');
+     segments[i]=b;b.netIndex=i;segments[i+1]=a;a.netIndex=i+1
    }
  }
  function joint(p,s,a){
@@ -295,13 +378,22 @@
  const widthAt=(s,u)=>s.taper?mix(s.taper[0],s.taper[1],clamp(u/s.len)):s.half;
  function* finishJoints(){
    // Give separate OSM ways the same mitre at a layer-preserving joint.
+   function reverseBore(s,b){
+     const cosine=-s.co*b.co-s.si*b.si;
+     if(cosine>.65)return true;
+     if(cosine<=0||s.r.oneway||b.r.oneway)return false;
+     // A tight bend can still share its lining if both approaches are
+     // long enough. Reserve the other half of each span for its next cut.
+     const overhang=max(s.half,b.half)*sqrt((1-cosine)/(1+cosine));
+     return overhang*2<min(s.len,b.len)
+   }
    function seal(q){
      if(q.length===2){
        const [s,i]=q[0],[b,j]=q[1];
        if(i!==j&&abs((i?s.a:s.b)[2]-(j?b.a:b.b)[2])<.24){
          const first=i?b:s,last=i?s:b;first.next=last;last.prev=first
        }else if(i===j&&level(q[0])<-.72&&abs(level(q[0])-level(q[1]))<.24&&
-           s.co*b.co+s.si*b.si<-.65&&s.r.kind!=='pedestrian'&&b.r.kind!=='pedestrian'){
+           reverseBore(s,b)&&s.r.kind!=='pedestrian'&&b.r.kind!=='pedestrian'){
          // A two-way road may be digitized from opposite ends. The
          // tunnel lining still needs the same join on both sides.
          const f=1-s.co*b.co-s.si*b.si,px=i?'x1':'x2',pz=i?'z1':'z2';
@@ -348,13 +440,27 @@
    }
    for(const s of segments){
      if((++work&8191)===0)yield;
-     if(s.next)matchBore(s,s.next)
+     const b=s.next;
+     // A fork onto a two-way street can be stored as one bent polyline.
+     // Join each slip lane to the street. Mitring the two arms together
+     // creates a false hairpin across the open leg of the junction.
+     if(b&&s.j1&&b.j0&&s.r.outer&&b.r.outer&&s.r.link&&b.r.link&&s.co*b.co+s.si*b.si<-.5){
+       s.next=b.prev=null;
+       s.x2=-s.si;s.z2=s.co;b.x1=-b.si;b.z1=b.co
+     }else if(b)matchBore(s,b)
    }
    for(const s of segments){
      if((++work&8191)===0)yield;
      if(!s.taper)continue;
      const a=s.taper[0]/s.half,b=s.taper[1]/s.half;
      s.x1*=a;s.z1*=a;s.x2*=b;s.z2*=b
+   }
+   // At Hongxing several inbound arms share the same traffic node.
+   // Keep the through car's lateral position across the start of each
+   // exit, without creating another graph connection or changing IDs.
+   for(const [a,b] of [[107300,107319],[107304,107277]]){
+     const source=segments[a],exit=segments[b];
+     if(source?.guidance&&exit&&source.b[0]===exit.a[0]&&source.b[1]===exit.a[1])exit.arrival=source
    }
    knots.clear()
  }

@@ -1,0 +1,135 @@
+/* The physical counter stays in view. Only a printed ticket, active controls
+   and (after the last toss) a calculator are overlaid on the street. */
+.life-job.quay-listing{grid-template-columns:auto 1fr;align-items:center}
+.life-job.quay-listing .ds-icon{grid-row:1/3}
+.life-job.quay-listing small{padding:0}
+.life-job.quay-listing strong,.life-job.quay-listing p{position:static;display:block;grid-column:1/-1}
+.life-job.quay-listing strong{font-size:clamp(12px,5cqw,20px)}
+@media(max-height:570px){
+ .life-job.quay-listing{grid-template-columns:100%}
+ .life-job.quay-listing small,.life-job.quay-listing b{display:none}
+ .life-job.quay-listing p{line-height:1.35}
+}
+body:has(#sheet.quayJobs:not([hidden])) :is(#hud,#marks,#battle,#onLayer,#onToasts,#grain,#padGuide,#padWheel,#flipExtra,#cityVoices){visibility:hidden}
+#sheet.quayJobs{display:block;padding:0;overflow:hidden;cursor:auto;user-select:none}
+#quayJob{
+ --space:clamp(10px,min(2.6vw,2.6dvh),34px);
+ --l:max(env(safe-area-inset-left),var(--space));--r:max(env(safe-area-inset-right),var(--space));
+ --t:max(env(safe-area-inset-top),var(--space));--b:max(env(safe-area-inset-bottom),var(--space));
+ --accent:#0f706c;--shade:#102b30f5;--ink:#35261e;
+ position:absolute;inset:0;touch-action:none;color:#fff9e9;
+ font:650 clamp(14px,min(1.37vw,2.32dvh),23px)/1.4 "Microsoft YaHei UI","PingFang SC",system-ui,sans-serif;
+ background:linear-gradient(#10192a47,transparent 24%,transparent 64%,#0a1c288a)
+}
+#quayJob[data-kind=sticks]{--accent:#a73623;--shade:#35221bf5}
+#quayJob [hidden]{display:none!important}
+#quayJob button{
+ color:inherit;background:var(--shade);min-height:44px;border:1px solid #fff5;border-radius:.74em;
+ box-shadow:0 3px 0 #0c141ca6,0 5px 12px #34201129;
+ font:inherit;font-weight:800;line-height:1.25;padding:.68em .94em;cursor:pointer;
+ touch-action:manipulation;text-align:center;white-space:nowrap;position:relative
+}
+#quayJob button:disabled{filter:grayscale(1);opacity:.6;cursor:default}
+#quayJob button:enabled:is(:hover,.selected,:focus-visible){outline:3px solid #ffe798;outline-offset:2px}
+#quayJob button:enabled:active{transform:translateY(2px);box-shadow:0 1px 0 #0a121d99}
+#quayJob button.qjMain,#quayJob [data-qj=report]{
+ color:#382816;background:#ffd773;box-shadow:0 3px 0 #925327,0 6px 20px #1508044a;border-color:#fff1ae;
+ padding-inline:1.44em
+}
+#quayJob #qjClose{position:absolute;right:var(--r);top:var(--t)}
+#qjTicket,#qjBill,#qjGuest{position:absolute;left:var(--l);top:var(--t);border-radius:.87em;
+ background:#fff8e5;box-shadow:0 .42em 1.4em #24141142;color:var(--ink);max-width:calc(100vw - var(--l) - var(--r) - 8.5em)}
+#qjTicket{overflow:hidden;min-width:min(13.5em,45vw)}
+#qjTicket>div{display:flex;align-items:center;justify-content:space-between;gap:1em;padding:.44em .85em;
+ font-size:.95em;color:white;background:var(--accent)}
+#qjEarn{font:800 1.06em var(--num),system-ui,sans-serif;color:#ffe097}
+#qjOrder{display:block;padding:.44em .8em .34em;font-size:1.1em}
+#qjPrice{margin:0;border-top:1px dashed #74523d69;padding:.36em .96em .5em;color:#704b37;font-size:.91em}
+#qjGuest{top:calc(var(--t) + 7.9em);min-width:10em;max-width:min(18em,31vw);margin:0;
+ padding:.68em .9em;color:white;background:var(--shade)}
+#qjBill{top:calc(var(--t) + 8.2em);display:grid;gap:.5em;width:min(21em,44vw);padding:.9em 1em;background:var(--shade);color:white}
+#qjAmount{color:#91f4c9;font-size:1.32em}
+#qjDiff{font-size:1.02em}
+#qjInfo{color:#f8dfc7;font-size:.94em;white-space:pre-line;text-wrap:balance}
+#qjDock{position:absolute;bottom:var(--b);left:var(--l);right:var(--r);display:grid;gap:.88em;justify-items:center;pointer-events:none}
+#qjControls{display:flex;justify-content:center;align-items:stretch;gap:.65em;max-width:100%;font-size:1.08em}
+#qjControls button{pointer-events:auto}
+#qjHint{color:#fff;background:var(--shade);padding:.48em .93em;border-radius:.72em;text-align:center;
+ width:fit-content;max-width:min(95%,40em);box-shadow:0 .3em 1em #13233135}
+#qjHint:empty,#qjControls:empty{display:none}
+#qjControls kbd{font:800 .82em/1.5 var(--num),system-ui,sans-serif;display:inline-block;padding:0 .52em;border-radius:.38em;
+ background:#22160e25;color:inherit;margin-right:.55em}
+#qjRub{display:inline-flex;gap:.3em;margin-left:.82em}
+#qjRub i{background:#516564;border:1px solid #fff5;width:.77em;height:.77em;border-radius:50%}
+#qjRub i.full{background:#86f3d2;border-color:#fff}
+#qjControls button[data-qj=jar]{display:flex;align-items:center;justify-content:center;background:#fff6df;color:var(--ink)}
+#qjControls button[aria-pressed=true]{background:#125b50;color:white;box-shadow:inset 0 0 0 2px #9effd4,0 3px 0 #0b1e22}
+#qjControls button[data-qj=jar] i{display:inline-grid;place-items:center;width:1.24em;height:1.24em;border-radius:50%;
+ margin-right:.5em;background:var(--jar);color:#172b2f;border:1px solid #35311255;font:900 1em/1 system-ui}
+#qjControls button[aria-pressed=true] i{background:#abffcb}
+#quayJob[data-phase=keypad] #qjDock{top:var(--t);left:auto;right:calc(var(--r) + 1em);
+ align-content:center;justify-items:end}
+#quayJob[data-phase=keypad] #qjClose{left:var(--l);top:auto;right:auto;bottom:var(--b)}
+#qjKeypad{font-size:1em;display:grid;pointer-events:auto;padding:.83em;border-radius:1em;gap:.6em;
+ width:min(17.5em,43vw);background:var(--shade);border:1px solid #fff5;box-shadow:0 5px 20px #0005}
+#qjKeypad label{display:flex;justify-content:space-between;align-items:center;gap:.48em;background:#fff5d7;
+ padding:.48em .78em;color:var(--ink);border-radius:.48em}
+#qjNumber{font:850 1.7em/1.1 var(--num),system-ui,sans-serif;color:#a23217;font-variant-numeric:tabular-nums}
+#qjKeypad>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5em}
+#qjKeypad button{padding:.54em .24em;min-height:clamp(42px,7dvh,66px);font-size:1.1em;background:#674637}
+#qjKeypad [data-qj=again]{background:none;box-shadow:none;font-size:.89em;min-height:42px}
+#qjKeypad button[data-qj=report]{padding-inline:.18em;font-size:.99em}
+@media(max-height:510px){
+ #quayJob{--space:10px;font-size:14px}
+ #qjDock{gap:.48em}
+ #qjHint{padding:.34em .62em}
+ #qjOrder{padding:.28em .61em}
+ #qjPrice,#qjTicket>div{padding:.24em .7em}
+ #qjGuest,#qjBill{top:calc(var(--t) + 6.46em);padding:.6em .82em;font-size:.96em}
+ #qjBill{gap:.25em;max-width:37vw}
+ #qjAmount{font-size:1.12em}
+ #qjControls{font-size:1em;gap:.57em}
+ #qjControls button{padding:.45em .74em}
+ #qjKeypad{padding:.6em;gap:.58em}
+ #qjKeypad>div{gap:.52em}
+ #qjKeypad label{padding:.25em .72em}
+ #qjKeypad button:not(.qjMain){min-height:clamp(36px,12dvh,44px);padding:.26em}
+ #qjKeypad button[data-qj=again]{min-height:34px}
+}
+@media(max-width:740px){
+ #qjControls button[data-qj=jar] kbd{display:none}
+ #qjControls button[data-qj=jar] i{margin-right:.22em}
+}
+@media(min-width:560px) and (max-width:660px){
+ #quayJob[data-phase=top] #qjControls{display:grid;width:100%;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+ #quayJob[data-phase=top] #qjControls button{font-size:13px;padding:.38em .1em}
+ #quayJob[data-phase=top] #qjControls kbd{display:none}
+}
+@media(max-width:559px){
+ #qjControls{gap:.53em;width:100%}
+ #quayJob[data-phase=top] #qjControls{display:grid;grid-template-columns:1fr 1fr 1fr}
+ #qjControls button.qjMain[data-qj=serve]{grid-area:1 / 3 / 3 / 4;padding:.34em}
+ #qjControls button[data-qj=jar]{padding:.4em .1em;font-size:.9em}
+ #quayJob[data-phase=keypad] #qjControls{justify-content:end}
+ #quayJob[data-phase=keypad] #qjDock{right:var(--r)}
+ #qjKeypad{width:min(16.4em,50vw)}
+}
+@media(max-aspect-ratio:9/10){
+ #qjGuest,#qjBill{top:auto;left:var(--l);right:var(--r);bottom:calc(var(--b) + 5.2em);max-width:none;width:auto}
+ #quayJob[data-phase=keypad] #qjDock{left:var(--l);justify-items:center;top:auto}
+ #quayJob[data-phase=keypad] #qjControls{justify-content:center}
+ #quayJob[data-phase=keypad] #qjClose{top:var(--t);bottom:auto;right:var(--r);left:auto}
+ #qjKeypad{width:min(16.4em,87vw)}
+ #qjKeypad button{min-height:44px}
+ #qjControls button.qjMain kbd{display:none}
+ #qjTicket{max-width:calc(100vw - var(--l) - var(--r) - 7em)}
+ #qjPrice{font-size:.83em}
+}
+@media(max-width:370px),(max-height:325px){
+ #quayJob{--space:8px;font-size:13px}
+ #qjDock{gap:.5em}
+ #qjControls button[data-qj=jar] i{width:1em;height:1em;margin-right:.18em}
+ #qjGuest,#qjBill{font-size:.92em}
+ #qjKeypad{padding:.48em;gap:.45em}
+ #qjKeypad>div{gap:.47em}
+}

@@ -32,37 +32,69 @@
      path.closePath()
    }
  }
- function plotInk(t,live){
-   let path=null;
-   const add=b=>{if(!b.down&&!places().schools?.replaced?.(b.key))traceLot(path??=new Path2D(),b)};
+ function plotInk(t,live,grade,down){
+   const paths=[];
+   const add=b=>{
+     if(b.down||places().schools?.replaced?.(b.key))return;
+     if(down?.has(b.key||'l'+floor(b.x/32)+'.'+floor(b.z/32)))return;
+     traceLot(paths[grade?grade(b):0]??=new Path2D(),b)
+   };
    if(live)for(const b of t.lots)add(b);
    else{
      if(t.footprints)Survey.decode(t.footprints,add);
      if(t.replaced!==1)seedLots(t,add)
    }
-   return path
+   return grade?paths:paths[0]
  }
  function trimInk(limit){
    while(remoteInk.size>limit)remoteInk.delete(remoteInk.keys().next().value)
  }
- function buildingLayer(g,x,z,rx,rz,alpha,repaint){
+ function buildingLayer(g,x,z,rx,rz,alpha,repaint,style){
    if(!(alpha>0))return;
    const pending=[],margin=350;
-   let seen=0;
-   g.save();g.globalAlpha*=alpha;g.fillStyle='#778e99';
-   function fill(path){if(path)g.fill(path)}
+   const pages=globalThis.parkDistricts;
+   if(pages&&repaint&&max(rx,rz)<5600)pages.map(x,z,max(rx,rz)+margin,repaint);
+   let seen=0,damage;
+   // Keep geometry independent of the palette. Toggling the legend
+   // reuses the warm tile paths in the atlas and in the rotating HUD.
+   const grade=style?.lotGrade,colours=style?.palette;
+   g.save();g.globalAlpha*=alpha;
+   function fill(paths){
+     if(!paths)return;
+     if(!grade){g.fillStyle='#778e99';g.fill(paths);return}
+     for(let i=0;i<paths.length;i++)if(paths[i]){
+       g.fillStyle=colours?.[i]||'#778e99';g.fill(paths[i])
+     }
+   }
+   function fallen(k){
+     if(!damage){
+       damage=new Map();
+       if(typeof RubbleNet!=='undefined')RubbleNet.schoolDamage?.(j=>{
+         const v=j.lot;
+         if(v?.down&&typeof v.k==='number'){
+           if(!damage.has(v.k))damage.set(v.k,new Set());
+           damage.get(v.k).add(j.k)
+         }
+       })
+     }
+     return damage.get(k)
+   }
    for(let i=floor((x-rx-margin)/tileSpan);i<=floor((x+rx+margin)/tileSpan);i++)
     for(let j=floor((z-rz-margin)/tileSpan);j<=floor((z+rz+margin)/tileSpan);j++){
       const k=id(i,j),t=tiles.get(k);
       if(!t||(!t.footprints&&t.replaced===1))continue;
-      if(t.built&&t.lots.some(b=>b.down)){fill(plotInk(t,true));continue}
+      if(pages&&!t.built&&t.footprints&&!remoteInk.has(k)&&!pages.loaded(i,j))continue;
+      // Never store a damaged path as an intact one. Unstreamed lots
+      // keep the same damage address until repair releases the job.
+      const down=t.built?null:fallen(k);
+      if(down||t.built&&t.lots.some(b=>b.down)){fill(plotInk(t,t.built,grade,down));continue}
       seen++;
       if(remoteInk.has(k)){
         const path=remoteInk.get(k);
         remoteInk.delete(k);remoteInk.set(k,path);
         fill(path)
       }else if(t.built||!repaint){
-        const path=plotInk(t,!!t.built);
+        const path=plotInk(t,!!t.built,grade);
         remoteInk.set(k,path);fill(path)
       }else pending.push(t)
     }
@@ -74,7 +106,7 @@
      const stop=performance.now()+7;
      for(let i=0;i<pending.length;i++){
        if(i&&performance.now()>stop){repaint();break}
-       const t=pending[i],path=plotInk(t,false);
+       const t=pending[i],path=plotInk(t,false,grade);
        remoteInk.set(t.key,path);fill(path)
      }
    }
@@ -97,11 +129,13 @@
        if(layer===0)g.setLineDash([])
      }
    }
-   buildingLayer(g,x,z,rx,rz,alpha,repaint);
-   places().schools?.drawMap?.(g,x,z,rx,rz,alpha);
-   places().parkMap?.(g,x,z,rx,rz,alpha);
-   places().wenMap?.(g,x,z,rx,rz,alpha);
-   for(const area of places().extras||[])area.drawMap(g,x,z,rx,rz,alpha);
+   const style=typeof AtlasAreas==='undefined'?null:AtlasAreas,ink=style?.detailed;
+   buildingLayer(g,x,z,rx,rz,alpha,repaint,style);
+   style?.landmarks?.(g,x,z,rx,rz,alpha,places().sites);
+   places().schools?.drawMap?.(g,x,z,rx,rz,alpha,ink);
+   places().parkMap?.(g,x,z,rx,rz,alpha,ink);
+   places().wenMap?.(g,x,z,rx,rz,alpha,ink);
+   for(const area of places().extras||[])area.drawMap(g,x,z,rx,rz,alpha,ink);
    if(overview)paint(atlasInk??=paths(segments,true));
    else{
      const margin=scale>.38?350:155;
@@ -210,7 +244,7 @@
     ['天府大道 · 北行','沿主路从科学城返回软件园',-292,16500,/天府大道南二段/,590,0,-1],
     ['麓湖 · 天府大道','南向主路跨过湖汊',-346,9170,/天府大道南一段/,650,0,1],
     ['兴隆湖 · 西岸','天府大道南二段 · 湖畔直路',-318,15790,/天府大道南二段/,650,0,1],
-    ['南湾回转道','从海风之门前掉头，沿天府大道北行',-498,18625,/天府大道南三段/,430,0,-1],
+    ['南湾回转道','从海风之门前掉头，沿天府大道北行',-498,seaStart-255,/天府大道南三段/,430,0,-1],
     ['江家立交 · 蓉遵高速','G4215 · 绕城以南，沿利州大道东侧南行',3210,-2050,/蓉遵高速/,650,8,1],
     ['龙泉山西麓 · G318','经龙泉驿、欧鹏大道接入盘山公路',19660,-1394,/沪聂线/,460,0],
     ['天府机场高速 · 白沙枢纽','S3 · 筑蓉高速成都段，往东南穿过白沙枢纽',12200,7810,/筑蓉高速|天府机场高速/,620,15,1],
@@ -221,7 +255,15 @@
     ['龙泉山北麓 · 沿山街','公园路二段以东的山脚老店',21210,-3020,/沿山街/,340,0],
     ['郫都 · 郫筒','老郫县 · 从望丛中路穿过城区',-17251,-28085,/望丛中路/,490,0],
     ['郫县西站 · 成灌西路','成都西北 · 从城西进出郫筒',-18595,-31110,/成灌西路/,460,0],
-    ['龙湖时代天街 · 天润路','电子科大西侧 · 沿天润路逛商业街',-14609,-23248,/天润路/,410,0]
+    ['龙湖时代天街 · 天润路','电子科大西侧 · 沿天润路逛商业街',-14609,-23248,/天润路/,410,0],
+    ['成都二绕 · 六环路西段','SA2 · 西段主线',-35304,-16861,/六环路西段/,640,0],
+    ['成都二绕 · 六环路北段','SA2 · 北段主线',-776,-42138,/六环路北段/,640,0],
+    ['成都二绕 · 六环路东段','SA2 · 东段主线',31713,-16239,/六环路东段/,640,0],
+    ['成都二绕 · 六环路南段','SA2 · 南段主线',213,21133,/六环路南段/,640,0],
+    ['城西 · 尚石路','温江方向的街道',-30363,-17230,/尚石路/,410,0],
+    ['城北 · 碑花路','二绕北段以南',-1161,-39723,/碑花路/,410,0],
+    ['城东 · 新长仁路','二绕东段以西',28238,-14794,/新长仁路/,410,0],
+    ['城南 · 天府大道南三段','沿天府大道穿过二绕',-320,21588,/天府大道南三段/,440,0]
    ];
    // The first collision query for a site also populates its surrounding
    // lots. Budget one site at a time and publish a complete set of stops.
@@ -254,7 +296,7 @@
      const s=hit,y=s.y+s.dy*.5,angle=atan2(s.co,-s.si);
      const a=s.x,b=s.z;
      if(i>4){x=a;z=b}
-     stops.push({id:i<12?1700+i:1751+(i-12),local:true,cityLandmark:true,roadStop:true,name,short:name,
+     stops.push({id:i<12?1700+i:i<28?1751+(i-12):80000000+(i-28),local:true,cityLandmark:true,roadStop:true,name,short:name,
        x:a,z:b,a,b,feet:y+.062,yaw:angle,pitch:-.08,h:y+1.5,hint,
        shot:[a+d*.33,b+d*.49,d*.67,x,z,y,54]})
    }

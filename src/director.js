@@ -100,11 +100,31 @@ const chaseRig={
 // The camera, held model and world pose share one damped shoulder movement.
 let aimBlend=0;
 let skateboardView=0;
+// Use session time so pausing never advances the effect. Only the
+// presentation camera rolls. The player heading and controls stay intact.
+const plumView=(()=>{
+ let layer,reduce;
+ return onFoot=>{
+   if(guard?.plumAt==null&&!layer)return 0;
+   const age=guard?.plumAt==null?Infinity:guard.time-guard.plumAt;
+   if(guard&&(age>=12||age<0||guard.ended||vehicle||Online.arena))guard.plumAt=null;
+   if(!onFoot||guard?.plumAt==null||aiming||player.skate){
+     if(layer){layer.hidden=true;layer=null}
+     return 0
+   }
+   layer||=$('plumGlow');
+   reduce||=window.matchMedia?.('(prefers-reduced-motion: reduce)');
+   const strength=clamp(age*1.5)*clamp((12-age)/2.5);
+   layer.hidden=false;layer.style.opacity=(strength*(reduce?.matches?.61:.86+.13*sin(age*2))).toFixed(3);
+   return reduce?.matches?0:strength
+ }
+})();
 function viewCamera(t){
  syncSight();
  aimBlend=gate||player?.skate||director||viewer||raceDriving()?0:damp(aimBlend,aiming?1:0,aiming?15:19,t);
  if(aimBlend<.0001)aimBlend=0;
  const onFoot=!gate&&!viewer&&!vehicle&&!director&&!player.fly&&!player.swim&&!player.stool;
+ const plum=plumView(onFoot);
  if(!onFoot)walkingView.reset();
  // Frame both feet above the controls. Preserve the existing wall sweep and
  // the heading the player chose when looking back over their shoulder.
@@ -114,6 +134,9 @@ function viewCamera(t){
  if(!vehicle||vehicle.rig||director||viewer||modeCam)chaseRig.car=null;
  if(gate==='bottle'&&BottleFlip.eye(t))return;
  if(gate==='cake'&&CakeCart.eye(t))return;
+ if(gate==='quayJobs'&&QuayJobs.eye(t))return;
+ if(gate==='busk'&&Busk.eye(t))return;
+ if(gate==='quayDrift'&&QuayDrift.eye())return;
  if(gate==='pebble'&&PebbleGame.eye())return;
  if(gate==='angling')return Angling.eye();
  if(gate==='mahjong'&&Mahjong.state())return Mahjong.eye();
@@ -220,6 +243,11 @@ function viewCamera(t){
    camera.position.x+=shaking*sin(sim*94.57);camera.position.y+=shaking*.72*sin(sim*83.6);camera.rotateZ(shaking*.027*sin(sim*62));
  }
  if(onFoot)fov=CityLife.sugar.camera(fov);
+ if(plum){
+   const age=guard.time-guard.plumAt;
+   camera.rotateZ(plum*(.024*sin(1.85*age)+.008*sin(3.7*age)));
+   fov+=plum*1.8*sin(age*2.34)
+ }
  camera.fov=damp(camera.fov,fov,9,max(.001,t));camera.updateProjectionMatrix();camera.updateMatrixWorld();
 }
 let prev=performance.now(),capturing=false;

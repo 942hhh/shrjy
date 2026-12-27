@@ -30,6 +30,18 @@
  let wearAt=0,retiring=false,ready=false,watch=0,requestedStop=null;
  function wait(cmd,m,c=null,taken=false){
    if(pending)return;
+   if(cmd==='skip'&&globalThis.parkDistricts){
+     const ride=booked(),cab=ride?.data.cab,dest=cab?.drop;
+     if(cab?.paid&&dest?.length===2&&!globalThis.parkDistricts.target(...dest)?.ready){
+       if(gate==='phone')Online.close();
+       // A cancellation or a new destination must not reuse a confirmed fee.
+       if(WorldStream.prepare(...dest,()=>{
+         const next=booked(),v=next?.data.cab;
+         if(next===ride&&next.c===vehicle&&v?.paid&&v.for===cab.for&&v.name===cab.name&&
+            v.drop?.[0]===dest[0]&&v.drop[1]===dest[1])wait('skip')
+       }))return
+     }
+   }
    if(!send(cmd,m)){note('连接恢复后再试');return}
    pending={cmd,c,taken,seq,at:performance.now()}
  }
@@ -159,6 +171,7 @@
  }
  function incoming(d,full=false){
    if(typeof Roadside!=='undefined')Roadside.observe(d);
+   if(d.cab?.drop&&d.cab.for===self())globalThis.parkDistricts?.target(...d.cab.drop);
    let s=fleet.get(d.id);
    const local=!!s&&rideInfo?.id===d.id&&rideInfo.seat===0;
    const was=s?.data,at=performance.now();
@@ -371,7 +384,11 @@
    if((m.t==='motor.seat'||m.t==='motor.ok')&&m.cabSeq!==undefined){
      if(!Online.me||m.payer!==Online.me.id||!Number.isSafeInteger(m.cabSeq)||m.cabSeq<=cabSeq||
         !Number.isSafeInteger(m.cash)||m.cash<0||m.cash>2e9)return;
-     cabSeq=m.cabSeq;Online.me.cash=m.cash
+     cabSeq=m.cabSeq;Online.me.cash=m.cash;
+     // Count only the payer's original receipt. Requotes, seat restores
+     // and extra passengers never carry a taxi event.
+     if(Number.isInteger(m.taxiStart))globalThis.ParkStats?.taxiStart(m.taxiStart,m.t==='motor.seat'?'map':'curb');
+     if(Number.isInteger(m.taxiSkip))globalThis.ParkStats?.taxiSkip(m.taxiSkip)
    }
    switch(m.t){
      case 'motor.down':
@@ -488,7 +505,7 @@
      note('这辆车暂不能接管');return
    }
    c.bot=false;c.sp=0;c.lastTaken=sim;
-   ZoneNet.flush();c.streetPending=performance.now()+1800;
+   ZoneNet.flush(true,c.streetId);c.streetPending=performance.now()+1800;
    wait('claim',{...poseOf(c),street:c.streetId,style:c.style,color:c.color,hp:hpOf(c)},c,taken)
  }
  function candidateRide(){

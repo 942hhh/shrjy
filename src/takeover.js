@@ -145,6 +145,64 @@ const Takeover=(()=>{
    }
    if(notify){toast('已取消接管');syncUI()}
  }
+ // A reaction belongs to the driver who actually stepped out. Keep a
+ // separate shuffled pool for each kind of vehicle across handovers.
+ const reactions={
+   car:[
+     ['糟了，我买盗抢险没哦？','Wait, did I get theft coverage?'],
+     ['遭了，行驶证还在遮阳板上！','My registration’s in the sun visor!'],
+     ['车贷也一起转给你嘛！','Take the car payments too!'],
+     ['我才洗的车，脚垫上垫了纸的！','I just washed it! Mind the floor mats!'],
+     ['喊你挪个车，没喊你挪个家！','I said move it, not move in!'],
+     ['后备箱那锅冒菜，莫打翻了！','Don’t spill the hot pot in the trunk!'],
+     ['我咋个跟我妈说车自己下班了？','How do I tell Mum the car left work early?'],
+     ['慢点嘛！我啷个追得上！','Slow down! I can’t run that fast!'],
+     ['刚刚才加满的！你选得好准哦。','I just filled it up. Perfect timing!'],
+     ['停车券还在我这儿喃！','I’ve still got the parking ticket!']
+   ],
+   taxi:[
+     ['师傅，你坐后头才对噻！','You’re meant to sit in the back!'],
+     ['我交班还早，你咋就来接班了？','My shift isn’t over yet!'],
+     ['表还在跳哈，我看你跑好远！','Meter’s running! Let’s see how far you get!'],
+     ['跑了半天，我成乘客都不如了！','All day driving and I can’t even get a ride!'],
+     ['空车灯亮的，又不是招司机！','That sign says vacant, not hiring!']
+   ],
+   bus:[
+     ['还没到站呢！','This isn’t my stop!'],
+     ['调度，调度，司机下车了！','Dispatch! The driver’s off the bus!'],
+     ['师傅，下一站你认得到不嘛？','Do you even know the next stop?'],
+     ['等一下，我刷卡上来跟你摆！','Hang on, I’ll tap in and we’ll talk!']
+   ],
+   cycle:[
+     ['单车共享，咋个连我这趟都共享？','Share the bike, not my ride!'],
+     ['哎，还在扣我的时间噻！','Hey! My ride timer’s still running!'],
+     ['骑完帮我关个锁哈！','At least lock it when you’re done!'],
+     ['车筐头的早饭给我留下嘛！','Leave me my breakfast from the basket!']
+   ],
+   bike:[
+     ['骑慢点，头盔还在我这儿！','Slow down! I’ve got the helmet!'],
+     ['我脚都没沾地，车就换人了！','I barely got my feet down!'],
+     ['你把车骑走，我骑啥子安？','What am I supposed to ride now?'],
+     ['我新换的坐垫，舒服不嘛？','How’s the new seat? Comfy?']
+   ],
+   race:[
+     ['不是说好进站才换人吗？','Driver swaps are in the pits!'],
+     ['我这圈成绩算哪个的？','Who gets my lap time?'],
+     ['你这超车，连车都省了！','Overtaking without a car? Clever!']
+   ]
+ };
+ const queues=new Map();
+ function reaction(c){
+   const kind=c.style===8?'bus':c.style===1||c.style===37?'taxi':c.style===15?'cycle':
+     c.def.open?'race':c.def.bike?'bike':'car';
+   let q=queues.get(kind);
+   if(!q){q={left:[],last:null};queues.set(kind,q)}
+   if(!q.left.length)q.left=reactions[kind].slice();
+   let i=Math.floor(Math.random()*q.left.length);
+   if(q.left[i]===q.last)i=(i+1)%q.left.length;
+   q.last=q.left.splice(i,1)[0];
+   return q.last[window.parkLanguage?.en?1:0]
+ }
  function released(s){
    const {c,d,driver:n}=s;
    const out=driverPose(s,1),loc=world(c,out.x,0,out.z);
@@ -155,7 +213,7 @@ const Takeover=(()=>{
    const a=atan2(c.x-n.x,c.z-n.z);
    Object.assign(n,{a,heading:a+PI,vx:0,vy:0,vz:0,panic:.94,look:1.91,wait:1.1,down:0,
                    tilt:0,wave:1.43,angry:3.44,stuck:0,speed:0,swim:false,follow:false});
-   say(n,d.bike?'哎，我的车！':d.bus?'还没到站呢！':'喂！我的车！',2.21)
+   say(n,reaction(c),2.21)
  }
  function tick(t){
    const s=job;if(!s)return false;

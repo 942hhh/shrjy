@@ -14,8 +14,11 @@
    [-8780,'人南立交'],[-7208,'成都南站'],[-6350,'天府立交'],[-5590,'金融城'],
    [-4380,'交子大道'],[-2430,'环球中心'],[102,'天府软件园'],[3400,'华阳'],
    [4780,'海洋公园'],[8300,'麓湖'],[11100,'天府中央商务区'],
-   [14590,'兴隆湖'],[16400,'科学城'],[18766,'南湾回转']
+   [14590,'兴隆湖'],[16400,'科学城'],[seaStart-114,'南湾回转']
  ];
+ // The northern extension also uses 天府大道北段. Only the continuous
+ // central corridor passes these stops in order.
+ const axialStreet=s=>boulevard(s.r.name)&&abs(s.x)<1650&&s.z>=axialStops[0][0]&&s.z<=axialStops.at(-1)[0];
  function axialTarget(s){
    const north=s.si<0;
    const stops=north?axialStops.slice().reverse():axialStops;
@@ -200,7 +203,7 @@
      for(const s of axes){
        if((++work&1023)===0)yield;
        if(s.r.link||!s.r.oneway||s.r.name.includes('辅')||s.k>2||
-          priority!==(boulevard(s.r.name)||/二环高架路|三环路/.test(s.r.name)))continue;
+          priority!==(axialStreet(s)||/二环高架路|三环路/.test(s.r.name)))continue;
        const turns=connectAt(s,false,true);
        if(turns.length!==1)continue;
        const b=turns[0];
@@ -240,7 +243,7 @@
      }
    }
    yield* exits(true);
-   const corridor=axes.filter(s=>boulevard(s.r.name)&&!s.r.link&&s.r.oneway&&abs(s.si)>.84)
+   const corridor=axes.filter(s=>axialStreet(s)&&!s.r.link&&s.r.oneway&&abs(s.si)>.924)
      .sort((a,b)=>Math.sign(a.si)-Math.sign(b.si)||a.z-b.z);
    for(const s of corridor){
      if(s.sign)continue;

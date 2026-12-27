@@ -44,10 +44,10 @@ function paint(s){
  const paid=st==='paid',talk=paid||st==='greet'||st==='order',zh=!window.parkLanguage.en;
  const step=['pack','setup','wait','walk','greet'].includes(st)?-1:st==='order'?0:['ready','pour'].includes(st)?1:
    ['bake','fill','burn'].includes(st)?2:st==='turn'||st==='fold'?3:st==='serve'||st==='give'?4:5;
- $('cakeCount').textContent='¥'+s.count*5;
+ $('cakeCount').textContent=Online.money(s.count*5);
  const order=$('cakeOrder');
- order.textContent=step>=0&&step<=4?taste(s.order):paid?say('已收款　+¥5','Paid  +¥5'):
-   st==='fault'?say('暂停营业','Stall closed'):s.count?(zh?'已卖 '+s.count+' 个':s.count+' sold'):say('五块钱一个','¥5 per cake');
+ order.textContent=step>=0&&step<=4?taste(s.order):paid?say('已收款　+','Paid  +')+Online.money(5):
+   st==='fault'?say('暂停营业','Stall closed'):s.count?(zh?'已卖 '+s.count+' 个':s.count+' sold'):say('每个 5 蓉币','5 Rongbi per cake');
  order.style.setProperty('--dot',step>=0&&step<=4?flavours[s.order][2]:'#f1b340');
  stars.hidden=step<0||step>4;
  stars.innerHTML=(zh?['选馅','倒蛋液','加馅','对折','递出']:['Pick','Pour','Fill','Fold','Give']).map((u,i)=>

@@ -49,27 +49,47 @@ function streetTrunk(x,z,w,h,color,spread,low,top){
 // an axis-aligned box. Keep their non-constant doubles in small pages and
 // create a mutable Matrix4 only when a part actually needs one.
 const compactDraws=!!(globalThis.parkMobileDevice||globalThis.parkMemorySaver);
+// Neighbouring windows, floors and trees share exact dimensions, axes
+// and elevations. Intern doubles within one page only. No rounding of
+// collision or repair transforms, and no city-wide table keeping old rows.
 let drawPage,drawCursor=0,drawRead;
+const drawValues=new Float64Array(8192),drawIndex=new Uint16Array(16384);
+const drawKey=new Float64Array(1),drawWords=new Uint32Array(drawKey.buffer);
+let drawCount=0;
+function drawValue(v){
+ drawKey[0]=v;
+ const slot=Math.imul(drawWords[0]^drawWords[1],0x9e3779b1)>>>18;
+ const id=drawIndex[slot]-1;
+ if(id>=0&&Object.is(drawValues[id],v))return id;
+ // A hash collision only costs an extra literal. Never alias two doubles.
+ drawIndex[slot]=drawCount+1;drawValues[drawCount]=v;return drawCount++
+}
 class CompactDraw{
  constructor(B,k,c,t,e){
    this.B=B;this.k=k;this.c=c;this.t=t;
    const n=e[1]||e[4]||e[6]||e[9]?12:e[2]||e[8]?8:6;
-   if(!drawPage||drawCursor+n>drawPage.length){
-     drawPage=new Float64Array(8192);drawCursor=0
+   if(!drawPage||drawCursor+n>drawPage.ids.length){
+     if(drawPage)drawPage.values=drawValues.slice(0,drawCount);
+     drawPage={ids:new Uint16Array(8192),values:drawValues};
+     drawIndex.fill(0);drawCount=drawCursor=0
    }
-   const a=this.source=drawPage,i=drawCursor;drawCursor+=n;
-   this.offset=i;this.size=n;
-   a[i]=e[0];a[i+1]=e[5];a[i+2]=e[10];a[i+3]=e[12];a[i+4]=e[13];a[i+5]=e[14];
-   if(n>6){a[i+6]=e[2];a[i+7]=e[8]}
-   if(n>8){a[i+8]=e[1];a[i+9]=e[4];a[i+10]=e[6];a[i+11]=e[9]}
+   this.source=drawPage;
+   const a=drawPage.ids,i=drawCursor;drawCursor+=n;
+   this.code=i*16+n;
+   a[i]=drawValue(e[0]);a[i+1]=drawValue(e[5]);a[i+2]=drawValue(e[10]);
+   a[i+3]=drawValue(e[12]);a[i+4]=drawValue(e[13]);a[i+5]=drawValue(e[14]);
+   if(n>6){a[i+6]=drawValue(e[2]);a[i+7]=drawValue(e[8])}
+   if(n>8){a[i+8]=drawValue(e[1]);a[i+9]=drawValue(e[4]);a[i+10]=drawValue(e[6]);a[i+11]=drawValue(e[9])}
  }
+ get size(){return this.code&15}
+ get height(){return this.source.values[this.source.ids[(this.code>>4)+4]]}
  write(e,p){
-   const a=this.source,i=this.offset;
-   e[p]=a[i];e[p+5]=a[i+1];e[p+10]=a[i+2];
-   e[p+12]=a[i+3];e[p+13]=a[i+4];e[p+14]=a[i+5];e[p+15]=1;
+   const {values:a,ids:b}=this.source,i=this.code>>4,n=this.size;
+   e[p]=a[b[i]];e[p+5]=a[b[i+1]];e[p+10]=a[b[i+2]];
+   e[p+12]=a[b[i+3]];e[p+13]=a[b[i+4]];e[p+14]=a[b[i+5]];e[p+15]=1;
    e[p+3]=e[p+7]=e[p+11]=0;
-   e[p+2]=this.size>6?a[i+6]:0;e[p+8]=this.size>6?a[i+7]:0;
-   if(this.size>8){e[p+1]=a[i+8];e[p+4]=a[i+9];e[p+6]=a[i+10];e[p+9]=a[i+11]}
+   e[p+2]=n>6?a[b[i+6]]:0;e[p+8]=n>6?a[b[i+7]]:0;
+   if(n>8){e[p+1]=a[b[i+8]];e[p+4]=a[b[i+9]];e[p+6]=a[b[i+10]];e[p+9]=a[b[i+11]]}
    else e[p+1]=e[p+4]=e[p+6]=e[p+9]=0
  }
  restore(matrix){this.write(matrix.elements,0);return matrix}
@@ -79,10 +99,10 @@ class CompactDraw{
    if(this.B.frames?.[this.k]===this)this.write(this.B.frames[this.k]=new Float32Array(16),0)
  }
  get m(){
-   if(this.size){this.detach();this.source=this.restore(M());this.size=0}
+   if(this.size){this.detach();this.source=this.restore(M());this.code=0}
    return this.source
  }
- set m(value){if(this.size)this.detach();this.source=value;this.size=0}
+ set m(value){if(this.size)this.detach();this.source=value;this.code=0}
 }
 // Valid only for an immediate, read-only inspection during construction.
 function originalElements(row){
@@ -99,7 +119,8 @@ function form(o,x,y,z,w,h,d,c,t=0,ry=0,rx=0,rz=0,u=1,v=1,ao=1,B=stat){
      ao+=w<d?32:16
    }else if(o.type==='floor'&&w>.65&&d>.65&&h<1.2)ao+=48
  }
- const mat=trs(m1,x,y,z,w,h,d,ry,rx,rz),leaf=o?.type==='tree',mul=o?.feature||o?.via==='jzHalo'||o?.via==='jinshang'?min(w,h,d)<.11?2:3:o?.type==='bridge'&&max(w,d)>2?3:o?.b?.kind==='frame'&&(o.type==='core'||o.type==='floor')?4:o?.b?.kind==='truss'?(max(w,d,h)>=1.37&&min(w,h,d)>.219?4:2):leaf?(o.draw.length===0?2:t===52?(o.draw.length===1||o.draw.length===9||w>=3.4?3:w>=1.8?2:1):0):o?.b&&!B.inside&&(o.type==='wall'&&max(w,d)*h>5||o.type==='floor'&&w*d>9&&o.l===o.b.levels-1||t>=64&&max(w,d)*h>=18&&min(h,max(w,d))>1)?4:0,k=B.add(mat,c,t,u,v,ao,mul);
+ const mat=trs(m1,x,y,z,w,h,d,ry,rx,rz),leaf=o?.type==='tree',mul=o?.feature||o?.via==='jzHalo'||o?.via==='jinshang'?min(w,h,d)<.11?2:3:o?.type==='bridge'&&max(w,d)>2?3:o?.b?.kind==='frame'&&(o.type==='core'||o.type==='floor')?4:o?.b?.kind==='truss'?(max(w,d,h)>=1.37&&min(w,h,d)>.219?4:2):leaf?(o.draw.length===0?2:t===52?(o.draw.length===1||o.draw.length===9||w>=3.4?3:w>=1.8?2:1):0):o?.b&&!B.inside&&(o.type==='wall'&&max(w,d)*h>5||o.type==='floor'&&w*d>9&&o.l===o.b.levels-1||t>=64&&max(w,d)*h>=18&&min(h,max(w,d))>1)?4:0;
+ const k=B.add(mat,c,t,u,v,ao,o?.via==='longquan'?railTier:mul);
  if(o&&k!==-1)o.draw.push(B.frames?.[k]??(compactDraws?new CompactDraw(B,k,c,t,mat.elements):{B,k,m:mat.clone(),c,t}));
  return o;
 }
@@ -179,6 +200,7 @@ function* citySteps(progress){
  if(typeof MaltCandy!=='undefined')MaltCandy.build();
  if(typeof EarCare!=='undefined')EarCare.build();
  if(typeof EnglandQuarter!=='undefined')yield* EnglandQuarter.finish();
+ if(typeof Christmas!=='undefined')Christmas.build();
  grid.seal?.();
  shadowDirty=reflectDirty=true;
 }

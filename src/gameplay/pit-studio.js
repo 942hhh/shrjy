@@ -92,7 +92,14 @@ const PitStudio=(()=>{
    30:['流线 MPV · 安静，长轴距，缓回弹','Electric MPV · quiet and softly sprung'],
    31:['双色长轴轿车 · 柔顺换挡，动力充足','Two-tone limousine · gentle shifts'],
    32:['电动直驱 · 即时扭矩，收油即减速','Electric · instant torque and regeneration'],
-   33:['俱乐部入门车 · 线性油门，易于控弯','Club kart · gentle and predictable']
+   33:['俱乐部入门车 · 线性油门，易于控弯','Club kart · gentle and predictable'],
+   41:['轻型踏板 · 窄弯轻松掉头','Touring scooter · nimble in tight turns'],
+   42:['重型巡航 · 低沉双缸，长轴距','Heavy cruiser · deep twin and long wheelbase'],
+   43:['双缸街车 · 中段提速，快速变向','Street twin · midrange punch and quick turn-in'],
+   44:['三缸仿赛 · 轻量车身，赛道定风翼','Track triple · light chassis and aero wings'],
+   45:['跨界踏板 · 长行程减震，可装全地形胎','ADV scooter · long travel and optional all-terrain tyres'],
+   46:['V4 仿赛 · 高转快排，双层定风翼','V4 superbike · quickshifter and biplane wings'],
+   40:['轻量后驱 · 轻拉手刹，反打收尾','Light RWD · tap the handbrake, then countersteer']
  };
  function panel(id){
    const f=drivingProfiles[id];

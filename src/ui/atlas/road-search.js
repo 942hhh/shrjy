@@ -27,6 +27,11 @@ const StreetFinder=(()=>{
    [1764,['郫县','郫都','郫都区','郫筒','郫县城区','望丛中路','Pidu','Pixian','Pitong']],
    [1765,['郫县西站','成灌西路','Pixian West']],
    [1766,['龙湖时代天街','时代天街','天润路','Longfor Times Paradise Walk']],
+   [80000000,['SA2西段','二绕西段','第二绕城高速西段','SA2 West','6th Ring West']],
+   [80000001,['SA2北段','二绕北段','第二绕城高速北段','SA2 North','6th Ring North']],
+   [80000002,['SA2东段','二绕东段','第二绕城高速东段','SA2 East','6th Ring East']],
+   [80000003,['SA2南段','二绕南段','第二绕城高速南段','SA2 South','6th Ring South']],
+   [80000004,['Shangshi Road']],[80000005,['Beihua Road']],[80000006,['Xinchangren Road']],[80000007,['Tianfu Avenue South Section 3']],
    [1969,['麦当劳','龙湖时代天街麦当劳','McDonalds','McDonald’s']],
    [1780,['银杏大道','电子科大银杏','成电银杏大道','UESTC Ginkgo Avenue']],
    [1781,['品学楼','品学楼B区','电子科大教学楼','阶梯教室','Pinxue','Pinxue Hall']],
@@ -43,8 +48,30 @@ const StreetFinder=(()=>{
    [1790,['校医院','电子科大医院','电子科技大学医院','清水河校区医院','UESTC Hospital']],
    [1791,['成电足球','电子科大足球场','清水河体育场','电子科大体育场','清水河田径场','UESTC Football']],
    [1792,['电子科大西门','电子科技大学西门','清水河西门','UESTC West Gate']],
+   [1609,['东郊记忆','成都舞台','东区音乐公园','红光电子管厂','Dongjiao Memory','Eastern Suburb Memory','Chengdu Stage']],
+   [1746,['东郊西门','东郊记忆西门','建设南支路4号','Dongjiao West Gate']],
+   [1747,['东郊成都墙','成都大字墙','大字墙','东郊记忆成都墙','北二门','Chengdu Wall']],
+   [1748,['三号仓','3号仓库','记忆长廊','Warehouse 3']],
+   [1749,['东郊南门','东郊记忆南门','红砖拱门','工业烟囱','Dongjiao South Gate']],
+   [1750,['东方红1519','东方红1519号','1519','绿皮车厢','东郊火车头','Locomotive Square']],
+   [1793,['九眼桥','一环路九眼桥','九眼桥北','九眼桥南','Jiuyan Bridge']],
+   [1794,['九眼桥酒吧街','丝管路','酒吧街','江风酒馆','吹牛骰','吹牛','摇骰子','大话骰','骰盅','Liar’s Dice',"Liar's Dice",'Jiuyan Bar Street','Siguan Road']],
+   [1795,['香格里拉','香格里拉大酒店','香格里拉中心','Shangri-La Chengdu']],
+   [1796,['新九眼桥','九孔桥','九孔石拱桥','New Jiuyan Bridge']],
+   [1797,['阳光新业','阳光新业中心','青和里','Sunshine Plaza']],
+   [1798,['兰桂坊','成都兰桂坊','兰桂坊成都','水津街','Lan Kwai Fong']],
+   [1799,['中海广场','九眼桥南中海广场','望江路中海广场','Zhonghai Plaza']],
+   [1715,['藤原豆腐店','藤原','豆腐店','龙泉山豆腐店','龙泉山藤原豆腐店','龙泉山顶','山泉镇','Fujiwara','Fujiwara Tofu Shop','Tofu Shop','Shanquan','Longquan Summit']],
+   [1987,['卖豆腐','收豆腐','山脚臭豆腐摊','碎豆腐','Sell tofu','Tofu buyer']],
+   [1986,['买豆腐','整块豆腐','藤原豆腐店柜台','Buy tofu','Fresh tofu']],
    [1683,['成电沙河','成电老校区','电子科大老校区','电子科大沙河','电子科技大学沙河校区','沙河校区','UESTC Shahe']],
    [1684,['四川大学','川大','川大望江','四川大学望江校区','望江校区','SCU Wangjiang']],
+   [1740,['川大双荷池','双荷池','川大学府广场','Twin Lotus Ponds']],
+   [1741,['川大基础教学楼','基础教学楼','基础楼','SCU Lecture Hall']],
+   [1742,['四川大学体育馆','川大体育馆','川大望江体育馆','SCU Arena','Wangjiang Stadium']],
+   [1743,['文华大道','川大银杏大道','川大南门','Wenhua Avenue','Ginkgo Walk']],
+   [1744,['听荷池','川大化学馆','川大钟亭','川大校史展览馆','SCU Lotus Pond']],
+   [1745,['四川大学博物馆','川大博物馆','川大东门','自然博物馆','SCU Museum']],
    [1685,['川大华西','华西校区','四川大学华西校区','华西坝','SCU West China']],
    [1686,['川大江安','四川大学江安校区','江安校区','SCU Jiangan',"SCU Jiang'an"]],
    [1770,['西财','西南财大','西南财经大学','西财东门','西南财大东门','财大东门','西南财经大学东门',
@@ -129,29 +156,40 @@ const StreetFinder=(()=>{
  function matches(raw,c,pois){
    const key=roadsByName.get(clean(raw))||clean(raw).replace(/^(g4202|成都绕城高速|绕城(高速)?公路|绕城高速|绕城)$/,'四环路');
    if(!key)return [];
+   const spot=key.replace(/打卡点?|取景点?|拍照点?|photo[- ]?spots?|check-?ins?/g,'');
    const alias=aliases.get(key.replace(/^成都市?/,'')),found=[];
    for(const p of pois){
+     if(spot!==key){
+       if(p.d.checkin&&p.d.aliases.some(s=>clean(s).includes(spot))){
+          const rank=clean(p.d.short)===spot||clean(p.d.name)===spot?-1:p.d.aliases.some(s=>clean(s)===spot)?0:1;
+          found.push({name:p.d.name,kind:AtlasPlaces.label(p.kind),p,gap:hypot(p.x-c.x,p.z-c.z),rank})
+       }
+       continue
+     }
      // 四中 and 4中 also occur inside 十四中 and 14中. A nearby campus
      // must not displace or masquerade as the requested school.
      if(alias===1647&&p.d.id===1646||alias===1646&&p.d.id===1647)continue;
      const k=clean(p.d.name),short=clean(p.d.short);
      const exact=k===key||short===key||(alias!=null&&p.d.id===alias);
      if(exact||k.includes(key)||short.includes(key)||p.d.aliases?.some(s=>clean(s).includes(key))||alternate.get(p.d.id)?.some(s=>s.includes(key)))found.push({name:p.d.name,kind:AtlasPlaces.label(p.kind),p,
-        gap:hypot(p.x-c.x,p.z-c.z),rank:exact?-1:k.startsWith(key)?.3:1.5})
+        gap:hypot(p.x-c.x,p.z-c.z),rank:exact?(p.d.checkin?-.8:-1):k.startsWith(key)?.3:1.5})
    }
-   for(const v of names().values())if(v.key.includes(key)){
+   if(spot===key)for(const v of names().values())if(v.key.includes(key)){
      let gap=Infinity;
      for(const s of v.segments)gap=min(gap,(s.x-c.x)**2+(s.z-c.z)**2);
      const rank=v.key===key?0:v.key.startsWith(key)?1:2;
      found.push({...v,rank,gap:sqrt(gap)})
    }
-   return found.sort((a,b)=>a.rank-b.rank||a.gap-b.gap||a.name.length-b.name.length).slice(0,22)
+   found.sort((a,b)=>a.rank-b.rank||a.gap-b.gap||a.name.length-b.name.length);
+   // A photo search lists the entire collection, including unvisited
+   // distant spots. Keep the short list for ordinary road matches.
+   return spot===key?found.slice(0,22):found
  }
  function connect(c,pois,select){
    const trigger=$('mapSearch'),box=$('roadSearch'),field=$('roadName'),results=$('roadMatches'),en=window.parkLanguage.en;
    const levels={'街面':'Street level','桥上':'Bridge','下穿':'Underpass','匝道':'Ramp','步行':'Footpath','园区':'Campus'};
    const level=hit=>en&&hit.segments?levels[hit.kind]||hit.kind:hit.kind;
-   const samples=['天府广场','科华南路','二环高架路','蜀峰 468','春熙路','绕城高速'];
+   const samples=['天府广场',en?'Photo spots':'打卡点','科华南路','二环高架路','蜀峰 468','春熙路','绕城高速'];
    let hits=[];
    function open(on){
      box.hidden=!on;trigger.setAttribute('aria-expanded',String(on));

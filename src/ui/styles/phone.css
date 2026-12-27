@@ -271,6 +271,31 @@ body:not(.padMode) .ios-pages::after{content:attr(data-hint);position:absolute;r
 #sheet #phoneSettings section button:is(:hover,:focus-visible):not(:disabled){background:#345372;border-color:#aaeadd}
 #sheet #phoneSettings section button:active:not(:disabled){transform:translateY(1px)}
 #sheet #phoneSettings section button:disabled{color:#c5d7e4}
+#sheet #phoneSettings .settingsList button{justify-content:flex-start;gap:clamp(8px,3cqw,12px);min-height:48px}
+#phoneSettings .settingsList svg{
+ flex:none;box-sizing:border-box;width:clamp(24px,9cqw,30px);height:clamp(24px,9cqw,30px);
+ border-radius:27%;padding:4px;fill:none;stroke:#fff;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round
+}
+#phoneSettings .settingsList button::after{
+ content:"";flex:none;width:7px;height:7px;margin:0 4px 0 auto;transform:rotate(-45deg);
+ border:solid #aac6d7;border-width:0 2px 2px 0
+}
+#sheet #phoneSettings [role=switch]{touch-action:pan-y;gap:6px;user-select:none;min-height:50px}
+#phoneSettings [role=switch] small{color:#c6dae7;font-weight:500;margin-left:auto}
+#phoneSettings [role=switch] i{
+ display:block;flex:none;box-sizing:border-box;width:40px;height:24px;border-radius:20px;
+ padding:3px;background:#536f85;box-shadow:inset 0 0 0 1px #acc6d9
+}
+#phoneSettings [role=switch] i::after{
+ content:"";display:block;width:18px;height:18px;background:#fff;border-radius:50%;box-shadow:0 1px 3px #09182361
+}
+#phoneSettings [aria-checked=true] small{color:#9bfbe1}
+#phoneSettings [aria-checked=true] i{background:#57dfbe;box-shadow:none}
+#phoneSettings [aria-checked=true] i::after{transform:translateX(16px);background:#103d3a}
+@media(prefers-reduced-motion:no-preference){
+ #phoneSettings [role=switch] i{transition:background-color .14s}
+ #phoneSettings [role=switch] i::after{transition:transform .14s ease}
+}
 #phoneSettings button kbd{font:700 12px/1 var(--num);padding:4px 6px;border:1px solid #cce5f359;background:#13283a;color:#b8eaef;border-radius:5px}
 #phoneSettings .lockTip{font-size:12px;line-height:1.42;text-align:left;margin:6px 5px 0;overflow-wrap:anywhere}
 #phoneSettings .jinMix{grid-template-columns:minmax(0,1fr);gap:6px;margin:3px 0 0}
@@ -342,13 +367,16 @@ body:not(.padMode) .ios-pages::after{content:attr(data-hint);position:absolute;r
 #sheet #phoneSettings .leaveRun button{color:#ffd1bf;background:#402c38}
 @media(orientation:landscape) and (max-height:430px){
  #sheet #phoneSettings section button{padding:7px 8px;min-height:38px}
+ #sheet #phoneSettings .settingsList button,#sheet #phoneSettings [role=switch]{padding-block:5px;min-height:42px}
  #phoneSettings{gap:10px}
 }
 
 #sheet #onQuickCash{display:none}
 @media(max-height:570px) and (orientation:landscape){
  #sheet .ds-desktop .ios-sys{display:none}
- #sheet #onQuickCash{display:block;min-width:0;width:auto;min-height:26px;padding:0 3px;font:bold 11px var(--num);color:#ffde82;background:#102336a6;border:0;box-shadow:none}
+ #sheet .ds-island:has(#onQuickCash){padding:0 4cqw}
+ #sheet .ds-island:has(#onQuickCash) .ios-notch{left:37%;width:23cqw}
+ #sheet #onQuickCash{display:block;min-width:0;width:auto;max-width:45cqw;min-height:26px;padding:0 3px;font:bold clamp(10px,5cqw,11px)/1.15 var(--num),sans-serif;white-space:normal;color:#ffde82;background:#102336a6;border:0;border-radius:9px;box-shadow:none}
  #sheet #onContent:has(#onBuddies){padding:6px;gap:5px}
  #onContent:has(#onBuddies)>.onNote{margin:0;font-size:11px}
  #sheet #onBuddies .onCard{padding:6px;margin:4px 0}

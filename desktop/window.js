@@ -2,6 +2,13 @@
 (()=>{
   if(window!==top||!window.chrome?.webview)return;
   const channel=chrome.webview,post=value=>channel.postMessage(value);
+  let fullscreen=false,receiveMouse;
+  window.parkDesktop=Object.freeze({
+    get fullscreen(){return fullscreen},
+    display:full=>post(full?'display:full':'display:window'),
+    mouse:(action,id)=>post('mouse:'+action+':'+id),
+    onMouse:fn=>{receiveMouse=fn}
+  });
   const offline=location.hostname==='chengdu-park.invalid';
   if(offline)window.RTCPeerConnection=undefined;
   const text=(cn,en)=>window.parkLanguage?.en||document.documentElement.lang==='en'?en:cn;
@@ -74,10 +81,18 @@
   },true);
   channel.addEventListener('message',({data})=>{
     if(typeof data!=='string')return;
-    const [key,value,available,load]=data.split(':');
+    const [key,value,a,b,c]=data.split(':');
+    if(key==='display'){
+      fullscreen=value==='full';dispatchEvent(new Event('park-display'));return
+    }
+    if(key==='mouse'){
+      try{receiveMouse?.(value,+a,+b,+c)}
+      finally{if(value==='move')post('mouse:ack:'+a)}
+      return
+    }
     if(key==='memory'){
       dispatchEvent(new CustomEvent('local-memory',{detail:{type:'local-memory',
-        totalMiB:+value,availableMiB:+available,load:+load}}));return;
+        totalMiB:+value,availableMiB:+a,load:+b}}));return;
     }
     if(key==='resume'){document.getElementById('joinOnline')?.click();return}
     if(key==='reinstall'){

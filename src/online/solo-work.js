@@ -2,7 +2,7 @@
 // room. All state, including the list of paid contacts, belongs to one run.
 let workShift=null,workMap=null,workSequence=0;
 function soloWork(id){
- if(!['sell','dev','cake','driver','takeout','jobs','boss'].includes(id))return false;
+ if(!['sell','dev','cake','driver','takeout','jobs','boss','jelly','sticks'].includes(id))return false;
  const u=soloUser();if(!u?.hp)return true;
  if(!workShift){
    const {stops,meals}=workMap??=soloWorkMap();
@@ -19,6 +19,7 @@ function soloWork(id){
  if(id==='sell')salesList();
  else if(id==='dev')commute();
  else if(id==='cake')cakeShop();
+ else if(id==='jelly'||id==='sticks')quayListing(id);
  else if(id==='driver')MotorNet.open('driver');
  else if(id==='boss')soloHunt(w);
  else soloDelivery(w,id==='takeout');
@@ -49,7 +50,7 @@ function soloCall(op,{i}){
  if(op!=='finish'||!v||v.i!==i||now<v.until)return false;
  if(!spendSolo(-5,'电话销售 · '+companyCalls[i][0])){notice('钱包已满');return false}
  q.called|=1<<slot;q.last=i;q.paused.delete(i);q.call=null;
- salesPaid({i,text:'电话销售 +5 元'});return true
+ salesPaid({i,text:'电话销售 +5 蓉币'});return true
 }
 // D4, third floor. The roster knows which desks or chairs actually survived.
 // Use the seat's own pose after assignment rather than a map centre.

@@ -20,7 +20,7 @@ const localSigns=[
   ['四川广播电视台','SCTV','#28334e','#e5efff']
 ];
 function* extraTextures(){
- const tiles=22,rows=23,n=lightScene?56:isTouch?92:184,h=lightScene?54:isTouch?89:178,C=document.createElement('canvas');C.width=n*tiles;C.height=h*rows;
+ const tiles=22,rows=23,n=retryScene?40:lightScene?56:isTouch?92:184,h=retryScene?39:lightScene?54:isTouch?89:178,C=document.createElement('canvas');C.width=n*tiles;C.height=h*rows;
  const g=C.getContext('2d');g.textAlign='center';g.textBaseline='middle';
  for(let i=0;i<tiles*rows;i++){
    g.save();g.translate(i%tiles*n,floor(i/tiles)*h);g.scale(n/512,h/512);g.beginPath();g.rect(0,0,512,512);g.clip();

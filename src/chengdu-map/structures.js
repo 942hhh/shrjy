@@ -46,13 +46,37 @@
    const over=CityProps.body(x,(h+seat)*.5,z,head,h-seat,w*1.9,0xb5b0a6,-rot);
    CityProps.tag(g,first,'pillar',x,bottom,z,w*1.86,h-bottom,0xbebbb0,over,p)
  }
+ function jiuyanDeck(s){
+   const {x,z}=CDData.jiuyan;
+   return hypot((s.a[0]+s.b[0])*.5-x,(s.a[1]+s.b[1])*.5-z)<80
+ }
+ function flowerBed(g,s,lod,u,v,y,b,i){
+   // Mesh and collision share the same destructible road-edge section.
+   const w=s.half;
+   for(const side of [-1,1]){
+     const k=w+side*.213;
+     panel(g,s,u,v,k,y,y+.51,b,b+.51,0x988978);
+     panel(g,s,u,v,k+side*.058,y+.51,y+.61,b+.51,b+.61,0xd2bea2);
+     panel(g,s,u,v,k+side*.096,y+.61,y+.95,b+.61,b+.95,0x3b6038);
+   }
+   bar(g,s,u,v,w-.31,w+.31,y+.95,b+.95,i%2?0x537d47:0x658142);
+   if(lod===3&&v-u>1.2){
+     const heading=atan2(s.si,s.co);
+     for(const t of [.19,.51,.81]){
+       const [x,h,z]=strip(s,mix(u,v,t),w-.107,mix(y,b,t));
+       box(g,x,h+.91,z,(v-u)*.247,.186,.42,heading,t===.51?0xe38791:0xbd4359);
+     }
+     panel(g,s,u+.19,v-.19,w-.277,y+.381,y+.443,b+.381,b+.443,0xffc86b,-3)
+   }
+ }
  function parapet(g,s,lod,side,start,stop,y,b){
    const n=max(1,round((stop-start)/3.6));
    for(let k=0;k<n;k++){
      const begin=mix(start,stop,k/n),end=mix(start,stop,(k+1)/n);
      const low=mix(y,b,k/n),high=mix(y,b,(k+1)/n);
      const first=g.index.length,v=(s.half+.07)*side;
-     concreteRail(g,s,lod,side,begin,end,low,high,k===0,k===n-1);
+     if(s.r?.jiuyan&&side>0&&jiuyanDeck(s))flowerBed(g,s,lod,begin,end,low,high,k);
+     else concreteRail(g,s,lod,side,begin,end,low,high,k===0,k===n-1);
      CityProps.rail(g,first,s,side,begin,end,strip(s,begin,v,low),strip(s,end,v,high),false)
    }
  }
@@ -135,6 +159,21 @@
      for(let u=l;u<r;u+=2.52){
        const e=min(u+2.52,r),lo=mix(y,b,u/d),hi=mix(y,b,e/d);
        const first=g.index.length,p=strip(s,u,v,lo);
+       if(s.r.jiuyan&&sign>0){
+         panel(g,s,u,e,v,lo+.13,lo+1.04,hi+.13,hi+1.04,0xb9ae97);
+         panel(g,s,u,e,v-.24,lo+.12,lo+1.04,hi+.12,hi+1.04,0xd3ccbb);
+         bar(g,s,u,e,v-.27,v+.034,lo+1.04,hi+1.04,0xf1e6cf);
+         if(lod===3){
+           const a=atan2(s.si,s.co);
+           box(g,p[0],p[1]+.12,p[2],.33,1.06,.42,a,0xddd2ba);
+           for(const offset of [-.255,.016]){
+             const d=(u+e)*.5,m=strip(s,d,v+offset,(lo+hi)*.5);
+             box(g,m[0],m[1]+.32,m[2],(e-u)*.68,.5,.05,a,0x978e7a)
+           }
+         }
+         CityProps.rail(g,first,s,sign,u,e,p,strip(s,e,v,hi),true);
+         continue
+       }
        panel(g,s,u,e,v,lo+.96,lo+1.08,hi+.96,hi+1.08,0x396566);
        if(lod===3){
          panel(g,s,u,e,v,lo+.58,lo+.64,hi+.58,hi+.64,0x678a86);
@@ -148,12 +187,15 @@
  function road(g,s,lod){
    if(s.r.traced||s.r.id===15196&&s.a[1]>=-4037)return;
    const {r,k,half:w,len:d}=s;
+   if(s.outerStop)outerStopDraw(g,s,lod);
    if(k<0){
-     g.plane(strip(s,0,-w,-1.2),strip(s,0,w,-1.2),strip(s,d,w,-1.2),strip(s,d,-w,-1.2),w,-4,s.off,d);
+     const h=roadWet.h;
+     g.plane(strip(s,0,-w,h),strip(s,0,w,h),strip(s,d,w,h),strip(s,d,-w,h),w,-4,s.off,d);
      if(lod>1)for(const sign of [-1,1]){
        panel(g,s,0,d,w*sign,-2.3,.17,-2.3,.17,0x968e7d);
        bar(g,s,0,d,w*sign,(w+2.1)*sign,.17,.17,0xc6bcaa)
      }
+     if(lod>1)JinjiangBanks.survey(g,s,lod);
      return
    }
    if(lod===1&&k>=6&&max(s.y,s.y+s.dy)<.3)return;
@@ -177,9 +219,9 @@
    const lift=.056;
    const y=s.y+lift,b=s.y+s.dy+lift;
    if(r.kind==='pedestrian'&&min(s.y,s.y+s.dy)>=-.05)return walkDeck(g,s,lod,w,y,b);
-   const lanes=s.butterfly&&min(...s.taper)>5?3:clamp(r.lanes,1,13);
+   const lanes=s.guidance?.lanes??s.sectionLanes??(s.butterfly&&min(...s.taper)>5?3:clamp(r.lanes,1,13));
    const style=lanes+k*16+(!r.oneway&&lanes>1?128:0)+(r.name==='二环高架路'&&lanes>=3?256:0)+(r.name.includes('快速公交')?1024:0)+(min(s.y,s.y+s.dy)<0?512:0);
-   const crossing=paveRoad(g,s,lod,style);
+   const crossing=paveRoad(g,s,lod,style+(r.jiuyan&&jiuyanDeck(s)?32768:0));
    if(lod===1)return;
    if(max(s.y,s.y+s.dy)>.07)overpass(g,s,lod,y,b);
    else if(min(s.y,s.y+s.dy)<-.01)underpass(g,s,y,b);
@@ -187,12 +229,13 @@
    if(lod===3&&signalStreet(s))for(const light of signals(s,crossing))drawSignal(g,s,light);
    if(lod===3&&s.board!==undefined)gantry(g,s);
    if(lod===3&&r.link)curvePosts(g,s,y,b);
-   if(lod===3&&k<=4&&!r.link&&min(y,b)>-.3){
+   if(lod===3&&k<=4&&!r.link&&!r.jiuyan&&min(y,b)>-.3){
      const spacing=k<=2?36:54;
      for(let i=spacing*.5+ceil((s.off-spacing*.5)/spacing)*spacing-s.off;i<d;i+=spacing){
        if(s.j0&&i<10||s.j1&&d-i<10||s.board!==undefined&&abs(i-d*.5)<6||crossing.some(([a,b])=>i>a-2&&i<b+2))continue;
        const sign=r.oneway?1:round((s.off+i)/spacing)%2?1:-1;
        const pos=strip(s,i,(w+(max(y,b)>.36?.018:.87))*sign,mix(y,b,i/d));
+       if(courtLane(s,pos[0],pos[2],1.5))continue;
        const high=k<=2?9.21:6.91;
        // Ground-level posts can reach through the next deck. Test the full
        // shaft and the projecting arm, including the thickness of the slab.

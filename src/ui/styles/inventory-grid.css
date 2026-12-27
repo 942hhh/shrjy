@@ -94,3 +94,69 @@
  #packDetail p{display:inline;font-size:10px;margin-left:9px}#packDetail strong{font-size:12px}
  #sheet .packWindow footer button,#sheet #packClose{min-height:24px;font-size:11px}
 }
+/* Keep the live shortcuts, outfit, item description and exit in view while
+   the collection scrolls. The room's compact grid keeps its original layout. */
+#sheet.pack .packWindow.largePack{
+ display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:min(790px,calc(100dvh - var(--trayGap,0px) - 12px));overflow:hidden
+}
+#sheet .largePack #packSurface,#sheet .largePack .wearItems{min-height:0}
+#sheet .largePack .wearItems{display:flex;flex-direction:column}
+#sheet .largePack #packGrid{flex:1;min-height:0;grid-template-rows:auto auto minmax(0,1fr)}
+#sheet .largePack #packGrid .pkCell{aspect-ratio:1.18}
+#sheet .largePack #packGrid .pkCell.quick{margin:0}
+#sheet .largePack #packGrid .pkCell[hidden],#sheet #packShelf:has(.pkCell:not([hidden])) .packEmpty{display:none}
+#sheet .largePack #packGrid .packTabs{
+ display:flex;gap:var(--pkGap);grid-column:1/-1;padding:2px 0;border-bottom:1px solid #a0cfde33
+}
+#sheet .largePack #packGrid .packTabs button{
+ flex:1;min-width:0;padding:7px 0;min-height:0;border:0;border-radius:7px;
+ font-size:clamp(11px,1vw,14px);line-height:1.15;white-space:nowrap;color:#bcd5eb;background:#16263a
+}
+#sheet .largePack #packGrid .packTabs button[aria-pressed=true]{background:#91efda;color:#163644}
+#packShelf{
+ display:grid;grid-column:1/-1;grid-template-columns:repeat(var(--packCols,10),minmax(0,1fr));gap:var(--pkGap);
+ grid-auto-rows:max-content;align-content:start;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:none;
+ padding:3px;scrollbar-width:thin;scrollbar-color:#7bbbad #112438;scroll-padding:4px
+}
+#packShelf .packEmpty{grid-column:1/-1;font-size:13px;text-align:center;padding:12px;color:#b6cce0}
+#sheet #packShelf .pkCell:has(.packModel) i{inset:4% 4% 27%}
+#sheet #packShelf .pkCell:has(.packModel) em{top:3%;bottom:auto}
+#packShelf .packModel{
+ position:absolute;left:0;right:0;bottom:3%;font:700 clamp(9px,.86vw,12px)/1.18 var(--num);
+ color:#ecf6ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;text-shadow:0 1px 3px #020819
+}
+#sheet .largePack #packDetail{flex:none;min-height:64px;margin-top:10px}
+#sheet .largePack #packDetail p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+@media(max-height:650px),(max-width:780px){
+ #sheet .largePack #packGrid .packTabs button{font-size:11px;padding:5px 0}
+ #sheet .largePack #packDetail{min-height:44px;margin-top:6px}
+ #sheet .largePack #packDetail p{-webkit-line-clamp:1;margin-top:1px}
+ #sheet .largePack .packCaption{padding:4px 0;font-size:11px}
+ #sheet .largePack #packShelf .packModel{font-size:9px}
+ #sheet .largePack #packMoney{font-size:13px}
+}
+@media(max-height:449px){
+ #sheet.pack[data-live] .packWindow.largePack{width:min(98vw,179dvh);height:calc(100dvh - var(--trayGap,0px) - 6px)}
+ #sheet .largePack #packGrid .packTabs{padding:0}
+ #sheet .largePack #packGrid .packTabs button{font-size:10px;padding:4px 0}
+ #sheet .largePack #packDetail{min-height:30px;margin-top:3px}
+ #sheet .largePack #packDetail strong{font-size:12px}
+ #sheet .largePack #packDetail small{font-size:10px;margin-left:5px}
+ #sheet .largePack #packDetail p{margin:0;font-size:10px}
+ body:has(#battle.handheld) #sheet.pack .largePack #packGrid #packShelf .pkCell{aspect-ratio:1.12}
+ #sheet .largePack #packShelf .pkCell:has(.packModel) i{inset:2% 1% 27%}
+ #sheet .largePack #packShelf .pkCell:has(.packModel) em{display:none}
+}
+@media(max-width:650px){
+ #sheet .largePack #packGrid{--packCols:7;grid-template-columns:repeat(9,minmax(0,1fr))}
+ #sheet .largePack #packGrid .pkCell{min-height:24px}
+ #sheet.pack .largePack footer{gap:5px}
+ #sheet.pack .largePack footer button,#sheet.pack .largePack footer #wearShop{width:auto;min-width:0;padding-inline:6px;font-size:11px}
+ #sheet.pack .largePack footer #packMoney{font-size:11px}
+ #sheet.pack .largePack #packGrid .packTabs button{font-size:10px}
+ #sheet.pack .largePack #packGrid .packTabs button[data-category="craft"]{flex:1.4}
+}
+@media(max-width:620px) and (min-height:450px){
+ #sheet .largePack #packSurface{grid-template-rows:auto minmax(0,1fr)}
+ #sheet .largePack #packSurface #wearBench{height:min(24dvh,170px)}
+}

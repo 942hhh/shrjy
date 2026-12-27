@@ -18,8 +18,7 @@ const Mahjong=(()=>{
  }
  function balance(){
    if(practice())return '<span class="teaBank" translate="no">'+practiceText()+'</span>';
-   if(network)return '<span class="teaBank">¥ '+fmt(Online.me.cash)+'</span>';
-   return '<span class="teaBank"><i>金</i> '+fmt(money(guard))+'</span>'
+   return '<span class="teaBank">'+ItemPrice.note+' <span>'+Online.money(network?Online.me.cash:money(guard))+'</span></span>'
  }
  function settle(){
    if(game.phase!=='end'||game.paid)return;
@@ -49,15 +48,15 @@ const Mahjong=(()=>{
      '<p>四组顺子或刻子加一对将，或者七对。自摸、碰碰胡、每根、杠上花、杠上炮、抢杠胡各加一番，清一色、七对、金钩钓各加两番。每番翻倍，最高 16 倍。</p>'+
      '<p>明杠点杠者付两份，暗杠各付两份，补杠各付一份。自摸由仍在打的各家付，点炮由一家付，可一炮多响。胡了离场，其余人接着打。</p>'+
      '<p>三家胡或牌墙摸完结算。流局查花猪、查大叫，未听者退杠分。'+
-      (network?'联网牌局不会暂停，超时由电脑出牌。'+(network.fee?'只用游戏币，每人本局输赢上限 '+network.fee+' 元。':'本局不计收支。'):practice()?practiceText():'金币仅在本局游戏有效。')+
+      (network?'联网牌局不会暂停，超时由电脑出牌。'+(network.fee?'每人本局最多输赢 '+Online.money(network.fee)+'。':'本局不计收支。'):practice()?practiceText():'蓉币仅在本局游戏有效。')+
       '</p><footer>'+button('back','知道了','teaHot')+'</footer>');
-   if(network&&dialog==='leave')return pane('要先离桌吗？','<p>电脑将接手你的牌。'+(network.fee?'离桌后预留的 '+network.fee+' 元不再返还。':'')+'</p><footer>'+button('back','继续打','teaHot')+button('settle','确认离桌')+'</footer>');
+   if(network&&dialog==='leave')return pane('要先离桌吗？','<p>电脑将接手你的牌。'+(network.fee?'离桌后预留的 '+Online.money(network.fee)+'不再返还。':'')+'</p><footer>'+button('back','继续打','teaHot')+button('settle','确认离桌')+'</footer>');
    if(practice()&&dialog==='leave')return pane('要先离桌吗？','<p>'+practiceText()+'</p><footer>'+button('back','继续打','teaHot')+button('endPractice','确认离桌')+'</footer>');
    if(dialog==='leave')return pane('要先离桌吗？','<p>余下的牌由电脑代打，本局输赢正常结算。</p><footer>'+button('back','接着打','teaHot')+button('settle','代打结算')+'</footer>');
    if(!game)return pane('血战到底',
      '<p>四川麻将　·　四人局　　'+balance()+'</p><div class="teaUnit" role="group" aria-label="选择底分">'+
      B.base.map(v=>button('unit'+v,ItemPrice.tag(v,money(guard),String,'coins'),unit===v?'teaHot':'','aria-pressed="'+(unit===v)+'"')).join('')+
-     '</div><p>每份 '+ItemPrice.tag(unit,money(guard),String,'coins')+' 金币　·　四番封顶</p><footer>'+(table.o.houseTable?button('leave','离桌'):button('retrieve','收回麻将桌'))+
+     '</div><p>每份 '+ItemPrice.tag(unit,money(guard),String,'coins')+' 蓉币　·　四番封顶</p><footer>'+(table.o.houseTable?button('leave','离桌'):button('retrieve','收回麻将桌'))+
      button('go','开打','teaHot',unit>money(guard)?'disabled':'')+'</footer>');
    if(game.phase==='end')return result();
    return ''
@@ -293,7 +292,7 @@ const Mahjong=(()=>{
    if(!game||!view||gate!=='mahjong')return;
    if(network&&Online.me&&shownCash!==Online.me.cash){
      shownCash=Online.me.cash;
-     for(const el of room.querySelectorAll('.teaBank'))el.textContent='¥ '+fmt(shownCash)
+     for(const el of room.querySelectorAll('.teaBank>span'))el.textContent=Online.money(shownCash)
    }
    // Resolve two simultaneous presses deterministically after the peer
    // pose arrives, without creating a second paid room or a seat lease.

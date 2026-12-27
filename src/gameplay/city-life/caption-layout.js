@@ -6,19 +6,22 @@ function avoidHUD(state,x,y,w,h,edge,pad){
  const event=$('satHud')?.hidden===false,shore=$('shoreChoices')?.hidden===false;
  const seat=!!player.stool,ride=vehicle?($('energyWarning')?.hidden===false?2:1):0,wide=W>1010&&H>580&&!seat&&!thumb;
  const play=$('streetPlay'),action=$('streetAction'),prompt=$('promptBar');
+ const extra=$('nearbyActions'),nearby=extra&&!extra.hidden;
  const alt=$('flipExtra'),flip=alt&&!alt.hidden,game=play&&!play.hidden;
  const button=(action&&!action.hidden?(action.style?.transform||'on')+(action.streetMeasure||''):'')+
-    (game?'|play':'')+(flip?'|flip':'');
+    (game?'|play':'')+(flip?'|flip':'')+(nearby?'|'+extra.layout:'');
  const hint=prompt&&!prompt.hidden&&prompt.textContent;
+ const taxi=state.taxi&&($('streetRide')?.dataset?.mode||'ride');
  state.avoidJump=false;
  // Pick-ups can post a tip while a driver or pedestrian is already
  // talking. Re-read only when the stack or its position changes.
- if(wide&&!count&&!sight&&!event&&!shore&&!button&&!hint){state.panels=null;return [x,y]}
+ const cup=state.pass&&state.heat;
+ if(wide&&!cup&&!taxi&&!count&&!sight&&!event&&!shore&&!button&&!hint){state.panels=null;return [x,y]}
  const anchor=count?feed.style?.getPropertyValue?.('--tip-y'):'';
  if(!state.panels||state.w0!==W||state.h0!==H||state.seat!==seat||state.ride!==ride||state.touch!==touchUI||state.shore!==shore||sim>state.readBy||
-    state.button!==button||state.hint!==hint||state.sight!==sight||state.event!==event||
+    state.button!==button||state.hint!==hint||state.taxiMode!==taxi||state.sight!==sight||state.event!==event||
     state.thumb!==thumb||state.tipCount!==count||state.lastTip!==last||state.tipAnchor!==anchor){
-   state.button=button;state.hint=hint;
+   state.button=button;state.hint=hint;state.taxiMode=taxi;
    state.sight=sight;state.thumb=thumb;state.event=event;state.shore=shore;
    state.w0=W;state.h0=H;state.seat=seat;state.ride=ride;state.touch=touchUI;state.readBy=sim+.52;
    state.tipCount=count;state.lastTip=last;state.tipAnchor=anchor;
@@ -26,18 +29,33 @@ function avoidHUD(state,x,y,w,h,edge,pad){
    // A side bubble can be wider than half a tall phone's viewport. Reserve
    // the reticle immediately, including its short visual assist after a shot.
    if(sight)state.panels.push({l:W*.5-w-25,r:W*.5+w+25,t:H*.5-h*.5-27,b:H*.5+h*.5+27,sight:true});
+   if(cup)for(const b of CupView.panels())state.panels.push({
+     l:b.x-b.width-w,r:b.x+b.width+w,t:b.y-b.h-h/2,b:b.y+h/2,tip:true,tray:true
+   });
    const hud=wide?[]:['heroTray','wearOpen','armory','atlasQuick','leisureCard','belt','streetPan',
        'waveBadge','raidNav','onWalletHud','nextWave','fireTouch','aimTouch','roadBrake','roadGas','leap','mobTalk','stick','streetTask',
        'mobBoard','boss','warning'];
    // The picnic E and secondary bottle control can appear together.
    // The latter is directly over a seated player's head on short screens.
    if(button)hud.push('streetAction');
+   if(nearby)hud.push('nearbyActions');
    if(game)hud.push('streetPlay');
    if(flip)hud.push('flipExtra');
    if(hint)hud.push('promptBar');
    if(count)hud.push('onToasts');
    if(event)hud.push('satHud');
    if(shore)hud.push('shoreChoices');
+   if(taxi){
+     hud.push('streetRide','mn-dash','speedBox');
+     // The skip control floats above its dashboard on compact touch screens.
+     // Its own bounding box can sit entirely outside the parent panel.
+     for(const [id,selector] of [['streetRide','[data-curb="skip"]'],['mn-dash','[data-mn="skip"]']]){
+       const parent=$(id),skip=parent?.querySelector?.(selector);
+       if(!skip||skip.hidden||parent.hidden)continue;
+       const b=skip.getBoundingClientRect();
+       if(b.width&&b.height)state.panels.push({l:b.left-w-7,r:b.right+w+7,t:b.top-h/2-8,b:b.bottom+h/2+12,sight:true,tip:true})
+     }
+   }
    for(const id of hud){
      const el=$(id);
      if(!el||el.hidden||!el.getBoundingClientRect)continue;
@@ -49,7 +67,7 @@ function avoidHUD(state,x,y,w,h,edge,pad){
        const cx=(b.left+b.right)*.5;
        state.panels.push({l:cx-half-w-7,r:cx+half+w+7,t:b.top-h/2-8,b:b.bottom+h/2+12,
          tray:id==='heroTray'||id==='wearOpen',
-         tip:id==='onToasts'||id==='streetAction'||id==='streetPlay'||id==='promptBar'||id==='flipExtra'})
+         tip:id==='onToasts'||id==='streetAction'||id==='streetPlay'||id==='promptBar'||id==='flipExtra'||id==='streetRide'||id==='mn-dash'})
      }
    }
  }

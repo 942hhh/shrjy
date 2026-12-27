@@ -1,7 +1,7 @@
  // Buyers stay in the street. Movement interrupts the order through the
  // ordinary food action, including its online cancellation and receipt.
  const heji=(()=>{
-   let shop,swufe,burger;
+   let shop,swufe,burger,bar;
    const flavours=[
      ['肉松沙拉','Pork floss & mayo',0],['奶油肉松','Cream & pork floss',0],
      ['麻辣牛肉绍子','Spicy beef mince',3],['白糖芝麻','Sugar & sesame',4]
@@ -21,7 +21,8 @@
    function register(menu,english,visits,choices){
      const [x,z,a,dish,title,price,hp,energy]=menu.row;
      const counter={x,z,y:.56,get dead(){
-       return !!CDPlaces.frontages.get(menu.wing)?.lots[0]?.down
+       const lot=CDPlaces.frontages.get(menu.wing)?.lots[0],pt=menu.support;
+       return !!(lot?.down||pt&&(!lot||lot.ruptures?.some(q=>abs(pt.x-q.x)<=q.r&&abs(pt.y-q.y)<=q.r&&abs(pt.z-q.z)<=q.r)))
      }};
      const s=sin(a),c=cos(a);
      return Object.assign(addOutdoorSeat(counter,a,title),{heji:true,swufe:menu===hejiMenu.swufe,mealId:menu.id,english,visits,choices,dish,price,hp,energy,kind:'food',
@@ -31,31 +32,44 @@
      shop=register(hejiMenu,'Heji Egg Cake','hejiVisits',flavours);
      swufe=register(hejiMenu.swufe,'SWUFE East Gate Egg Cake','swufeVisits',campus);
      burger=register(hejiMenu.uestc,'McDonald’s','burgerVisits',[['双层牛肉堡','Double burger',0]]);
-     burger.burger=true
+     burger.burger=true;
+     bar=register(hejiMenu.jiuyan,'Jiangfeng · Plum wine','plumVisits',[['青梅酒','Plum wine',0]]);
+     bar.wine=true;bar.verb='买酒'
    }
-   const find=id=>id===hejiMenu.id?shop:id===hejiMenu.swufe.id?swufe:id===hejiMenu.uestc.id?burger:null;
+   const find=id=>id===hejiMenu.id?shop:id===hejiMenu.swufe.id?swufe:id===hejiMenu.uestc.id?burger:id===hejiMenu.jiuyan.id?bar:null;
+   const recipe=p=>p.wine?hejiMenu.jiuyan:p.burger?hejiMenu.uestc:hejiMenu;
    const lang=()=>Number(window.parkLanguage.en);
    const flavour=p=>p.choices[(guard?.[p.visits]||0)%p.choices.length];
    function offer(p){
-     const en=lang(),cost=Online.active?'¥'+p.price:p.price+(en?' coins':' 金币');
+     const en=lang(),cost=Online.money(p.price);
+     if(p.wine)return (en?'Plum wine':'青梅酒')+' · '+cost+(en?' · Tipsy for 12 s':' · 微醺 12 秒');
      if(p.burger)return (en?'Double burger':'双层牛肉堡')+' · '+cost+(en?' · Fullness +8 · Energy +2':' · 饱腹 +8 精力 +2');
      return (en?p.english:p.title)+' · '+flavour(p)[en]+' · '+cost
    }
    function order(p){
      if(!liveStop(p)||p!==find(p.mealId)||blip(player,p)>p.reach+.2)return;
+     if(p.wine&&(stationCD(p)>0||!stationClear(p)))return;
      if(Online.active){
        if(Online.me.cash<p.price)return toast('余额不足');
        return FieldNet.meal(p.mealId)
      }
-     if(Mahjong.money(guard)<p.price)return toast('金币不足');
-     const menu=p.burger?hejiMenu.uestc:hejiMenu;
+     if(Mahjong.money(guard)<p.price)return toast('蓉币不足');
+     const menu=recipe(p);
      eating(p.mealId,null,menu.prepMs+menu.biteMs)
    }
    function begin(q){
-     q.flavour=flavour(q.p);q.prep=(q.p.burger?hejiMenu.uestc:hejiMenu).prepMs/1000;
+     q.flavour=flavour(q.p);q.prep=recipe(q.p).prepMs/1000;
      update(q)
    }
    function update(q){
+     if(q.p.wine){
+       q.bites=clamp((q.age-q.prep)/(q.duration-q.prep));
+       q.takeGlass=clamp((q.age/q.prep-.56)*2.7)*clamp(1-(q.age-q.prep)/.27);
+       q.armReach=clamp(blip(q,q.p.o)-.49,.332,.67);
+       q.cooking=q.age<q.prep?(lang()?'Pouring':'倒酒中'):'';
+       q.line=lang()?'A little tart, then sweet. Enjoy the river breeze.':'先酸后甜，慢慢喝，出门吹吹江风。';
+       return
+     }
      if(q.p.burger){
        q.bites=clamp((q.age-q.prep)/(q.duration-q.prep));
        q.cooking=q.age<q.prep?(lang()?'Picking up':'取餐中'):'';
@@ -78,6 +92,7 @@
        guard.hejiPaid=order
      }else if(q?.p!==p||q.resolved)return false;
      guard.energy=(guard.energy||0)+p.energy;
+     if(p.wine)guard.plumAt=guard.time;
      if(p.burger)guard.fullness=(guard.fullness||0)+8;
      guard[p.visits]=(guard[p.visits]||0)+1;
      return true
@@ -85,14 +100,16 @@
    function cooling(until){
      if(shop)shop.cooldown=until;
      if(burger)burger.cooldown=until;
+     if(bar)bar.cooldown=until;
      if(swufe)swufe.cooldown=until
    }
    function draw(){
      if(!shop||!guard||Online.arena||abs(camera.position.y)>27)return;
-     const p=blip(camera.position,shop)<=50?shop:blip(camera.position,swufe)<=50?swufe:null;
+     const p=blip(camera.position,shop)<=50?shop:blip(camera.position,swufe)<=50?swufe:
+       blip(camera.position,bar)<=32?bar:null;
      if(!liveStop(p))return;
-     const q=player?.stool;
-     CakeCart.drawShop(p,q?.p===p?q:null)
+     const q=player?.stool?.p===p?player.stool:null;
+     if(p===bar)pourPlum(p,q);else CakeCart.drawShop(p,q)
    }
-   return {get burger(){return burger},get shop(){return shop},get swufe(){return swufe},install,find,order,offer,begin,update,reward,cooling,draw}
+   return {get bar(){return bar},get burger(){return burger},get shop(){return shop},get swufe(){return swufe},install,find,order,offer,begin,update,reward,cooling,draw}
  })();

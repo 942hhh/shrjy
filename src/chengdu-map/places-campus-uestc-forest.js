@@ -8,6 +8,35 @@
    [0xb38230,0xdca629,0xe7be3f,0xffdb79],
    [0x885030,0xb36635,0xcd8344,0xd79d5d]
  ];
+ // Store only occupied grid cells, clearance offsets and grove class.
+ // Coordinate seeds keep crowns identical across clients, seasons and LOD.
+ // Paths and destructible trunk addresses do not depend on the canopy.
+ function* campusTrees(){
+   const alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+   let cell=-1,at=0,bits=0,word=0;
+   // Decode as we plant, without keeping a second copy of the plan.
+   function byte(){
+     while(bits<8){word=(word<<6)|alphabet.indexOf(grovePlan[at++]);bits+=6}
+     bits-=8;return (word>>>bits)&255
+   }
+   while(at<grovePlan.length&&grovePlan[at]!=='='){
+     let gap=0,shift=0,part;
+     do{part=byte();gap|=(part&127)<<shift;shift+=7}while(part>=128);
+     cell+=gap+1;
+     const tile=byte(),jitter=tile%49;
+     const x=cell%197*8-650+jitter%7,z=Math.floor(cell/197)*8-1398+Math.floor(jitter/7);
+     let seed=Math.imul(x+768,73856093)^Math.imul(z+1450,19349663)^317531;
+     seed=Math.imul(seed^(seed>>>16),0x7feb352d);
+     seed=Math.imul(seed^(seed>>>15),0x846ca68b);
+     seed=(seed^(seed>>>16))>>>0;
+     const tall=tile>=49&&(seed&255)<54,h=(tall?23:10)+(seed>>>8)%11;
+     const near=Math.abs(x-26)<172&&z> -480&&z<316;
+     const kind=(seed>>>17)%(near?101:72);
+     let species=kind<19?0:kind<40?1:kind<49?2:kind<(near?78:58)?3:kind<(near?94:65)?4:5;
+     if(tall&&species>3)species=2;
+     yield (x+768)|((z+1450)<<11)|((h-6)<<22)|(species<<27)
+   }
+ }
  function* qForest(){
    const cells=new Map(),groves=model.uestc.groves=[];
    for(const [i,row] of campusWalks.entries()){
@@ -21,7 +50,7 @@
      }
      if(i%68===67)yield
    }
-   for(const b of woodland){
+   for(const b of campusTrees()){
      const x=(b&2047)-768,z=(b>>11&2047)-1450,key=(x>>8)*16+(z>>8);
     // Keep the paved approach to the north court and the hospital clear.
     const u=(x-51.81+z+750.44)*.70710678-59.574,v=(z+750.44-x+51.81)*.70710678;
@@ -42,8 +71,8 @@
      target=buf;yield
    }
  }
- function forestTree(x,z,h,kind){
-   const start=target.i.length,t=.5+.5*sin(x*2.114+z*.548),p=forestPalette[kind],pine=kind===2;
+ function forestTree(x,z,h,kind,foliage){
+   const start=target.i.length,t=.5+.5*sin(x*2.114+z*.548),p=foliage||forestPalette[kind],pine=kind===2;
    const r=.105+h*.0102,d=pine?3.05+t*1.8:3.22+.177*h+t*1.21,bottom=pine?.221:.364;
    const bark=kind===5?0x816248:0x644b38;
    drum(x,z,0,h*.56,r*1.22,r*.644,bark,0,4,1,false,t);

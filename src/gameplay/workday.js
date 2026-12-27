@@ -59,7 +59,7 @@ const Workday=(()=>{
    Object.assign(player.stool,{x,z,base,yaw:-a,office:true,next:Infinity});
    if(trip)player.stool.back=[x+.7*sin(a),z+.7*cos(a),base];
    seat=p;summary=null;provider='codex';corner=chat=false;paidReply=0;logLine='';nextPaint=0;
-   opening=trip?(trip.reassigned?UI.text('已调到附近空位'):UI.text('已到你的工位'))+'　·　'+UI.text('车费')+' ¥'+trip.fee:'';
+   opening=trip?(trip.reassigned?UI.text('已调到附近空位'):UI.text('已到你的工位'))+'　·　'+UI.text('车费')+' '+Online.money(trip.fee):'';
    sending=false;messaged=hasGD(state());zoomAt=performance.now();
    openSheet('deskPC','<section id="pcMonitor" role="dialog" aria-label="乐狗研发工作台"></section>');
    $('pcMonitor').onclick=e=>{
@@ -203,7 +203,7 @@ const Workday=(()=>{
    const root=$('pcMonitor');if(!root)return;
    const w=state(),busy=w.until>time(),n=summary?tasks.length:w.step-(busy?1:0),task=tasks[n];
    lastPage=pageID();
-   const mustReply=w.step>=2&&!(w.side&3),pay=Online.active?'¥100':UI.text('100 金币');
+   const mustReply=w.step>=2&&!(w.side&3),pay=Online.money(100);
    const action=summary?'<div class="pc-wage"><small>乐狗电子工资单　/　本班结清</small><strong>+'+pay+'</strong>'+
     '<b>18:21　·　DOG-996　✓</b><p>下班按钮测试通过。测试同学点完就走了，报告你来写。</p>'+btn('again','下一班')+'</div>':
     busy?'<div class="pc-wait"><i></i><span>'+UI.text('Codex 正在运行')+'</span><small>离座后继续工作</small></div>':

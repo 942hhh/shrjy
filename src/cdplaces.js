@@ -1,5 +1,7 @@
 // Landmarks use the same local metre grid as CDData. No dependency on destructible
 // parcel IDs or the street-object broad phase. Geometry is batched by site and LOD.
+/* @include chengdu-map/cut-contact.js */
+/* @include chengdu-map/places-campus-scu-mobility.js */
 const CDPlaces=(()=>{
  const marks=[],sites=[],signs=[],footpaths=[],twice=Math.PI*2;
  const gold=0xeebc53,lamp=0xffcc79,cream=0xf0e9d4,glass=0x577787,
@@ -87,14 +89,27 @@ const CDPlaces=(()=>{
      /* @include chengdu-map/places-campus-uestc-xuanbang.js */
      /* @include chengdu-map/places-campus-uestc-sports.js */
      /* @include chengdu-map/places-campus-uestc-district.js */
-     return {sections,replaced,drawMap,walkLinks,interiors,dormitories,commons,campusTrips}
+     return {sections,replaced,drawMap,walkLinks,interiors,dormitories,commons,campusTrips,campusFrame,forestTree}
    })();
    const scu=(()=>{
      /* @include chengdu-map/places-campus-scu.js */
      /* @include chengdu-map/places-campus-scu-wangjiang.js */
+     /* @include chengdu-map/places-campus-scu-retained.js */
+     const wangjiangPark=(()=>{
+       /* @include chengdu-map/places-campus-scu-courts.js */
+       /* @include chengdu-map/places-campus-scu-facades.js */
+       /* @include chengdu-map/places-campus-scu-grounds.js */
+       /* @include chengdu-map/places-campus-scu-promenades.js */
+       /* @include chengdu-map/places-campus-scu-stadium.js */
+       /* @include chengdu-map/places-campus-scu-west.js */
+       /* @include chengdu-map/places-campus-scu-history.js */
+       /* @include chengdu-map/places-campus-scu-museum.js */
+       /* @include chengdu-map/places-campus-scu-east.js */
+       return {sections:campusSteps,northSquare,draw:drawCampus}
+     })();
      /* @include chengdu-map/places-campus-scu-huaxi.js */
      /* @include chengdu-map/places-campus-scu-jiangan.js */
-     return {sections,replaced,drawMap,walkLinks}
+     return {sections,replaced,drawMap,walkLinks,wangjiangWing}
    })();
    const ringSites=(()=>{
      /* @include chengdu-map/places-secondring.js */
@@ -119,13 +134,40 @@ const CDPlaces=(()=>{
      /* @include chengdu-map/places-swufe.js */
      return {sections,replaced,drawMap,walkLinks}
    })();
-   const extras=[chunxi,uestc,scu,ringSites,innerMalls,zooPark,swufe];
+   const dongjiao=(()=>{
+     /* @include chengdu-map/places-dongjiao.js */
+     /* @include chengdu-map/places-dongjiao-halls.js */
+     /* @include chengdu-map/places-dongjiao-stage.js */
+     /* @include chengdu-map/places-dongjiao-street.js */
+     /* @include chengdu-map/places-dongjiao-mills.js */
+     /* @include chengdu-map/places-dongjiao-boilers.js */
+     /* @include chengdu-map/places-dongjiao-rail.js */
+     return {stage,sections,replaced,drawMap,walkLinks}
+   })();
+   const jiuyan=(()=>{
+     /* @include chengdu-map/places-jiuyan.js */
+     /* @include chengdu-map/places-jiuyan-bridges.js */
+     /* @include chengdu-map/places-jiuyan-towers.js */
+     /* @include chengdu-map/places-jiuyan-quays.js */
+     /* @include chengdu-map/places-jiuyan-bars.js */
+     /* @include chengdu-map/places-jiuyan-terraces.js */
+     /* @include chengdu-map/places-jiuyan-courts.js */
+     return {sections,replaced,drawMap,walkLinks,installSeats,terraceGuests}
+   })();
+   const shanquan=(()=>{
+     /* @include chengdu-map/places-shanquan.js */
+     /* @include chengdu-map/places-shanquan-tofu.js */
+     /* @include chengdu-map/places-shanquan-stalls.js */
+     /* @include chengdu-map/places-shanquan-hamlets.js */
+     return {sections,replaced:()=>false,drawMap,walkLinks,yards,guests,glow}
+   })();
+   const extras=[chunxi,uestc,scu,ringSites,innerMalls,zooPark,swufe,dongjiao,jiuyan,shanquan];
    function* sections(){
      for(const create of [southAvenue,middleAvenue,centralAvenue,polarCoast,mallCircuit,
         luhuHomes,lakeside,gardenStops,conventionDistrict]){create();yield}
      yield* tianfuSpine();
    }
-   return {sections,segment,link,plots,schools,park,wen,estate,extras,uestc}
+   return {sections,segment,link,plots,schools,park,wen,estate,extras,uestc,dongjiao,shanquan,wangjiangWing:scu.wangjiangWing}
  })();
  const homes=(()=>{
    /* @include chengdu-map/places-homes.js */
@@ -303,19 +345,6 @@ const CDPlaces=(()=>{
    const bins=s.contactCells=new Map();
    for(const o of s.hit)registerContact(bins,o,24)
  }
- // Both avatar and car clearance queries reach here. Physics is independent
- // of mesh visibility, including for a destination selected before a teleport.
- // A cylinder only passes if its full radius and relevant vertical span
- // fit inside the removed material. Ignore a narrow chip under a shoe.
- function remainder(cuts,x,z,r,high,low){
-   let top=high;
-   for(let i=0;i<cuts.length&&top>low;i++){
-     const p=cuts[i],bottom=p.y-p.r;
-     if(p.y+p.r<top-1e-6||bottom>=top||Math.abs(x-p.x)+r>p.r||Math.abs(z-p.z)+r>p.r)continue;
-     top=bottom;i=-1
-   }
-   return top
- }
  // Advance through the UNION of gaps, preserving a rear wall or the
  // newly exposed back of a thick solid. The normal belongs to the cut.
  function through(cuts,o,d,lo,hi){
@@ -361,16 +390,20 @@ const CDPlaces=(()=>{
        let high=o.roof?o.roof.height(u,v):o.top;
        if(holes){
          const low=obstacle?Math.max(y+step,o.base):o.base;
-         high=remainder(holes,x,z,r,obstacle?Math.min(high,y+h-.04):high,low);
+         const cx=s.x+o.x*s.c-o.z*s.t,cz=s.z+o.z*s.c+o.x*s.t;
+         const c=o.round?s.c:s.c*o.c-s.t*o.t,t=o.round?s.t:s.t*o.c+s.c*o.t;
+         high=cutContact(holes,x,z,r,obstacle?Math.min(high,y+h-.04):high,low,cx,cz,o.w,o.d,c,t,o.round);
          if(high<=low)continue
        }
-       if(obstacle){if(high>y+step)return true}
+       if(obstacle){
+         if(high>y+step)return obstacle===2&&o.parcel?{...terrainSolid,landmark:true,parcel:o.parcel}:true
+       }
        else if(high>top&&high<=y+.472)top=high
      }
    }
    return obstacle?false:top
  }
- function blocked(x,y,z,r=.32,h=1.72,step=.39){return contact(x,y,z,r,h,step,true)}
+ function blocked(x,y,z,r=.32,h=1.72,step=.39,detail=false){return contact(x,y,z,r,h,step,detail?2:true)}
  function floor(x,y,z,r=.29){return contact(x,y,z,r,0,0,false)}
  // Segment AABB first: camera and tool rays in the original neighbourhood
  // stop here. A second slab test skips all shapes of a distant landmark.
@@ -467,7 +500,8 @@ const CDPlaces=(()=>{
    arrival,pump,approaching,recycle,get queued(){return awaiting.size},
    get retiring(){return retiringDetails.size+SurfacePages.retiring},
    pavingHeight:pavingHeight.at,pavingDecal:pavingHeight.decal,
-   schools:Avenue.schools,heji:Avenue.schools.heji,extras:Avenue.extras,parkMap:Avenue.park.parkMap,wenMap:Avenue.wen.wenMap,
+   passYards:Avenue.shanquan.yards,passGuests:Avenue.shanquan.guests,passLights:Avenue.shanquan.glow,
+   wangjiangWing:Avenue.wangjiangWing,schools:Avenue.schools,heji:Avenue.schools.heji,extras:Avenue.extras,parkMap:Avenue.park.parkMap,wenMap:Avenue.wen.wenMap,
    parkLawn:Avenue.park.parkLawn,lawnSpace,coaster:Avenue.park.coaster,
    park:{walkLinks:Avenue.park.walkLinks,teaAccess:Avenue.park.teaAccess,teaDropOff:Avenue.park.teaDropOff},
    wen:{walkLinks:Avenue.wen.walkLinks}}

@@ -214,6 +214,9 @@
  }
  function edgeSpans(s,side){
    const slot=side<0?'leftWall':'rightWall';
+   // There is no drop between carriageways on the crown. One planted
+   // parapet per side separates traffic from the higher footpath.
+   if(s.r.jiuyan&&jiuyanDeck(s))return s[slot]??=(side<0?[]:[[0,s.len]]);
    if(s[slot])return s[slot];
    // The two tapered carriageways share one uninterrupted median.
    if(s.butterfly&&side<0)return s[slot]=s.butterfly<0?[[0,s.len]]:[];

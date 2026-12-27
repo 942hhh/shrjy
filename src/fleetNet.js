@@ -150,11 +150,26 @@ const FleetNet=(()=>{
  function mirror(c,t,now){
    if(Takeover.involves(c))return;
    const [,x,y,z,a,,,,,sp,,pitch,roll]=c.streetRow;
-   const age=clamp((now-c.streetAt)/1000,0,.28),d=sp*age*(1-age/ .64);
-   const u=1-exp(-t*17),X=x+sin(a)*d,Z=z-cos(a)*d;
+   const row=c.streetRow,age=clamp((now-c.streetAt)/1000,0,ZoneNet.sparse?5.6:.28);
+   const travel=clamp(sp,0,38)*age;
+   let step;
+   if(ZoneNet.sparse&&travel>0){
+     if(row[17]===2)step=AutoFlow.predict(row,travel);
+     else if(row[17]===1)step=CDRoads.traffic.predict(row,travel);
+     else if(row[17]===3&&row[18]!==4){
+       const service=row[18]===3&&!row[21],dx=row[20]-x,dz=row[21]-z;
+       const range=hypot(dx,dz),h=service?a:Math.atan2(dx,-dz);
+       const run=service?travel:min(travel,max(0,range-1));
+       if(abs(ang(a,h))<1.2)step={x:sin(h)*run,y:0,z:-cos(h)*run,a:h}
+     }
+   }
+   // Unknown routes and loose wrecks only coast briefly. A stale packet
+   // must never extrapolate through the next intersection indefinitely.
+   const dt=min(age,.28),d=sp*dt*(1-dt/.64),u=1-exp(-t*17);
+   const X=x+(step?step.x:sin(a)*d),Z=z+(step?step.z:-cos(a)*d);
    const dx=X-c.x,dz=Z-c.z,dist=hypot(dx,dz);
    const k=dist>58?1:min(u,(abs(sp)+8+dist*4)*t/max(.001,dist));
-   c.x+=dx*k;c.z+=dz*k;c.y+=(y-c.y)*u;c.a+=ang(c.a,a)*u;c.sp=sp;
+   c.x+=dx*k;c.z+=dz*k;c.y+=(y+(step?step.y:0)-c.y)*u;c.a+=ang(c.a,step?step.a:a)*u;c.sp=sp;
    c.pitch=pitch;c.roll=roll;c.turn=c.streetRow.at(-1)||0;c.tyrePhase+=k*dist/c.def.r;
    if(c.driver?.seated)Object.assign(c.driver,{x:c.x,y:c.y,z:c.z,a:c.a})
  }

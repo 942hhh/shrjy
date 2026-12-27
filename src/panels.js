@@ -16,7 +16,8 @@ let sheetWasReleased=false,pausePage='main',pauseParent='';
 // A floating street window owns input (paused/gate), while simulation
 // and drawing continue. Keep real pause, login, races, the arena and
 // solo challenge gates independent of that rule.
-const streetWindows=new Set(['match','pack','clothes','phone','fleet','trophy','deskPC','desk','parkLift','receipt','bottle','cake','chalk']);
+const streetWindows=new Set(['match','pack','clothes','dessert','phone','fleet','trophy','deskPC','desk','parkLift','receipt','bottle','cake','chalk',
+ 'quayJobs','quayFun','busk']);
 function liveOverlay(){
  return streetWindows.has(gate)&&!!guard&&!guard.awaitStart&&!guard.ended&&!director&&!viewer&&
    !Online.arena&&!raceDriving()&&(Online.active?!!Online.me?.hp:civilianStreet())
@@ -36,7 +37,7 @@ function guardStreetCurtains(){
 // Street panels that can give movement back immediately. Login, results
 // and games with their own controls/exit votes keep ownership of input.
 const walkAwaySheets=new Set(['pause','ask','phone','pack','map','fleet','trophy','race','ideas',
- 'match','parkLift','desk','deskPC','receipt','bottle','chalk','workshop','clothes','arenaKit']);
+ 'match','parkLift','desk','deskPC','receipt','bottle','chalk','workshop','clothes','dessert','arenaKit']);
 function openSheet(name,markup){
  if(name==='auth'||name==='home'||guard?.awaitStart)sheetUnlocked=false;
  if(gate==='pack'&&name!=='pack')Pack.resetDrag();
@@ -84,6 +85,7 @@ function closeSheet(force=false){
  sheetUnlocked=hasControl=sheetWasReleased=false;prev=performance.now();updateSound();
 }
 function resumeGame(){
+ if(pcMouse)usingHud=false;
  const solo=window.parkOnline&&guard?.awaitStart&&!Online.active;
  if(solo){
    window.parkStep?.('solo');

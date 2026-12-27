@@ -16,6 +16,12 @@
    if(CDTerrain.mountain(b.x,b.z)||eastReserved(b.x,b.z,0))return true;
    // The measured parcel layer carries an industrial use class. Keep the
    // actual bounds and roof rings, including holes in the larger plants.
+   // Luodai's former cottages shared one style. Retain those roof and
+   // timber details on suitable new envelopes, including their real shop
+   // openings. Do not insert a second box across a shop or staircase.
+   if(b.outer&&!b.rings&&b.variant<3&&b.h>=5.8&&b.h<=13.5&&
+      b.w>=5&&b.w<23&&b.d>=3.8&&b.d<17&&
+      b.x>22600&&b.x<25100&&b.z< -9890&&b.z> -12000)b.town=true;
    if(b.variant===7&&b.x>9250&&b.x<17700&&b.z> -3020&&b.z<4130&&b.h>=5.1)b.factory=true;
    return false
  }

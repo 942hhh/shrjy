@@ -34,7 +34,7 @@ const Horizon=(()=>{
     vec3 dir=p-cameraPosition;
     // The far plane uses its own ocean haze. Do not project the negative
     // skirt of a compressed ridge over that water at high altitude.
-    if(p.z>18880.&&p.y<.018)discard;
+    if(p.z>${seaStart.toFixed(1)}&&p.y<.018)discard;
     float d=max(.03,length(dir));
     dir/=d;
     vec3 n=normalize(cross(dFdx(p),dFdy(p)));
@@ -90,7 +90,7 @@ const Horizon=(()=>{
     c=mix(c,c*vec3(1.,.731,.605)+vec3(.425,.152,.066),warm*(.11+.89*ray)*(.19+.81*snow));
     c+=warm*vec3(.149,.083,.048)*bloom*ray;
     vec3 haze=hazeColor(dir);
-    bool stack=p.z>20501.&&p.x> -2600.;
+    bool stack=p.z>${(south+1).toFixed(1)}&&p.x> -2600.;
     if(stack){
        vec3 rock=mix(vec3(.133,.247,.306),vec3(.55,.531,.44),grain*.79+.293*smoothstep(.031,.87,strata));
        float isGreen=smoothstep(.62,.974,n.y)*smoothstep(7.,25.,p.y)*smoothstep(.126,.75,fold+.466*grain);

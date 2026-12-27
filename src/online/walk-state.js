@@ -22,7 +22,7 @@
     if(!Array.isArray(r)||![0,1,2].includes(r[5])||r.length!==[22,26,27][r[5]]||r[0]?.[0]!=='n')return false;
     for(let i=1;i<r.length;i++)if(!Number.isFinite(r[i])||abs(r[i])>=1e10)return false;
     if(r[5]===0?!homes.has(r[0]):homes.has(r[0]))return false;
-    if(r[1]<=-24500||r[1]>37800||abs(r[3])>=33000||abs(r[2])>=6000||r[6]<0||r[6]>22||
+    if(r[1]<=-37200||r[1]>37800||r[3]<=-46500||r[3]>=27000||abs(r[2])>=6000||r[6]<0||r[6]>22||
        abs(r[4])>1000||abs(r[7])>1000||max(abs(r[8]),abs(r[9]),abs(r[10]))>240)return false;
     for(let i=11;i<=21;i++)if(!Number.isInteger(r[i])||r[i]<0||r[i]>0xffffffff)return false;
     if(r[20]>64||((r[19]>>3)&15)>8||(r[19]>>>16)>=colleagues.length)return false;
@@ -51,13 +51,23 @@
  function drift(n,t){
     const r=n.walkRow;
     if(!r||t<=0)return;
-    const elapsed=n.walkAge=min(.55,n.walkAge+t);
+    const elapsed=n.walkAge=min(5.6,n.walkAge+t);
     const lead=min(n.down?.115:.20,elapsed),fade=1-exp(-t*(n.down?22:14));
-    const dx=sin(r[4])*r[6]+r[8],dz=cos(r[4])*r[6]+r[10],x=n.x,z=n.z;
-    n.x+=clamp(r[1]+dx*lead-n.x,-5,5)*fade;
+    const x=n.x,z=n.z;
+    let a=r[4],d=r[6]*lead;
+    if(ZoneNet.sparse&&!n.down&&!n.rescuedDown&&r[6]>.05){
+       const s=n.roadWalk,q=s?s.path[s.i]:n.path?.[n.goal];
+       const dx=(s?q?.x:q?.[0])-r[1],dz=(s?q?.z:q?.[1])-r[3];
+       const range=Math.hypot(dx,dz);
+       d=r[6]*elapsed;
+       if(!(r[11]>>11&1023)&&range>.04&&(dx*sin(a)+dz*cos(a))>.45*range){
+          d=min(d,range);a=Math.atan2(dx,dz)
+       }else d=min(d,r[6]*1.25)
+    }
+    n.x+=clamp(r[1]+sin(a)*d+r[8]*lead-n.x,-5,5)*fade;
     n.y+=(r[2]+(r[9]>0?max(0,r[9]*lead-9.5*lead*lead):0)-n.y)*fade;
     const prev=n.a;
-    n.z+=clamp(r[3]+dz*lead-n.z,-5,5)*fade;n.a+=ang(n.a,r[4])*fade;
+    n.z+=clamp(r[3]+cos(a)*d+r[10]*lead-n.z,-5,5)*fade;n.a+=ang(n.a,a)*fade;
     if(typeof StreetSkaters!=='undefined')StreetSkaters.mirror(n,t,prev);
     Footwork.advance(n,x,z,t)
  }

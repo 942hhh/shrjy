@@ -19,14 +19,17 @@
    // Use the same four shell quads and roof as box(). The UVs now count
    // whole bays, matching the window centres used for the metalwork.
    function seedWalls(g,b,s){
-     const loop=Survey.outline.call(b)[0],n=levelsOf(b);
+     const skin=InfillFronts.pick(b,s);
+     if(!s&&!skin)return null;
+     const loop=Survey.outline.call(b)[0],n=b.office?max(1,round((b.h-.4)/3.85)):levelsOf(b);
      const top=p=>[p[0],b.h,p[1]],base=p=>[p[0],0,p[1]];
-     const style=(s%3?-43:-44)+(s%251)*.001;
+     const seed=s||b.c,paint=skin?skin.paints[seed%3]:tint(s);
+     const style=(s?(s%3?-43:-44):-22-skin.kind)+InfillFronts.tag(skin,seed);
      for(let i=0;i<4;i++){
        const p=loop[i],q=loop[(i+1)%4],w=2*(i%2?b.d:b.w);
-       g.quad(base(q),base(p),top(p),top(q),tint(s),style,max(1,round(w/3.35)),n)
+       g.quad(base(q),base(p),top(p),top(q),paint,style,max(1,round(w/(b.office?2.28:3.35))),n)
      }
-     g.quad(top(loop[3]),top(loop[2]),top(loop[1]),top(loop[0]),0x908e86);
+     g.quad(top(loop[3]),top(loop[2]),top(loop[1]),top(loop[0]),b.office?0x8a9698:0x908e86);
      return loop
    }
 

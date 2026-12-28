@@ -161,8 +161,9 @@ const StreetHud=(()=>{
  // Coordinates are the bottom centre of the rendered, translated button.
  function actionPoint(p,width=0,height=0){
    const side=min(W*.5,max(.23*W,width*.5+10));
-   const top=min(H-10,max(.265*H+height*.5,64+height));
-   const bottom=max(top,min(.715*H+height*.5,H-76));
+   const portrait=touchUI&&W<=H;
+   const top=min(H-10,max(.265*H+height*.5,(portrait?148:64)+height));
+   const bottom=max(top,min(.715*H+height*.5,portrait?H-max(286,H*.33):H-76));
    const back=p.behind||!Number.isFinite(p.x)||!Number.isFinite(p.y);
    return {x:round(clamp(back?W*.5:p.x,side,W-side)),y:round(clamp(back?H*.64:p.y,top,bottom))}
  }
@@ -348,7 +349,7 @@ const StreetHud=(()=>{
    const roaming=!Online.arena&&!race&&!trial&&!g.free&&(Online.active||g.phase==='ready');
    const deck=$('battle'),line=$('streetLocation');
    if(deck.classList.contains('roaming')!==roaming)deck.classList.toggle('roaming',roaming);
-   const hidden=!roaming||touchUI;
+   const hidden=!roaming||touchUI&&W>H;
    if(line.hidden!==hidden)line.hidden=hidden;
    if(hidden)return;
    put('streetPlace',streetName);

@@ -346,6 +346,7 @@
    const paint=[0xb99672,0x934836,0xc6baa0,0x523f49,0x633b2d][k];
    const glow=[amber,0xfd7160,neon,0xf369ab,0xffbf59][k];
    const steelBlue=0x3d444b;
+   for(const side of [-1,0,1])frontLight(side*w*.32,-v-4.15,9.4,side?.54:.67);
    // 32 cm wall leaves a reveal on both sides of a small breach.
    block(0,0,w,d,-.18,.122,served?0x986b4e:0xc6b39a,paver);
    for(const s of [-1,1]){

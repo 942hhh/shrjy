@@ -105,7 +105,7 @@ function resumeUnlocked(){
  freeCursor=usingHud=false;unlockedChoice=denied=armed=true;syncLook()
 }
 function homeScreen(){
- openSheet('home','<div class="brandHome"><svg><use href="#i-wave"/></svg><span class="altName">TIANFU GTA </span><small translate="no">成都</small></div>'+
+ openSheet('home','<div class="brandHome"><svg><use href="#i-wave"/></svg><span class="altName">GUARDIANS OF TIANFU </span><small translate="no">成都</small></div>'+
  '<div class="homeActions"><button class="cityHome" data-go="tour"><svg><use href="#i-play"/></svg>看演示 <small>42 s</small></button><button class="cityHome" data-go="atlas"><svg><use href="#i-pin"/></svg>天府导览 <small>'+districts.length+' 站</small></button></div><div class="homeBody"><div class="issue"><i></i>成都 · 天府软件园　 /　 SEASON 01</div>'+
  '<h1 translate="no" class="homeTitle">'+(window.parkLanguage.en?'Wreck <span>Chengdu</span>':'守护<span>软件园</span>')+'</h1><p>'+(touchUI?'推荐在电脑上用 Chrome 游玩。<br>触屏请横置设备，点「挑战」迎战兽潮。':'从软件园 D4 出发，沿天府大道一路狂飙。<br>按 J 迎战五轮兽潮，或者把整座城市拆了重建。')+'</p>'+
  '<div class="chooseDifficulty">'+levels.map((a,i)=>'<button data-go="diff'+i+'" class="'+(difficulty===i?'picked':'')+'" aria-pressed="'+(difficulty===i)+'">'+a.title+'</button>').join('')+'</div>'+

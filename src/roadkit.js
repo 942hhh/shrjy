@@ -253,13 +253,18 @@ function tyreTrack(c){
    old[0]=x2;old[1]=y2;old[2]=z2;old[3]=w.kind;old[4]=w.ink;old[5]=w.treadLift;
    const dh=y2-y1;
    if(d>5.35||abs(dh)>.067+d*.465||abs(c.y-y2)>max(.39,abs(c.roadAngle)*f.axle*.64))continue;
-   const loose=kind==='dirt'||kind==='gravel'||kind==='snow';
+   // A planted strip can be painted over the same support plane as
+   // the walk. Match the visible receiver at each mark, not the rider.
+   const x=(x1+x2)*.5,z=(z1+z2)*.5,h=(y1+y2)*.5;
+   const top=abs(h)<.012&&typeof CDPlaces!=='undefined'&&CDPlaces.pavingHeight?.(x,z);
+   const bank=top&&CDPlaces.pavingHeight(x,z,true);
+   const finish=bank?'dirt':top&&kind==='dirt'?'road':kind;
+   const dirt=finish==='dirt',loose=dirt||finish==='gravel'||finish==='snow';
    const opacity=(ink+w.ink)*.5;
    const width=(f.tyre||.214)*(loose?1.14:w.clamped||w.scuff>.19?.93:.71);
-   const x=(x1+x2)*.5,z=(z1+z2)*.5;
-   roadTreads.push({x,z,y:groundPrint(x,z,(y1+y2)*.5,max(lift,w.treadLift)),d:hypot(d,dh)+.022,opacity,loose,
+   roadTreads.push({x,z,y:bank?bank+.024:groundPrint(x,z,h,max(lift,w.treadLift)),d:hypot(d,dh)+.022,opacity,loose,dirt,
       a:atan2(x2-x1,z2-z1),p:-atan2(dh,d),w:clamp(width,f.bike?.051:.116,.46),
-      color:treadColors[kind]??treadColors.road,life:sim+60,probe:sim+.15+roadTreads.length%41*.013,clear:true})
+      color:treadColors[finish]??treadColors.road,life:sim+60,probe:sim+.15+roadTreads.length%41*.013,clear:true})
  }
 }
 function drawTreads(){
@@ -286,7 +291,10 @@ function drawTreads(){
    if(!q.clear)continue;
    const batch=treadBatch??=makeTreadBatch();
    if(batch.mesh.count>=batch.cap)break;
-   batch.add(trs(m1,q.x,q.y,q.z,q.w,1,q.d,q.a,q.p),q.color,q.opacity*clamp((q.life-sim)*.19),+q.loose)
+   const alpha=q.opacity*clamp((q.life-sim)*.19);
+   if(q.dirt&&alpha>.13&&abs(q.x-camera.position.x)<40&&abs(q.z-camera.position.z)<40)
+     LawnGrass.clearDrop(q.x,q.y,q.z,q.w*.28);
+   batch.add(trs(m1,q.x,q.y,q.z,q.w,1,q.d,q.a,q.p),q.color,alpha,+q.loose,+q.dirt)
  }
 }
 // Transparent, feathered road deposits. One lazily allocated instanced
@@ -299,6 +307,7 @@ function makeTreadBatch(){
    uniforms,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetUnits:-2,
    vertexShader:worldInstanceClip+`
      attribute vec4 detail;
+     uniform vec4 cycle;
      varying vec2 road;
      varying vec3 tint;
      varying vec4 data;
@@ -307,10 +316,10 @@ function makeTreadBatch(){
        gl_Position=groundInstanceClip(instanceMatrix,position);
        road=p.xz;
        data=vec4(uv*2.-1.,detail.xy);
-       tint=instanceColor;
+       // Soil receives the same low evening fill as the surrounding lawn.
+       tint=instanceColor*(.12+.79*cycle.x+.47*cycle.z*detail.z);
      }`,
    fragmentShader:`
-     uniform vec4 cycle;
      varying vec2 road;
      varying vec3 tint;
      varying vec4 data;
@@ -323,7 +332,7 @@ function makeTreadBatch(){
        float edge=1.-smoothstep(.65,1.,u+grain*.071);
        float end=1.-smoothstep(.941,1.,abs(data.y));
        float a=data.z*mix(tread,1.,data.w)*edge*end*(.49+grain*.51);
-       gl_FragColor=vec4(tint*(.12+.79*cycle.x),a);
+       gl_FragColor=vec4(tint,a);
      }`
  });
  const batch=new Batch(ground,4096,true,false,false,paint);

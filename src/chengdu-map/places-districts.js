@@ -138,7 +138,7 @@
  }
  function culturalQuarter(){
    for(const [theatre,lon,lat] of [[true,104.0657764,30.6613918],[false,104.0608287,30.6614372]]){
-     const name=theatre?'四川大剧院':'四川省图书馆',h=theatre?24.2:33.2,d=theatre?51:76;
+     const name=theatre?'东侧剧场':'西侧书厅',h=theatre?24.2:33.2,d=theatre?51:76;
      begin(name,lon,lat,103,d+8,-.025,h+5,393);
      Avenue.segment(theatre?'a15311':'a15312',()=>{
        block(0,-4,93,d-8,0,h,0xb9875c);
@@ -146,7 +146,6 @@
        for(const s of [-1,1])block(s*41,d/2-4.92,13.7,8.35,0,h,0xd7ad73);
        for(let i=-6;i<=6;i++)block(i*5.08,d/2-1,1.21,1.64,0,h-2,0xd8b788);
        box(0,d/2-1.5,96,3.78,h-4.87,h-1.1,0xe2bb89);
-       sign(name,0,h-2.85,d/2+.45,20.7,2.56,0xae352a);
        box(0,0,99,d,h-1.21,h+.04,0x453d38);
        for(const s of [-1,1]){
          quad([-49.5,h,d*.5*s],[49.5,h,d*.5*s],[36,h+4,0],[-36,h+4,0],slate,shingle);

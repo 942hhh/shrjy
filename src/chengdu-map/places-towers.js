@@ -102,7 +102,7 @@
  }
  function pandaTower(){
    begin('天府熊猫塔',104.0920206,30.664692,203,278,0,339,810,5400);
-   mark(4,'天府熊猫塔 · 四川广播电视塔','天府熊猫塔','猛追湾，339 米高。沿江眺望红色观光舱与灯光塔尖。',152,97,79,[261,246,166,0,163,0,56],.89);
+   mark(4,'天府熊猫塔 · 观景台','天府熊猫塔','猛追湾，339 米高。沿江眺望红色观光舱与灯光塔尖。',152,97,79,[261,246,166,0,163,0,56],.89);
    // The base follows the four diagonal wings. The tapering ribs flare
    // out into the inclined supports of the observation decks.
    Avenue.segment('a15104',()=>{

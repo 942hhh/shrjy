@@ -35,28 +35,42 @@ void main(){
 uniforms.waterReach={value:60};
 const cdRiverTint=reflectionGLSL+`
 uniform float waterReach;
-// Use long crests across the wind when one pixel spans several metres.
-// They remain anchored in map space across tile, camera and budget changes.
-vec2 channelSwell(vec2 at,float time,float width){
-  vec2 p=mat2(.092,.037,-.032,.155)*at+vec2(.083,-.147)*time;
-  vec2 q=mat2(-.064,.101,.13,.042)*at+vec2(.092,.073)*time;
-  return (vec2(noise(p),noise(q))-.5)*(1.-smoothstep(2.3,11.,width));
+// Integer lattice offsets for each 256 m square. Only feed the local
+// fraction into interpolation. Crossing a square changes the two terms
+// by equal and opposite integers, even far outside the old canal.
+float riverNoise(vec2 local,vec2 cell,mat2 basis,vec2 drift){
+  vec2 q=basis*(local/256.)+drift;
+  vec2 p=floor(q)+basis*cell;
+  vec2 f=fract(q);f=f*f*(3.-2.*f);
+  return mix(mix(hash(p),hash(p+vec2(1,0)),f.x),mix(hash(p+vec2(0,1)),hash(p+1.),f.x),f.y);
 }
-vec3 channelSurface(vec3 at,vec3 dir,float d,float width,float time,float shade){
+vec2 channelSwell(vec2 local,vec2 cell,float time,float width){
+  float a=riverNoise(local,cell,mat2(24.,9.,-8.,40.),vec2(.083,-.147)*time);
+  float b=riverNoise(local,cell,mat2(-16.,26.,33.,11.),vec2(.092,.073)*time);
+  return (vec2(a,b)-.5)*(1.-smoothstep(2.3,11.,width));
+}
+vec3 channelSurface(vec3 eye,vec3 dir,float d,float width,float time,float shade){
+  vec2 cell=floor(cameraPosition.xz/256.);
+  vec2 local=eye.xz+(cameraPosition.xz-256.*cell);
   float fine=(1.-smoothstep(.064,.57,width))*(1.-smoothstep(.53*waterReach,1.43*waterReach,d));
   float medium=1.-smoothstep(.34,2.38,width);
   vec2 wave=vec2(0.);
-  if(medium<1.)wave=.74*channelSwell(at.xz,time,width);
+  if(medium<1.)wave=.74*channelSwell(local,cell,time,width);
   if(medium>0.){
-    vec2 p=mat2(.33,.18,-.12,.56)*at.xz+vec2(-.13,.32)*time;
-    vec2 wind=vec2(noise(p),noise(p.yx*.73+time*.26))-.5;
+    vec2 wind=vec2(riverNoise(local,cell,mat2(84.,46.,-31.,143.),vec2(-.13,.32)*time),
+                   riverNoise(local,cell,mat2(34.,62.,105.,-22.),vec2(.49,.165)*time))-.5;
     wave=mix(wave,wind,medium);
     if(fine>0.){
-      vec2 q=mat2(.96,-.57,.37,1.89)*at.xz+vec2(.24,.58)*time+.83*wind;
-      wave+=fine*((vec2(noise(q),noise(q.yx*.78-time*.44))-.5)*.92-.32*wind);
+      // Cross the long, low wind waves with finer, faster ripples.
+      vec2 drift=vec2(-.083,-.63)*time+.46*wind;
+      vec2 ripple=vec2(riverNoise(local,cell,mat2(435.,0.,0.,746.),drift*vec2(2.,5.3)+.38*time),
+                       riverNoise(local,cell,mat2(398.,0.,0.,258.),drift*1.83))-.5;
+      float crest=riverNoise(local,cell,mat2(669.,502.,-325.,433.),drift.yx*2.1);
+      ripple.y=.67*ripple.y+.33*(crest-.5);
+      wave+=fine*(ripple-.43*wind);
     }
   }
-  vec3 n=normalize(vec3(wave.x*.17,1.,wave.y*.21));
+  vec3 n=normalize(vec3(wave.x*.18,1.,wave.y*.27));
   float fres=pow(1.-clamp(-dot(n,dir),0.,1.),3.);
   vec3 ray=reflect(dir,n);
   // A sky lobe, wind and sun also run on tiers without a mirror buffer.
@@ -76,19 +90,19 @@ vec3 channelSurface(vec3 at,vec3 dir,float d,float width,float time,float shade)
   }
   vec3 reflected=sky;
   if(mirrorOn>0.&&dir.y<0.&&d<end){
-    vec2 slope=wave*(.029+.016*medium+.018*fine);
-    reflected=sceneReflection(at,slope,sky,1.52-.36*medium-.31*fine);
+    vec2 slope=n.xz*mix(.213,.14,smoothstep(.45,.94,1.+dir.y));
+    reflected=eyeReflection(eye,slope,sky,1.67-.47*medium-.39*fine);
     reflected=mix(reflected,sky,fade);
   }
-  vec3 tint=mix(vec3(.034,.324,.408),vec3(.127,.582,.645),.46+.36*wave.x+.41*wave.y);
-  vec3 base=tint*(ambientColor()*.78+sunColor()*max(0.,sun.y)*shade);
-  float wet=.215+.422*fres+.145*cycle.z;
+  vec3 tint=mix(vec3(.028,.39,.494),vec3(.119,.697,.681),clamp(.47+.18*wave.x+.49*wave.y,0.,1.));
+  vec3 base=tint*(ambientColor()*(.78+.22*shade));
+  float wet=.24+.53*fres+.13*cycle.z;
   vec3 c=mix(base,reflected,wet);
   c+=max(vec3(0.),reflected-.43)*cycle.z*(.18+.31*fres);
-  float spec=pow(clamp(dot(ray,solar),0.,1.),43.+38.*fine);
-  c+=vec3(.91,.813,.572)*spec*cycle.x*shade*(1.-.84*shower.x);
+  float spec=pow(clamp(dot(ray,solar),0.,1.),55.+35.*fine);
+  c+=vec3(.91,.813,.572)*spec*(.42+.34*medium)*cycle.x*shade*(1.-.84*shower.x);
   if(shower.x>.02&&d<36.&&width<.13){
-    float rain=rainCircles(at.xz,time)*(1.-smoothstep(.028,.13,width))*(1.-smoothstep(12.,36.,d));
+    float rain=rainCircles(eye.xz+cameraPosition.xz,time)*(1.-smoothstep(.028,.13,width))*(1.-smoothstep(12.,36.,d));
     c+=vec3(.169,.244,.264)*rain*shower.x;
   }
   return c;
@@ -129,7 +143,8 @@ void main(){
    r+=.48*swell*(noise(broad.yx+clock*.13)-.5);
  }
  if(!jet&&reach<1.&&width<11.){
-   vec2 wave=channelSwell(v.xz,clock,width)*(1.-reach);
+   vec2 cell=floor(cameraPosition.xz/256.);
+   vec2 wave=channelSwell(toWater.xz+(cameraPosition.xz-256.*cell),cell,clock,width)*(1.-reach);
    q+=.36*wave.y;r+=.47*wave.x;
  }
  vec3 n=normalize(cross(dx,dy));
@@ -158,7 +173,7 @@ void main(){
  float froth=.39*q+.31*r+.30*mix(.5,noise(p*3.5+q*6.),detail);
  float foam=jet?smoothstep(.51,.822,froth+.14*info.x):smoothstep(.43,.891,froth*.63+info.y*.33+.129*speed);
  float shade=mix(1.,shadow(v,n),.18+.82*cycle.x);
- vec3 base=mix(vec3(.025,.396,.55),vec3(.11,.715,.766),q*.71+speed*.38);
+ vec3 base=mix(vec3(.028,.39,.494),vec3(.119,.697,.681),q*.71+speed*.38);
  if(jet)base=mix(vec3(.046,.436,.61),vec3(.41,.831,.90),q);
  vec3 sight=-toView;
  vec3 reflected=hazeColor(reflectDir);
@@ -167,7 +182,7 @@ void main(){
    // Low-pass grazing normals across the mirror refresh interval.
    float grazing=1.-smoothstep(.07,.49,abs(toView.y));
    float rough=.88+1.12*(1.-detail)+.64*(1.-ripple)-.5*swell+.51*grazing;
-   reflected=sceneReflection(v,n.xz*mix(.218,.145,grazing),reflected,rough);
+   reflected=eyeReflection(toWater,n.xz*mix(.218,.145,grazing),reflected,rough);
  }
  vec3 c=mix(base,reflected,jet?.055:.19+.58*fres);
  c=mix(c,vec3(.903,.988,1.)*(.38+.62*ambientColor()),foam*(jet?.83:.84));
@@ -193,7 +208,7 @@ void main(){
  float alpha=mix(.54,.961,smoothstep(.02,.26,info.x));
  if(info.x>1.94&&!jet){float clear=(1.-smoothstep(3.,26.,distH))*clamp(dot(n,toView),.0,1.);alpha-=.527*clear;}
  if(info.z>10.&&v.z< -4750.){
-   vec3 lit=channelSurface(v,sight,distH,width,clock,mix(shade,1.,smoothstep(164.,388.,distH)));
+   vec3 lit=channelSurface(toWater,sight,distH,width,clock,mix(shade,1.,smoothstep(164.,388.,distH)));
    float air=cityAir(distH);
    float weight=1.-smoothstep(-4877.,-4750.,v.z);
    c=mix(c,mix(lit,hazeColor(sight),air),weight);

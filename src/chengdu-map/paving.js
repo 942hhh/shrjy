@@ -5,8 +5,21 @@
  const cutTexture=new T.CanvasTexture(mask);
  cutTexture.generateMipmaps=false;cutTexture.minFilter=cutTexture.magFilter=T.LinearFilter;
  const cutUniforms={...earth.uniforms,cdMask:{value:cutTexture},cdOrigin:{value:new T.Vector3(1e6,1e6,1/span)}};
- const holes=earth.shader+`uniform sampler2D cdMask;
+ const streetLighting=`uniform sampler2D cdMask;
  uniform vec3 cdOrigin;
+ // The green and blue planes belong to street level and raised decks.
+ // Share the same light falloff on roads, landmark paving and open ground.
+ vec3 streetPool(vec3 p,float d,bool deck){
+   if(cycle.z<.005||d>=375.||p.y<-.39||(!deck&&p.y>3.8))return vec3(0.);
+   vec2 uv=(p.xz-cdOrigin.xy)*cdOrigin.z;
+   float strength=1.-smoothstep(.39,.48,max(abs(uv.x),abs(uv.y)));
+   if(strength<=0.)return vec3(0.);
+   vec2 layer=texture2D(cdMask,vec2(.5+uv.x,.5-uv.y)).gb;
+   float light=deck?mix(layer.x,layer.y,smoothstep(1.1,2.8,p.y)):layer.x*(1.-smoothstep(.42,3.8,p.y));
+   float power=cycle.z*strength*(1.-smoothstep(251.,375.,d))*light;
+   return mix(vec3(.62,.373,.163),vec3(.74,.548,.317),light)*power;
+ }`;
+ const holes=earth.shader+streetLighting+`
  bool cdCut(vec2 v){
    vec2 uv=(v-cdOrigin.xy)*cdOrigin.z;
    if(max(abs(uv.x),abs(uv.y))>=.5)return false;
@@ -40,19 +53,36 @@
    // Leave the much larger road mask accelerated for the recurring blends.
    const g=tile.getContext('2d',{willReadFrequently:true}),fade=g.createRadialGradient(16,16,0,16,16,16);
    fade.addColorStop(0,i?'#00f':'#0f0');
-   fade.addColorStop(.55,i?'#00004d':'#004d00');
+   fade.addColorStop(.32,i?'#0000b8':'#00b800');
+   fade.addColorStop(.68,i?'#000038':'#003800');
    fade.addColorStop(1,'#000');g.fillStyle=fade;g.fillRect(0,0,32,32);
    return glows[i]=tile
  }
  function lightRoads(g,p){
    g.save();g.globalCompositeOperation='lighter';
-   for(const t of live){
-     if(t.level!==3||!t.mesh?.cityProps)continue;
-     for(const o of t.mesh.cityProps){
+   function pool(x,z,r,alpha,deck=0){
+     if(max(abs(x-p.x),abs(z-p.y))>span/2+r)return;
+     g.globalAlpha=alpha;
+     g.drawImage(streetGlow(deck),x-r,z-r,2*r,2*r)
+   }
+   function lamps(mesh){
+     if(mesh?.cityProps)for(const o of mesh.cityProps){
        if(o.roadPiece!=='lamp'||o.dead)continue;
-       const x=o.head?.[0]??o.x,z=o.head?.[2]??o.z,r=o.h>8?14:11;
-       if(max(abs(x-p.x),abs(z-p.y))>span/2+r)continue;
-       g.drawImage(streetGlow(o.y-o.h*.5>1.5?1:0),x-r,z-r,2*r,2*r)
+       pool(o.head?.[0]??o.x,o.head?.[2]??o.z,o.h>8?18:o.h>5?14:10.5,.87,o.y-o.h*.5>1.5?1:0)
+     }
+   }
+   for(const t of live){
+     if(t.level!==3||!t.mesh)continue;
+     lamps(t.mesh);
+     if(t.mesh.shopLights)for(const {b,row} of t.mesh.shopLights){
+       if(!b.down)for(const q of row)pool(q.x+q.uz*1.36,q.z-q.ux*1.36,min(7.5,q.w+3.9),.57)
+     }
+   }
+   for(const site of places().sites||[]){
+     if(abs(site.x-p.x)>span/2+site.w+site.d+20||abs(site.z-p.y)>span/2+site.w+site.d+20)continue;
+     lamps(site.base);lamps(site.detail);
+     if(site.frontLights)for(const l of site.frontLights){
+       if(!site.plots[l.index]?.lots[0].down)pool(l.x,l.z,l.r,l.power)
      }
    }
    g.restore();lightsDirty=false;litEpoch=CityProps.lampEpoch
@@ -89,9 +119,13 @@
          g.closePath();g.fill();g.lineWidth=.48;g.stroke();
          continue
        }
-       g.lineWidth=max(1,s.half*2-.5);
-       g.beginPath();g.moveTo(mix(a[0],b[0],f),mix(a[1],b[1],f));
-       g.lineTo(mix(a[0],b[0],h),mix(a[1],b[1],h));g.stroke()
+       // Match the actual mitres. Round caps used to expose bare ground
+       // past the end of the water and leave wedges through wide turns.
+       const w=s.half,d=s.len;
+       const ring=s.mouth?.ring||[strip(s,0,-w,0),strip(s,d,-w,0),strip(s,d,w,0),strip(s,0,w,0)];
+       g.beginPath();g.moveTo(ring[0][0],ring[0][2]);
+       for(let j=1;j<ring.length;j++)g.lineTo(ring[j][0],ring[j][2]);
+       g.closePath();g.fill();g.lineWidth=.72;g.stroke()
      }
    }
    lightRoads(g,p);cutTexture.needsUpdate=true
@@ -170,7 +204,8 @@
     }`,
    fragmentShader:sampleShadow+glnoise+cdRiverTint+earth.shader+windowClock+`
     varying vec4 info;varying vec3 vRelative;uniform float clock;uniform sampler2D cdPlates;uniform float cdSignal;
-    uniform sampler2D cdMask;uniform sampler2D cdFronts;uniform sampler2D cdShops;uniform vec3 cdOrigin;
+    ${streetLighting}
+    uniform sampler2D cdFronts;uniform sampler2D cdShops;
     vec3 unpackTint(float c){
       c=floor(c+.5);
       return vec3(floor(c/65536.),mod(floor(c/256.),256.),mod(c,256.))/255.;
@@ -601,13 +636,7 @@
         tex=mix(tex,vec3(1.,.722,.148),center*paint);
         tex*=1.-shower.x*.23;
         float lamp=pow(max(0.,cos(v*.1745329)),3.);
-        float pool=.105;
-        if(cycle.z>.001&&d<360.&&at.y>-.4){
-          vec2 uv=(at.xz-cdOrigin.xy)*cdOrigin.z;
-          vec2 glow=texture2D(cdMask,vec2(.5+uv.x,.5-uv.y)).gb;
-          pool+=.72*mix(glow.x,glow.y,smoothstep(.4,2.6,at.y))*(1.-smoothstep(215.,360.,d));
-        }
-        emit+=vec3(.27,.203,.118)*cycle.z*pool;
+        emit+=vec3(.028,.021,.012)*cycle.z;
         if(under&&at.y<-.3){
           float indoor=smoothstep(.25,5.5,-at.y);
           emit+=vec3(.98,.79,.5)*(.052+.084*lamp)*indoor;
@@ -639,7 +668,9 @@
       }else if(sty== -4.){
         at.y=info.z;
         float shade=d<388.?mix(shadow(at,vec3(0.,1.,0.)),1.,smoothstep(164.,388.,d)):1.;
-        vec3 c=channelSurface(at,dir,d,max(length(dx),length(dy)),clock,shade);
+        eye.y=at.y-cameraPosition.y;
+        d=max(length(eye),.01);dir=eye/d;
+        vec3 c=channelSurface(eye,dir,d,max(length(dx),length(dy)),clock,shade);
         gl_FragColor=vec4(underwater(mix(c,hazeColor(dir),cityAir(d)),at,dir,d,clock),1.);
         return;
       }else if(sty== -5.){
@@ -722,6 +753,8 @@
       float reach=388.+min(815.,max(0.,cameraPosition.y)*2.);
       if(d<reach)sh=mix(shadow(at,n),1.,smoothstep(reach*.46,reach,d));
       vec3 lit=tex*(ambientColor()*(.64+.105*n.y+.05*n.z)+sunColor()*max(0.,dot(n,sun))*sh)*occ+emit;
+      if(sty>=0.||sty== -10.||sty== -11.||sty== -12.)
+        lit+=(.74*tex+.146)*streetPool(at,d,sty>0.)*(.58+.42*abs(n.y));
       if(sty>0.||sty== -3.||sty== -11.||sty== -12.)lit+=(.77*tex+.14)*driverLight(at);
       if(sty>0.&&at.y>-.09&&shower.x>.01)lit+=.088*shower.x*pow(1.-abs(dir.y),3.);
       vec3 haze=hazeColor(dir);

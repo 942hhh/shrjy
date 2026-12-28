@@ -103,7 +103,10 @@ const SurfacePages=(()=>{
      Object.defineProperty(f.attr,'array',{configurable:true,writable:true,value:f.result});
      f.result=f.words=null
    }
-   job.cold=false;scene.add(job.mesh);
+   job.cold=false;
+   // A previously broken street prop can edit its indices during mount,
+   // before the mesh is registered for streaming.
+   if(job.mesh)scene.add(job.mesh);
    return true
  }
  function release(job,initial=false){
@@ -115,23 +118,48 @@ const SurfacePages=(()=>{
    if(!initial&&typeof WeakRef==='function'){
      for(const f of job.fields)f.prior=new WeakRef(f.attr.array)
    }
+   if(!job.cold)defer(job)
+ }
+ function defer(job){
    job.cold=true;job.cursor=0;
    for(const f of job.fields)Object.defineProperty(f.attr,'array',{configurable:true,get(){
      restore(job,Infinity);return f.attr.array
    }})
  }
- function stage(mesh,x,z,range,near,site){
-   if(!mesh)return;
-   const g=mesh.geometry;
-   if(g.attributes.position.array.byteLength<32768||changed(mesh))return;
+ function encode(g,site){
    const fields=[];
    for(const a of [g.index,g.attributes.position,g.attributes.ink,g.attributes.uv]){
      const f=pack(a.array,a===g.index);
      if(f){f.attr=a;fields.push(f)}
    }
    if(!fields.length)return;
-   if(site&&range<9070&&hasOutline(site)){
-     site.distant=outline(g);
+   const distant=site&&site.far<9070&&hasOutline(site)?outline(g):null;
+   return {fields,distant}
+ }
+ // Pack each finished site while its source is still local. The material
+ // atlas, destructible contacts and mesh order still depend on the complete
+ // survey, so register them later in the usual attachment pass.
+ const prepared=new WeakMap();
+ function prepare(buf,site){
+   if(buf.plan||!buf.i.length||buf.v.byteLength<32768)return buf;
+   const g=geometry(buf),job=encode(g,site);
+   if(!job)return buf;
+   defer(job);prepared.set(g,job);
+   return {geometry:g,props:buf.props}
+ }
+ function stage(mesh,x,z,range,near,site){
+   if(!mesh)return;
+   const g=mesh.geometry;
+   let job=prepared.get(g);
+   if(job)prepared.delete(g);
+   if(changed(mesh))return;
+   if(!job){
+     if(g.attributes.position.array.byteLength<32768)return;
+     job=encode(g,site);
+     if(!job)return
+   }
+   if(job.distant){
+     site.distant=job.distant;job.distant=null;
      // Only shrink the residency of a complete base with a usable proxy.
      // Keep the original visibility and contact ranges, plus a runway
      // beyond both the close-up threshold and the site's furthest corner.
@@ -141,7 +169,7 @@ const SurfacePages=(()=>{
        range=Math.min(range,Math.max(1000,edge+240))
      }
    }
-   const job={mesh,x,z,range,near,site,fields};
+   Object.assign(job,{mesh,x,z,range,near,site});
    pages.add(job);release(job,true)
  }
  function track(s){
@@ -190,5 +218,5 @@ const SurfacePages=(()=>{
    }
    return count
  }
- return {track,trim,needed,changed,discardOutline,recycle,get retiring(){return retiring.size}}
+ return {prepare,track,trim,needed,changed,discardOutline,recycle,get retiring(){return retiring.size}}
 })();

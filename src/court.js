@@ -231,7 +231,7 @@ function judgeThrow(q,b,ok){
  b.resolved=true;b.hit=ok;q.msg=1.3;
  if(ok){
    const pts=b.dist>=(q.c.three??6.73)?3:2;
-   q.hits++;q.chain++;q.score+=pts;
+   q.hits++;q.chain++;q.score+=pts;globalThis.parkTap?.unlock('basket');
    q.report=window.parkLanguage.en?(b.board?'Bank shot':b.rim?'Bounced in':'Swish')+'  +'+pts+' pts':
       (b.board?'擦板':b.rim?'颠进了':'空心')+'　+'+pts+' 分';
    if(guard){

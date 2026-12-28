@@ -47,6 +47,7 @@
    retire(t);
    for(let i=0;i<next.length;i++)restoreRanges(t.lots[i],next[i]);
    if(m){
+     if(g.shopLights)m.shopLights=g.shopLights;
      t.mesh=m;m.name='成都街区 '+t.i+','+t.j+' / '+level;
      CityProps.mount(g,m,true);scene.add(m)
    }

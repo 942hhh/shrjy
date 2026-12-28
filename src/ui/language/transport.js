@@ -31,7 +31,7 @@ lex(`
 按 ← 打开手机|Press ← to open your phone
 轻点顶部手机|Tap the phone at the top
 ，在「找工作」里选「蓉城跑腿」接单赚钱，或约朋友赛车、打麻将。击退异兽后靠近光柱拾取装备。|. Open Jobs and choose Deliveries to earn Rongbi, or invite friends to race or play mahjong. After a fight, walk up to the beams of light to collect gear.
-倒下后立即在最近医院恢复。枪保留，掉落四分之一蓉币及随机补给，15 分钟内所有人都能拾取。|Respawn instantly at the nearest hospital. Keep guns. A quarter of your Rongbi and random supplies drop for anyone to claim for 15 min.
+倒下后立即在最近医院恢复。保留蓉币和枪械。随机掉落的装备和补给，15 分钟内可拾取。|Respawn instantly at the nearest hospital. Keep your Rongbi and guns. Anyone can pick up dropped gear and supplies for 15 min.
 拾取掉落蓉币|Recovered Rongbi
 倒下掉落蓉币|Dropped Rongbi
 拾取护甲片|Armor plate
@@ -841,10 +841,10 @@ W / S 前进倒航|W / S to go forward or reverse
 往右|Right
 补门|Missed gate
 急转|Sharp turn
-靠近停稳的车辆再接管|Approach a stopped car
+靠近停稳的车辆再借车|Approach a stopped car
 车门旁没有空位|No room by the door
 换个位置试试|Try another spot
-已取消接管|Takeover canceled
+已取消借车|Borrowing canceled
 哎|Whoa
 我的车|My car!
 还没到站呢|Not my stop yet!

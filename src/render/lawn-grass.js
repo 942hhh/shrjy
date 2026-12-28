@@ -45,7 +45,8 @@ const LawnGrass=(()=>{
       float range=length(ground-cameraPosition.xz);
       growth*=mix(1.,.15+.85*smoothstep(1.54,2.45,range),lowLens);
       if(growth<.003){gl_Position=vec4(0.,0.,2.,1.);colour=vec3(0.);return;}
-      vec2 local=base+(position.xz-stem.xy+coarse*straighten)*growth;
+      float turf=instanceMatrix[1].w;
+      vec2 local=base+(position.xz-stem.xy+coarse*straighten)*growth*mix(1.,.68,turf);
       vec3 root=instanceMatrix[0].xyz*local.x+instanceMatrix[2].xyz*local.y;
       vec3 p=centre+root;
       float gust=sin(dot(p.xz,vec2(1.73,.83))+clock*1.7);
@@ -60,6 +61,7 @@ const LawnGrass=(()=>{
       vec3 lamps=cityLight(p)+vec3(.268,.238,.154)*cycle.z*(1.-smoothstep(1.,19.,d));
       vec3 green=mix(vec3(.397,.567,.176),vec3(.615,.811,.326),tip);
       green+=vec3(.082,.042,-.023)*leaf.w;
+      green=mix(green,mix(vec3(.30,.56,.29),vec3(.49,.78,.39),tip),turf);
       green*=leaf.y*instanceMatrix[1].x;
       vec3 light=ambientColor()*.91+sunColor()*sunlit+lamps;
       colour=green*light*(.718+.089*tip-.068*shower.x)+lamps*.132;
@@ -186,9 +188,10 @@ const LawnGrass=(()=>{
    rotation.copy(camera.quaternion);dirty=true;refresh=false
  }
  function sample(t){
-   slope.dx=slope.dz=0;
+   slope.dx=slope.dz=0;slope.trim=false;
    t.y=LawnSurface.sample(t.x,t.z,radius,slope);t.at=frame;
    if(t.y==null)return;
+   t.trim=slope.trim;
    t.dx=slope.dx;t.dz=slope.dz;live.push(t);dirty=true
  }
  function fill(jump){
@@ -250,6 +253,9 @@ const LawnGrass=(()=>{
        m[k+4]*=.78+(n&255)*.00042;
        m[k+5]*=.71+(n>>>24)*.00115
      }
+     // Cut below the white markings, 32 mm above the pitch.
+     m[k+7]=t.trim?1:0;
+     if(t.trim){m[k+5]*=.15;m[k+4]*=.91}
      if(markers.size&&markers.has(t.key))m[k+5]=.11;
      m[k+8]=-s;m[k+9]=-t.dx*s+t.dz*c;m[k+10]=c;
      m[k+12]=t.x;m[k+13]=t.y;m[k+14]=t.z

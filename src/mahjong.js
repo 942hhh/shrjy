@@ -1,41 +1,37 @@
 /* @include gameplay/table-seats.js */
-// An in-world placed table owns the session. Wallet and score are per run,
-// separate from challenge points. Leaving early completes the same round once.
+// Per-hand points never touch the personal street wallet. Other activities still read money().
 const Mahjong=(()=>{
  const B=BloodBattle,localNames=['我','阿程','老唐','小苏'];
  let autoDiscard='';
- let names=localNames,network=null,deadline=0,dealAt=0,shownCash;
- const money=g=>g?.teaChips??200000,fmt=n=>n.toLocaleString('zh-CN');
+ let names=localNames,network=null,deadline=0,dealAt=0;
+ // A fresh personal street starts with the same funds as a new online resident.
+ const money=g=>g?.teaChips??3000,fmt=n=>n.toLocaleString('zh-CN');
  const sign=n=>(n>0?'+':'')+fmt(n);
  const button=(k,label,cl='',attr='')=>'<button type="button" data-ma="'+k+'" class="'+cl+'" '+attr+'>'+label+'</button>';
  const pane=(title,body)=>'<section class="teaPanel" role="dialog" aria-label="'+title+'"><h2>'+title+'</h2>'+body+'</section>';
- let table,view,game,chosen=[],unit=1,elapsed=0,delay=0,dialog='',fast=false,bank,room,dirty=false;
+ let table,view,game,chosen=[],unit=1,elapsed=0,delay=0,dialog='',fast=false,room,dirty=false;
  const serializable=()=>game&&({stage:game.phase,turn:game.turn,wall:game.wall.length,paid:game.paid,delta:game.ps[0].delta});
  const practice=()=>!!table?.streetPractice;
  const practiceText=()=>window.parkLanguage?.en?'Practice · No cost or rewards':'街头练习 · 无消费无奖励';
  function hint(msg){
    const b=$('teaHint');if(b)b.textContent=msg
  }
- function balance(){
-   if(practice())return '<span class="teaBank" translate="no">'+practiceText()+'</span>';
-   return '<span class="teaBank">'+ItemPrice.note+' <span>'+Online.money(network?Online.me.cash:money(guard))+'</span></span>'
+ function pointsNote(){
+   return window.parkLanguage?.en?'Points reset each hand':'只计本局积分'
  }
  function settle(){
    if(game.phase!=='end'||game.paid)return;
-   if(practice()){game.paid=true;game.events.push({name:'牌局结束'});return}
-   guard.teaChips=bank+game.ps[0].delta;
-   game.paid=true;game.events.push({name:'结算'});
-   if(guard.teaChips>bank)for(let n=0;n<3;n++)tone(430+126*n,500+133*n,.18,.047,'sine',n*.083)
+   game.paid=true;game.events.push({name:'牌局结束'})
  }
  const teammates=()=>!!network&&game.ps.some((p,i)=>i&&!p.bot);
  function result(){
    const gain=game.ps[0].delta;
    const line=(p,i)=>'<li><b>'+names[i]+'</b><span>'+(p.win?
         (p.win.id===null?'':names[p.win.from]+'点炮　')+p.win.pattern:
-        p.hand.some(id=>B.suit(id)===p.missing)?'花猪':B.readyValue(p)?'听牌':'未胡')+'</span><strong class="'+(p.delta>=0?'plus':'minus')+'">'+sign(p.delta)+(network||practice()?' 分':'')+'</strong></li>';
+        p.hand.some(id=>B.suit(id)===p.missing)?'花猪':B.readyValue(p)?'听牌':'未胡')+'</span><strong class="'+(p.delta>=0?'plus':'minus')+'">'+sign(p.delta)+(window.parkLanguage?.en?' pts':' 分')+'</strong></li>';
    const checks=[...new Set(game.ledger.map(q=>q.why).filter(q=>['退税','查大叫','查花猪'].includes(q)))];
    return pane(game.wins.length===3?'三家已胡':'牌墙摸完',
-     (network?receipt():practice()?'<p>'+balance()+'</p>':'<p>底分 '+unit+'　　本局 '+sign(gain)+'　　'+balance()+'</p>')+
+     '<p>'+pointsNote()+'　'+sign(gain)+(window.parkLanguage?.en?' pts':' 分')+'</p>'+
      '<ul>'+game.ps.map(line).join('')+'</ul>'+
      (checks.length?'<p>流局清算　'+checks.join(' · ')+'</p>':'')+
      (practice()?'<p>同桌继续 · <span id="teaNext">10</span> s</p>':teammates()?'<p>再约同桌，沿用规则。大家重新准备后才开局。</p>':'')+
@@ -48,21 +44,20 @@ const Mahjong=(()=>{
      '<p>四组顺子或刻子加一对将，或者七对。自摸、碰碰胡、每根、杠上花、杠上炮、抢杠胡各加一番，清一色、七对、金钩钓各加两番。每番翻倍，最高 16 倍。</p>'+
      '<p>明杠点杠者付两份，暗杠各付两份，补杠各付一份。自摸由仍在打的各家付，点炮由一家付，可一炮多响。胡了离场，其余人接着打。</p>'+
      '<p>三家胡或牌墙摸完结算。流局查花猪、查大叫，未听者退杠分。'+
-      (network?'联网牌局不会暂停，超时由电脑出牌。'+(network.fee?'每人本局最多输赢 '+Online.money(network.fee)+'。':'本局不计收支。'):practice()?practiceText():'蓉币仅在本局游戏有效。')+
+      (network?'联网牌局不会暂停，超时由电脑出牌。':'')+pointsNote()+'。'+
       '</p><footer>'+button('back','知道了','teaHot')+'</footer>');
-   if(network&&dialog==='leave')return pane('要先离桌吗？','<p>电脑将接手你的牌。'+(network.fee?'离桌后预留的 '+Online.money(network.fee)+'不再返还。':'')+'</p><footer>'+button('back','继续打','teaHot')+button('settle','确认离桌')+'</footer>');
+   if(network&&dialog==='leave')return pane('要先离桌吗？','<p>电脑将接手你的牌。</p><footer>'+button('back','继续打','teaHot')+button('settle','确认离桌')+'</footer>');
    if(practice()&&dialog==='leave')return pane('要先离桌吗？','<p>'+practiceText()+'</p><footer>'+button('back','继续打','teaHot')+button('endPractice','确认离桌')+'</footer>');
-   if(dialog==='leave')return pane('要先离桌吗？','<p>余下的牌由电脑代打，本局输赢正常结算。</p><footer>'+button('back','接着打','teaHot')+button('settle','代打结算')+'</footer>');
+   if(dialog==='leave')return pane('要先离桌吗？','<p>余下的牌由电脑代打，只计算本局积分。</p><footer>'+button('back','接着打','teaHot')+button('settle','代打结算')+'</footer>');
    if(!game)return pane('血战到底',
-     '<p>四川麻将　·　四人局　　'+balance()+'</p><div class="teaUnit" role="group" aria-label="选择底分">'+
-     B.base.map(v=>button('unit'+v,ItemPrice.tag(v,money(guard),String,'coins'),unit===v?'teaHot':'','aria-pressed="'+(unit===v)+'"')).join('')+
-     '</div><p>每份 '+ItemPrice.tag(unit,money(guard),String,'coins')+' 蓉币　·　四番封顶</p><footer>'+(table.o.houseTable?button('leave','离桌'):button('retrieve','收回麻将桌'))+
-     button('go','开打','teaHot',unit>money(guard)?'disabled':'')+'</footer>');
+     '<p>四川麻将　·　四人局　　'+pointsNote()+'</p><div class="teaUnit" role="group" aria-label="选择底分">'+
+     B.base.map(v=>button('unit'+v,String(v),unit===v?'teaHot':'','aria-pressed="'+(unit===v)+'"')).join('')+
+     '</div><p>四番封顶</p><footer>'+(table.o.houseTable?button('leave','离桌'):button('retrieve','收回麻将桌'))+
+     button('go','开打','teaHot')+'</footer>');
    if(game.phase==='end')return result();
    return ''
  }
  function ui(){
-   if(network)shownCash=Online.me.cash;
    const s=game,modal=popup();
    let msg='',controls='',ribbon='',notice='';
    if(s&&s.phase!=='end'){
@@ -108,7 +103,7 @@ const Mahjong=(()=>{
      if(!network&&!B.decision(s)&&!p.win)controls+=button('speed',fast?'常速':'加速');
      if(network?.waiting||network?.left>0&&elapsed>=1.65)msg+='　<b id="teaClock"></b>'
    }
-   $('teaTop').innerHTML='<div>'+(practice()?balance():'<b>血战到底</b>')+(s?(practice()?'　余 '+s.wall.length+' 张':'　底 '+s.unit+'　余 '+s.wall.length+' 张　'+balance()):'')+'</div><div>'+button('rules','玩法')+button('exit','离桌')+'</div>';
+   $('teaTop').innerHTML='<div>'+(practice()?pointsNote():'<b>血战到底</b>')+(s?(practice()?'　余 '+s.wall.length+' 张':'　底 '+s.unit+'　余 '+s.wall.length+' 张　'+pointsNote()):'')+'</div><div>'+button('rules','玩法')+button('exit','离桌')+'</div>';
    $('teaSeats').innerHTML=ribbon;
    // On narrow portrait screens the full hand is less than a fingertip wide
    // per tile. Mirror the current hand only during the player's selection.
@@ -155,8 +150,8 @@ const Mahjong=(()=>{
    if(k==='胡'||k==='自摸')tone(689,987,.29,.107)
  }
  function start(){
-   if(!practice()&&unit>money(guard)||game&&game.phase!=='end')return;
-   bank=practice()?0:money(guard);game=B.newRound(unit);elapsed=0;chosen=[];fast=false;
+   if(game&&game.phase!=='end')return;
+   game=B.newRound(unit);elapsed=0;chosen=[];fast=false;
    if(!view)view=TeaRoom.create(table.o);else view.reset();
    delay=1.65;dialog='';tileSound('开打');ui();step(.001)
  }
@@ -290,12 +285,8 @@ const Mahjong=(()=>{
  function step(t){
    if(TableSeats.tick())return;
    if(!game||!view||gate!=='mahjong')return;
-   if(network&&Online.me&&shownCash!==Online.me.cash){
-     shownCash=Online.me.cash;
-     for(const el of room.querySelectorAll('.teaBank>span'))el.textContent=Online.money(shownCash)
-   }
    // Resolve two simultaneous presses deterministically after the peer
-   // pose arrives, without creating a second paid room or a seat lease.
+   // pose arrives, without creating a second room or a seat lease.
    if(practice()&&Online.active&&CityLife.occupiedTiles(table.seat.streetScene,true)){
      interrupted(table.seat.streetScene);
      return Online.notice(window.parkLanguage?.en?'Another player got there first.':'这把有人先坐下了，等下轮嘛。')
@@ -342,6 +333,6 @@ const Mahjong=(()=>{
    return true
  }
  /* @include online/activity-table.js */
- return {open,street,interrupted,step,key,money,balance,remote,unseat,eye(){view?.gameCamera()},playing:o=>!!game&&(table?.o===o||!!o.visitTable&&network?.table===o.visitTable),
+ return {open,street,interrupted,step,key,money,remote,unseat,eye(){view?.gameCamera()},playing:o=>!!game&&(table?.o===o||!!o.visitTable&&network?.table===o.visitTable),
     state:()=>serializable(),locations:()=>view?.points,info:()=>view?.info()}
 })();

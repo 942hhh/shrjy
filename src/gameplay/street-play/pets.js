@@ -98,11 +98,18 @@
    }
    return true
  }
+ // A hand reaches over a seat, but not through a wall or another block.
+ function clearToPet(p,h){
+   if(!h.bench)return armClear(p,px(h),pz(h));
+   const eye=V(p.x,p.y+1.24,p.z),ray=V(px(h),py(h)+.31,pz(h)).sub(eye);
+   const d=ray.length();
+   return d<.01||scanRay(eye,ray.normalize(),d,false).d>d-.08
+ }
  function reach(q,p,h,o){
    const d=gap(h,p);
    if(d>2.6||abs(py(h)-p.y)>.64||h.fetch)return;
    const dot=((px(h)-p.x)*sin(p.a)-(pz(h)-p.z)*cos(p.a))/max(.01,d);
-   if(d>1.1&&dot<.06||!armClear(p,px(h),pz(h)))return;
+   if(d>1.1&&dot<.06||!clearToPet(p,h))return;
    const rank=d-.39*dot;
    if(d<=1.9){
      if(rank<q.petRank){q.petRank=rank;q.pet=h;q.patch=o}
@@ -116,7 +123,7 @@
      if(gap(h,p)>19||abs(p.y-py(h))>4)return;
      q.pets.push({h,n,o});
      reach(q,p,h,o);
-     if(h.carried||blip(o,p)>15)return;
+     if(h.carried||h.bench||blip(o,p)>15)return;
      const d=patch(o);
      if(!d||q.discs.includes(d))return;
      q.discs.push(d);
@@ -140,7 +147,7 @@
      q.lastFoot??={};Object.assign(q.lastFoot,{x:p.x,y:p.y,z:p.z,a:p.a})
    }
    if(q.pat&&(!free()||p.stool||!activePet(q,q.pat)||gap(q.pat,p)>2.68||
-     q.pet!==q.pat&&!armClear(p,px(q.pat),pz(q.pat)))){q.pat=null;q.touching=0}
+     q.pet!==q.pat&&!clearToPet(p,q.pat))){q.pat=null;q.touching=0}
    // Do not let a loose disc win over another activity. A real pet or
    // a prop already in hand keeps its prompt as the group walks past.
    q.priority=q.disc||q.touching?2:q.pet?0.51:-.69;
@@ -338,6 +345,7 @@
    if(q.focusWho!==who&&framed===q)framed=framing=null;
    q.focusWho=who;
    const angle=q.pet?.carried?-clamp(atan2(.7,max(.36,gap(q.pet,p)))+(q.pet.mode==='hug'?.247:.085),.36,.986):
+     q.pet?.bench?-clamp(atan2(p.y+1.62-q.pet.y-.5,max(.4,gap(q.pet,p))),.22,.66):
      q.pet?.cat?-clamp(atan2(1.29,max(.32,gap(q.pet,p)-.22))+.115,.81,1.19):q.pet?-.988:-.94;
    focus(q,angle);q.lock={pet:q.pet,pick:q.pick}
  }
@@ -390,7 +398,7 @@
      q.offerAt=o;q.disc=o.disc;q.lift=1;q.touching=0;
      sfx('swing',.13,p);return
    }
-   if(h&&activePet(q,h)&&!h.fetch&&gap(h,p)<2.12&&abs(py(h)-p.y)<=.64&&armClear(p,px(h),pz(h)))pet(q,h)
+   if(h&&activePet(q,h)&&!h.fetch&&gap(h,p)<2.12&&abs(py(h)-p.y)<=.64&&clearToPet(p,h))pet(q,h)
  }
  function chase(q,dt,p){
    const c=q.chase,h=c.h,back=c.phase==='back';

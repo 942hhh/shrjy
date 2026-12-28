@@ -39,7 +39,7 @@ body:has(#sheet.quayDrift:not([hidden])) :is(#hud,#marks,#battle,#onLayer,#onToa
 }
 #qdPanel :is(#qdPick,#qdResult){display:grid;gap:.71em}
 #qdPanel small{font-size:.9em;white-space:pre;color:var(--jade);letter-spacing:.021em}
-#qdPanel :is(#qdName,#qdEnd){font-size:2em;font-weight:900}
+#qdPanel #qdEnd{font-size:2em;font-weight:900}
 #qdPanel p{margin:0;color:#ccdde1;font-size:.92em;line-height:1.54}
 #qdSwitch,#qdTraits>div,#qdDetail>div,#qdMeter>div:first-child{display:flex;justify-content:space-between;align-items:center;gap:.6em}
 #qdPanel #qdSwitch button{height:2.65em;padding:.2em .75em;background:#25475a}
@@ -69,7 +69,7 @@ body:has(#sheet.quayDrift:not([hidden])) :is(#hud,#marks,#battle,#onLayer,#onToa
  #qdPanel{top:auto;bottom:var(--b);transform:none;max-height:calc(100% - var(--t) - var(--b) - 4.1em);padding:.94em;gap:.68em;width:min(22em,43vw);right:var(--r)}
  #qdPanel :is(#qdPick,#qdResult){gap:.38em}
  #qdPanel :is(#qdTraits,#qdDetail){padding:.55em 0;gap:.36em}
- #qdPanel :is(#qdName,#qdEnd){font-size:1.56em}
+ #qdPanel #qdEnd{font-size:1.56em}
  #qdPanel #qdSwitch button{height:2.32em;min-height:36px}
  #qdPanel #qdGo,#qdPanel #qdSwap{min-height:40px}
  #qdStage footer button{min-width:4.5em}
@@ -97,4 +97,75 @@ body:has(#sheet.quayDrift:not([hidden])) :is(#hud,#marks,#battle,#onLayer,#onToa
  #qdStage #qdExit{padding:.48em .71em}
  #qdStage:has(#qdTime:not([hidden])) #qdSite small{display:none}
  #qdStage:has(#qdTime:not([hidden])) #qdSite{min-height:3.4em}
+}
+
+#qdStage[data-phase="ready"] #qdPanel{
+ right:var(--r);top:53%;bottom:auto;transform:translateY(-50%);width:min(33em,58vw);
+ max-height:calc(100% - var(--t) - var(--b) - 6em);gap:.84em;padding:1em 1.14em
+}
+#qdStage #qdPick{gap:.52em}
+#qdLabel{font-size:1.31em;line-height:1.16}
+#qdCards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.52em}
+#qdCards button{display:grid;grid-template-columns:minmax(0,1fr);padding:.24em .16em .46em;gap:.11em;justify-items:center;background:#184757;border:2px solid #6db6bd61;border-radius:.84em}
+#qdCards button[aria-pressed="true"]{color:var(--gold);border-color:var(--gold);background:linear-gradient(#674338aa,#633e28cc)}
+#qdCards b{font-size:1.19em}
+#qdCards svg{width:100%;height:clamp(3em,9.38dvh,5.25em);stroke:none}
+#qdSwitch>div{display:flex;gap:.82em;align-items:center}
+#qdName{font-size:1.15em;color:var(--gold)}
+#qdTool{color:#c0e3ea}
+#qdPanel #qdTraits{grid-template-columns:repeat(2,1fr);column-gap:1.6em;padding:.48em 0}
+#qdStage #qdCards button:focus-visible{outline-offset:1px}
+#qdNames{position:absolute;inset:0;pointer-events:none;overflow:hidden;font-size:clamp(12px,min(1.72vw,3.33dvh),22px)}
+#qdNames>span{position:absolute;left:0;top:0;font-weight:900;color:#92edff;white-space:nowrap;max-width:9em;overflow:hidden;text-overflow:ellipsis;padding:.06em .19em;paint-order:stroke fill;-webkit-text-stroke:.21em #052135;text-shadow:0 2px 3px #051834}
+#qdNames #qdSelf{color:#7bff95}
+#qdTalk{position:absolute;top:0;left:0;max-width:80vw;width:max-content;color:var(--ink);background:#fffbed;
+ padding:.46em .84em;font-weight:850;border-radius:1em;box-shadow:0 .15em .52em #0b253958}
+#qdTalk::after{content:"";position:absolute;left:calc(50% + var(--tail));top:99%;transform:translateX(-50%);border:.48em solid transparent;border-top-color:#fffbed}
+#qdTalk[data-side=right]::after{left:auto;right:99%;top:50%;transform:translateY(-50%);border-color:transparent #fffbed transparent transparent}
+@media(max-height:545px) and (orientation:landscape){
+ #qdStage[data-phase="ready"] #qdPanel{top:auto;bottom:var(--b);transform:none;max-height:calc(100% - var(--t) - var(--b) - 4.1em);padding:.69em .84em;gap:.58em}
+ #qdStage #qdPick{gap:.4em}
+ #qdPanel #qdTraits{padding:.28em 0}
+}
+@media(min-height:486px) and (max-height:545px) and (orientation:landscape){
+ #qdStage[data-phase="ready"] #qdPanel{top:53%;bottom:auto;transform:translateY(-50%);width:min(37em,55vw);gap:.76em;padding:.88em}
+ #qdCards b{font-size:1.34em}
+ #qdCards svg{height:11.6dvh}
+ #qdStage #qdPick{gap:.64em}
+}
+@media(max-height:435px) and (orientation:landscape){
+ #qdStage[data-phase="ready"] #qdPanel{padding:.47em .78em;gap:.42em}
+ #qdStage #qdPick{gap:.32em}
+ #qdCards{gap:.28em}
+ #qdCards button{padding:.06em .18em .29em}
+ #qdCards b{font-size:1.05em}
+ #qdLabel{font-size:1.07em}
+ #qdCards svg{height:9dvh}
+ #qdPanel #qdTraits{padding:.18em 0}
+ #qdPanel #qdGo{min-height:36px;padding:.27em .6em}
+}
+@media(max-height:359px) and (orientation:landscape){
+ #qdStage #qdLabel{display:none}
+ #qdPanel #qdSwitch>div{gap:.49em;font-size:.92em}
+ #qdStage #qdPick{gap:.24em}
+ #qdCards svg{height:8.3dvh}
+ #qdCards button{padding:0 .15em .18em}
+}
+@media(orientation:portrait){
+ #qdStage[data-phase="ready"] #qdPanel{font-size:clamp(13px,min(3.29vw,1.65dvh),20px);width:min(94vw,31em);top:auto;right:50%;bottom:var(--b);transform:translateX(50%);max-height:calc(56% - var(--b));gap:.65em}
+ #qdCards svg{height:min(4.5em,7.3dvh)}
+ #qdStage #qdPick{gap:.54em}
+ #qdCards b{font-size:1.08em}
+}
+@media(orientation:portrait) and (max-height:760px){
+ #qdStage[data-phase="ready"] #qdPanel{gap:.36em;padding:.55em .8em}
+ #qdStage #qdPick{gap:.28em}
+ #qdCards{gap:.3em}
+ #qdCards button{padding:.16em}
+ #qdCards svg{height:6dvh}
+ #qdCards b{font-size:.97em}
+ #qdPanel #qdHelp{line-height:1.16}
+ #qdPanel #qdTraits{padding:.2em 0}
+ #qdPanel #qdSwitch button{min-height:36px}
+ #qdPanel #qdGo{min-height:39px}
 }

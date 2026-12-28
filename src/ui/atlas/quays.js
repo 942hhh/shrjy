@@ -24,8 +24,8 @@ const AtlasQuays=(()=>{
      ['选个话题，听师傅摆两句 · 每签 6 蓉币','Pick a topic and get a playful reading · 6 Rongbi'],
      ['算命先生','抽签','求签','算卦','fortune telling'], 'other',-.27);
    place(1992,{x:1098.38,y:.08,z:-11051.8},1099,-11053.2,['江风酒馆 · 摇摇车','Jiangfeng · Coin ride'],
-     ['酒馆外投币坐一回 · 每次 2 蓉币','Take a ride outside the bar · 2 Rongbi'],
-     ['投币摇摇车','摇摆车','kiddie ride'], 'other',-.36);
+     ['熊猫、龙龙任选 · 每趟 2 蓉币','Panda or dragon · 2 Rongbi per ride'],
+     ['投币摇摇车','摇摆车','熊猫摇摇车','龙龙摇摇车','Panda ride','Dragon ride','kiddie ride'], 'other',-.36);
    place(1993,{x:955.044,y:.079,z:-11387.062},958.341,-11383.302,['兰桂坊 · 川剧变脸','Lan Kwai Fong · Face changing'],
      ['18:00–23:00 竖招牌旁看演出','18:00–23:00 · Watch by the vertical sign'],
      ['变脸表演','川剧表演','Sichuan opera'], 'other',-.085);
@@ -38,20 +38,20 @@ const AtlasQuays=(()=>{
      place(id,q,q.x-sin(q.yaw)*1.55,q.z+cos(q.yaw)*1.55,
        ['板凳漂流 · '+q.name[0],'Stool race · '+q.name[1]],
        ['找岸边的方格旗选漂具 · 稳住重心再冲刺','Pick a float by the checkered flag · Balance before sprinting'],
-       ['漂流赛','锦江漂流','塑料板凳','板凳漂流赛','漂流'+area,area+'漂流','river drift','stool drift'],'other',-.24)
+       ['漂流赛','锦江漂流','塑料板凳','带薪摸鱼凳','Rose 门板','洗脚盆','老门板','板凳漂流赛','漂流'+area,area+'漂流','river drift','stool drift'],'other',-.24)
    }
    const angle=.39;
    if(Online.solo&&!Online.active&&typeof Regatta!=='undefined'&&Regatta.practice){
      const q=Regatta.practice.origin;
      place(Regatta.practice.pin,q,q.x-sin(q.a)*1.55,q.z+cos(q.a)*1.55,
-       ['九眼桥 · 快艇练习赛','Jiuyan · Speedboat practice'],
-       ['单人免费 · 与四艘快艇同场，穿过九眼桥和旗门 · 无奖金','Solo practice · Race four boats through the bridge and the gates · Free, no prizes'],
-       ['九眼桥快艇','九眼桥快艇赛','快艇练习','Jiuyan speedboat','Speedboat practice'],'other',-.10)
+       ['九眼桥 · 快艇绕门赛','Jiuyan · Speedboat slalom'],
+       ['单人免费 · 五艇从江天路绕门穿过安顺廊桥 · 无奖金','Solo practice · Slalom with four rivals through Anshun Bridge · Free, no prizes'],
+       ['九眼桥快艇','九眼桥快艇赛','快艇练习','快艇绕门赛','安顺廊桥赛艇','Jiuyan speedboat','Speedboat practice'],'other',-.10)
    }
    const bank=place(1998,{x:1101,z:-11071},1101,-11071,
      ['九眼桥 · 锦江寻物','Jiuyan · River finds'],
      ['向江心抛竿，留意鱼以外的收获','Cast out into the river. You may reel in more than fish.'],
-     ['九眼桥钓鱼','九眼桥钓点','车钥匙','高跟鞋','lost and found','fishing'],'fish',-.14);
+     ['九眼桥钓鱼','九眼桥钓点','车钥匙','高跟鞋','九眼桥扎啤杯','扎啤杯','啤酒杯','Jiuyan beer mug','lost and found','fishing'],'fish',-.14);
    bank.yaw=angle;bank.x+=12*sin(angle);bank.z-=12*cos(angle);
    bank.shot=[1094,-11062,6,bank.x,bank.z,.2,56]
  }

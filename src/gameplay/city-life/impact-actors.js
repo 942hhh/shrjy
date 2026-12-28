@@ -97,7 +97,10 @@
      const u=vx*k+vz*s,w=vz*k-vx*s;
      // A delivery recipient belongs only to this player's completed order.
      // There is no public NPC to update or monetary event to send.
-     if(n.playExtra||n.gathering?.kind==='recipient'||n.streetKey&&n.backAt!=null)toss(n,u,w);
+     if(n.playExtra||n.gathering?.kind==='recipient'||n.streetKey&&n.backAt!=null){
+       const body=toss(n,u,w);
+       if(body&&hero&&f.bike)n.onBikeHit?.(body)
+     }
      else if(race?.online){
        // Do not mutate the public walker lease or ask its owner to move.
        // Its ordinary mesh is hidden only while this local body is airborne.

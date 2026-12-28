@@ -375,9 +375,9 @@
  }
  function offerDriver(c){
    const v=fleet.get(c.motorId).data.cab;
-   page('驾驶席',card('<strong>你站在司机门边</strong>'+tip('坐车将按订单送你前往 '+safe(v.name)+'。抢车将取消本次行程，不扣车费。'))+
-     btn('sit','坐车　'+quote(v.fee),true,'',false,v.fee)+btn('take','抢车'),cmd=>{
-       Online.close();wait('board',{id:c.motorId,driver:cmd==='take'})
+   page('驾驶席',card('<strong>你站在司机门边</strong>'+tip('坐车将按订单送你前往 '+safe(v.name)+'。借车将取消本次行程，不扣车费。'))+
+     btn('sit','坐车　'+quote(v.fee),true,'',false,v.fee)+btn('take','借车'),cmd=>{
+       Online.close();wait('board',{id:c.motorId,driver:cmd==='take'},c,cmd==='take')
      });
    return true
  }

@@ -39,6 +39,7 @@ function* campusGroves(){
    for(const t of list){
      const [x,z,,k]=t;
      const gradient=.5+.27*sin((z+V)*.071+(x+U)*.016)+.22*cos(x*.627-z*.212);
+     if(k===3||k===4)(model.ginkgos??=[]).push([x+U,z+V]);
      forestTree(...t,k===3||k===4?autumn[Math.floor(gradient*autumn.length)]:null);
      if(++n%48===0)yield
    }
@@ -48,7 +49,7 @@ function* campusGroves(){
 }
 function lawn(x,z,w,d,a=0,tint=0x67924a){
  surface(x,z,w,d,.056,tint,grass,a);
- model.wj.grounds.push([...at(x,z),w,d,a,'#5b875f'])
+ model.wj.grounds.push([...at(x,z),w,d,a,'#5b875f',.056])
 }
 function walk(x,z,X,Z,w=3,tone=walkway){
  const a=atan2(Z-z,X-x),d=hypot(X-x,Z-z),cx=(X+x)/2,cz=(Z+z)/2;

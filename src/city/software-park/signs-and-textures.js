@@ -93,8 +93,8 @@ function parkRealSkin(id,g){
      g.save();g.beginPath();g.rect(0,top-.27,512,512*.987/3+.54);g.clip();
      g.translate(512*(.0065-.987*panel),top);g.scale(.987,.329);
      fill(-9,-5,3090,523,'#d4d7d4');fill(-9,367,3090,149,'#afbac0');
-     label('国家软件产业基地（成都）',1536,194,2872,209,'#232f39',600);
-     label('National Software Industry Base (Chengdu)',1536,433,2934,107,'#253642',500);
+     label('园区服务中心',1536,194,1690,209,'#232f39',600);
+     label('PARK SERVICE CENTER',1536,433,1810,107,'#253642',500);
      g.restore()
    }
  }else if(id===236){
@@ -128,10 +128,16 @@ function parkRealSkin(id,g){
    label('TIANFU SOFTWARE PARK',321,372,319,79,'#bed8da',500)
  }else if(id===232){
    fill(0,0,512,512,'#075587');fill(0,420,512,92,'#50bbc2');
-   line([84,277,231,83,286,83,428,272],white,34);
-   line([85,280,152,292,258,157,368,292,424,272],white,19);
-   line([244,180,244,311,194,360,320,360,272,311,272,180],white,1,true);
-   label('成都地铁',256,460,364,67)
+   // A train pictogram remains legible on the small street entrances.
+   line([142,44,370,44,398,73,398,280,368,308,144,308,114,280,114,73],white,1,true);
+   fill(145,101,222,108,'#075587');fill(248,101,16,108,white);
+   fill(201,65,110,15,'#075587');
+   for(const x of [168,344]){
+     fill(x-18,244,36,24,'#075587');
+     line([x,296,x+(x<256?-55:55),387],white,22)
+   }
+   fill(138,346,236,15,white);
+   label('地铁入口',256,460,302,60)
  }else if(id===233){
    fill(0,0,512,512,'#f2efdf');fill(0,0,512,101,'#185481');
    label('天府软件园',241,39,365,46);label('TIANFU SOFTWARE PARK',244,78,352,19,'#bfe9f1');

@@ -72,6 +72,28 @@ function hull(f,k){
    model(f,.393,.113,-.242,.096,.024,.179,0x765022);
    model(f,.393,.148,-.224,.041,.081,.041,0xbf7f29);
    oval(f,.393,.206,-.224,.102,.088,.102,0xf7c158)
+ }else if(k===5){
+   // A low square table strapped to two plastic pontoons. Keep the front
+   // clear for the rider’s legs and the rear wall visible from the chase view.
+   for(const q of [-1,1]){
+     oval(f,q*.338,.03,0,.332,.34,1.05,0x135679);
+     for(const j of [-1,1])model(f,q*.338,.086,j*.301,.346,.231,.07,gold)
+   }
+   model(f,0,.24,0,1.045,.16,.982,0x6d3524);
+   model(f,0,.334,0,.937,.084,.90,c);
+   for(const q of [-1,1]){
+     model(f,.497*q,.355,0,.076,.089,.975,0xca8042);
+     model(f,0,.355,.455*q,.932,.089,.068,0xca8042);
+     for(let i=0;i<7;i++){
+       const z=.328-.11*i;
+       model(f,.39*q,.424,z,.098,.096,.099,cream);
+       model(f,.39*q,.487,z,.096,.033,.096,0x077669)
+     }
+   }
+   for(let i=-4;i<=4;i++){
+     model(f,i*.078,.454,-.363,.073,.152,.078,cream);
+     model(f,i*.078,.479,-.404,.036,.042,.014,i%3===0?coral:i%3===1?blue:0x077669)
+   }
  }else{
    oval(f,0,.071,0,.951,.313,1.237,c);
    for(let i=0;i<14;i++){
@@ -142,9 +164,11 @@ function pilot(who,index,phase,power,lean,time,slip,far){
  const dir=V(sqrt(1-tilt*tilt-.125*reach*reach),tilt,reach*.353);
  const side=sin(phase)>=0?-1:1;
  for(const q of [-1,1]){
-   const basin=index===1,duck=index===3;
-   const foot=V(q*(duck?.296:basin?.11:.186),basin?-.211:duck?-.12:-.431,.5);
-   const knee=V(q*(duck?.274:.179),basin?.092:duck?.105:-.077,.289);
+   const basin=index===1,duck=index===3,table=index===5;
+   // Fold the shins under the knees to keep both shoes inside the rim.
+   const foot=table?V(q*.101,-.095,.33):
+     V(q*(duck?.296:basin?.118:.186),basin?-.211:duck?-.12:-.431,basin?.254:.5);
+   const knee=table?V(q*.25,.133,.256):V(q*(duck?.274:.179),basin?.092:duck?.105:-.077,.289);
    art.leg(style,body,q,V(q*.129,-.107,0),knee,foot,
      BModel.frame(body,foot.x*1000,foot.y*1000,foot.z*1000,duck?-.56:0),lod);
    const shoulder=V(.325*q,.35,0),palm=grip.clone().addScaledVector(dir,q*.338);
@@ -164,6 +188,12 @@ function pilot(who,index,phase,power,lean,time,slip,far){
    }else if(index===2){
      for(let i=-2;i<=2;i++)model(axis,0,i*.055,q*1.094,.068,.061,.387,i%2===0?0xd89c41:0xebbf64,0,-.142*i*q);
      model(axis,0,0,.971*q,.089,.218,.053,coral)
+   }else if(index===5){
+     // Palm fans with bamboo ribs at either end of the pole.
+     oval(axis,0,0,q*1.087,.064,.36,.364,0xffd67b);
+     for(let i=-2;i<=2;i++)
+       beam(axis,.033,0,q*.951,.033,.068*i,q*(1.237-.016*i*i),.014,0xae6229);
+     model(axis,0,0,q*.93,.074,.068,.1,coral)
    }else{
      oval(axis,0,0,q*1.078,.094,.288,.333,index===1?0xc5d7d9:0xffb42d);
      if(index===3&&!far)for(let i=-1;i<=1;i++)model(axis,0,i*.065,q*1.092,.111,.041,.041,blue)
@@ -197,19 +227,29 @@ function recover(person,p,h,side,fall,time){
 }
 function racer(person,s,r,offset){
  const hero=s===r,frame=r.d-s.d;
- if(!hero&&(frame< -4.8||frame>66))return;
- const gone=hero?s.spill:0,age=(1.78-gone)/1.78,fall=gone?sin(PI*age):0;
+ if(!hero&&(frame< -4.8||frame>66)){r.tag=null;return}
+ const gone=r.spill,age=(1.78-gone)/1.78,fall=gone?sin(PI*age):0;
  const downstream=R.place(s.c,r.d,offset+.192*r.roll);
  const {x,z,a}=downstream,y=currentAt(x,z).h;
- const tilt=gone?Math.sign(s.roll)*(.718+2.6*fall):.722*r.roll;
- const phase=hero?s.stroke:1.26*r.side+r.d*.87;
+ const phase=r.stroke;
  const power=clamp(r.speed*.147)*(gone?0:1);
- const crest=r.index===4&&hero&&s.crest?sin(PI*s.crest/1.14):0;
+ // Make each loaded stroke readable at the chase distance. The blade pulls
+ // first, then the hull heels. Only the sustained roll can capsize it.
+ const strokeLean=game.reduce?0:power*sin(phase-.88)*(1-clamp(abs(r.roll)));
+ const heel=r.roll*(game.reduce?.73:1.10-.37*clamp(abs(r.roll)));
+ const tilt=gone?Math.sign(r.roll)*(.82+2.32*fall):heel+.129*strokeLean;
+ const crest=r.index===4&&r.crest?sin(PI*r.crest/1.14):0;
  const bounce=.114*crest+.031*sin(4.67*game.clock+offset)+.013*power*cos(phase*2);
  trs(base,x,y+bounce-.039*fall,z,1,1,1,PI-a,-.112*crest+.031*cos(3.9*game.clock+offset),tilt);
  hull(base,r.index);
- const roll=hero?s.input:-r.roll;
- if(fall>.47)recover(person,downstream,y,Math.sign(s.roll),fall,game.clock);
+ // Project the name from the actual boat pose after the camera has moved.
+ const bow=r.index===4?.48:0;
+ const sway=gone?.746*Math.sign(r.roll)*fall:(r.index===4?.17:.94)*sin(tilt);
+ const upright=r.index===4?1.04:1.29+R.floats[r.index].seat;
+ const head=upright+(.99-upright)*clamp((fall-.22)*2);
+ r.tag=V(x+sin(a)*bow+cos(a)*sway,y+bounce+head,z-cos(a)*bow+sin(a)*sway);
+ const roll=r.input+.39*strokeLean;
+ if(fall>.47)recover(person,downstream,y,Math.sign(r.roll),fall,game.clock);
  else pilot(person,r.index,phase,power,roll,game.clock,fall,!hero&&frame>13);
  const trail=clamp((r.speed-.62)/7);
  if(!trail&&!gone)return;

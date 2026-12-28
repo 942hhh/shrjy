@@ -613,9 +613,19 @@ const JinjiangShapes=(()=>{
      // During an upward orbit at the bank the river can lie below street
      // grade. Keep the lens on the visible side of the quay.
      if(camera.position.y<.38&&!overWater(camera.position.x,camera.position.z))camera.position.y=.38;
-     camera.lookAt(focus)
+     camera.lookAt(focus);
+     // Once the chase boom meets the waterline, let an upward swipe
+     // tilt the view above the bow. Widen it to keep the stern in frame.
+     if(c.regatta&&pitch>.12){
+       const clearance=clamp((room/length-.65)/.35);
+       const horizon=atan2(focus.y-camera.position.y,hypot(focus.x-camera.position.x,focus.z-camera.position.z));
+       // Only the upper end of the swipe needs extra headroom for skyline shots.
+       const rise=clamp((pitch-.28)/.34);
+       camera.rotateX(max(0,pitch-horizon)*(.5+.19*rise*rise*(3-2*rise))*clearance)
+     }
    }
-   camera.fov=damp(camera.fov,aiming?44:modeCam?74:65+min(8,abs(c.sp||0)*.327),8,max(.002,t));
+   const extra=c.regatta&&!modeCam?clamp((pitch-.12)/.48)*16:0;
+   camera.fov=damp(camera.fov,aiming?44:modeCam?74:65+min(8,abs(c.sp||0)*.327)+extra,8,max(.002,t));
    camera.updateProjectionMatrix();camera.updateMatrixWorld()
  }
  return {draw,camera:eye}

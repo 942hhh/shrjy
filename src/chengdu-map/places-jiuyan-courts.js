@@ -78,6 +78,7 @@
      })
    }
    trim(0,v+2.18,8.61,.25,3.39,4.97,soot);
+   for(let i=0,n=ceil(w/7);i<n;i++)frontLight(x+w*((i+.5)/n-.5),zAt(v+2.77),8,.58);
    sign(title,x,4.16,zAt(v+2.33),title.length*1.21,1.04,lamps,F===1?0:PI);
    for(let j=-1;j<=1;j++)wall(-u*.48+j*2.71,-v+1.76,2.52,.77,.13,1.14,umber);
    for(let j=-1;j<=1;j++)tableSet(x-u*.32+j*3.43,zAt(.62),false);

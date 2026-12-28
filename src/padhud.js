@@ -197,7 +197,7 @@ const PadHud=(()=>{
      .replace(/左键/g,car?'RB':'RT').replace(/右键/g,'LT')
      .replace(/空格/g,car?'A':'X').replace(/(?:按\s*)?1 返回武器/g,'长按 LB 选工具')
      .replace(/(?:按\s*)?2 切换木方块/g,'长按 LB 选木方块').replace(/F2 退出/g,'Menu 退出')
-     .replace(/(^|[\s，、。按或用松开])([WEFRQIGXMVJUZYHTNC])(?=$|[\s，。！、]|上车|坐车|抢车|驾驶|开局|入座|投球)/g,(m,a,b,idx,text)=>{
+     .replace(/(^|[\s，、。按或用松开])([WEFRQIGXMVJUZYHTNC])(?=$|[\s，。！、]|上车|坐车|借车|驾驶|开局|入座|投球)/g,(m,a,b,idx,text)=>{
        if(text.slice(idx+m.length).trimStart().startsWith('区'))return m;
        if(b==='C')return a+'B';
        if(b==='R')return a+(car||race?'X':'B');

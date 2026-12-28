@@ -1,0 +1,74 @@
+/* Portrait panels use the space freed by the parked walking controls. */
+@media(orientation:portrait){
+ body:has(#hud.touch) #sheet[data-walk]{--walk-gap:0px}
+ body:has(#hud.touch) #nearChat:not([hidden]){
+   padding-inline:max(8px,env(safe-area-inset-left)) max(8px,env(safe-area-inset-right));
+   padding-bottom:max(8px,env(safe-area-inset-bottom))
+ }
+ body:has(#hud.touch) #nearChat #chatSend{padding-inline:14px}
+ body:has(#hud.touch) #sheet.phone,
+ body:has(#hud.touch) #sheet.phone[data-walk]:has(#feedbackApp,#feedbackMail,#feedbackThread){
+   --top-room:max(12px,env(safe-area-inset-top));
+   --bottom-room:calc(40px + env(safe-area-inset-bottom));
+   --ph-h:min(90dvh,calc(100dvh - var(--top-room) - var(--bottom-room)),758px,197vw);
+   --ph-w:min(88vw,calc(var(--ph-h)*var(--portrait-aspect,.52)),374px);
+   --ph-x:calc((100vw - var(--ph-w))*.5);
+   --ph-b:clamp(var(--bottom-room),calc((100dvh - var(--ph-h))*.5),calc(100dvh - var(--ph-h) - var(--top-room)))
+ }
+ body:has(#hud.touch) #sheet.phone .ios-dismiss{bottom:calc(var(--ph-b) - 35px)}
+ body:has(#hud.touch) #sheet.phone .onPhone:not(.raceSignup) :is(#onHome,#onHang){
+   width:40px;height:40px;flex:none
+ }
+}
+@media(orientation:portrait) and (max-height:570px){
+ /* The compact three-row desktop can use a wider aspect ratio. */
+ body:has(#hud.touch) #sheet.phone{--portrait-aspect:.67}
+}
+@media(orientation:portrait) and (max-width:620px){
+ /* Keep the places list visible even with all category filters available. */
+ body:has(#hud.touch) #sheet.map #atlasGuide:not(.foodMode) #mapKinds{
+   max-height:clamp(66px,calc(60dvh - 236px),228px);overflow-y:auto;touch-action:pan-y;
+   overscroll-behavior:contain;scrollbar-width:thin
+ }
+ body:has(#hud.touch) #sheet.pack{
+   --trayGap:0px;
+   --pack-height:calc(100dvh - max(6px,env(safe-area-inset-top)) - max(6px,env(safe-area-inset-bottom)));
+   padding-block:max(6px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-bottom))
+ }
+ body:has(#hud.touch) #sheet.pack .packWindow{
+   --pad:clamp(6px,2vw,12px);--pkGap:3px;width:calc(100vw - 12px);max-height:var(--pack-height);
+   height:min(var(--pack-height),850px);display:grid;grid-template-rows:auto minmax(0,1fr) auto
+ }
+ body:has(#hud.touch) #sheet.pack #packSurface{
+   grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:0;min-height:0;margin-bottom:6px
+ }
+ body:has(#hud.touch) #sheet.pack #packSurface #wearBench{height:clamp(112px,23dvh,220px);margin-top:6px}
+ body:has(#hud.touch) #sheet.pack .wearItems{grid-column:1;grid-row:2;min-height:0;display:flex;flex-direction:column}
+ body:has(#hud.touch) #sheet.pack .packCaption{padding:6px 0;gap:4px;font-size:11px}
+ /* Five touch shortcuts above seven storage columns (nine on short screens).
+    Subdivide each storage column into five tracks to keep both rows aligned. */
+ body:has(#hud.touch) #sheet.pack .packWindow:not(.largePack) #packGrid{
+   flex:1;min-height:0;grid-template-columns:repeat(calc(5 * var(--storage-cols,7)),minmax(0,1fr));grid-auto-rows:minmax(0,1fr)
+ }
+ body:has(#hud.touch) #sheet.pack .packWindow:not(.largePack) #packGrid .pkCell{
+   grid-column:span 5;aspect-ratio:auto;margin:0
+ }
+ body:has(#hud.touch) #sheet.pack .packWindow:not(.largePack) #packGrid .pkCell.quick{grid-column:span var(--storage-cols,7)}
+ body:has(#hud.touch) #sheet.pack .packWindow.largePack #packShelf{--packCols:6}
+ body:has(#hud.touch) #sheet.pack .packWindow header{padding-bottom:5px}
+ body:has(#hud.touch) #sheet.pack #packClose{min-height:38px}
+ body:has(#hud.touch) #sheet.pack #packDetail{margin-top:6px;min-height:48px;padding:5px 7px}
+ body:has(#hud.touch) #sheet.pack #packDetail small{margin-left:6px;font-size:11px}
+ body:has(#hud.touch) #sheet.pack .packWindow footer{
+   display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin-top:0
+ }
+ body:has(#hud.touch) #sheet.pack .packWindow footer :is(button,#wearShop){
+   width:100%;min-width:0;font-size:12px;padding:4px;min-height:clamp(34px,5.6dvh,44px)
+ }
+ body:has(#hud.touch) #sheet.pack .packWindow footer #packMoney{font-size:14px}
+}
+@media(orientation:portrait) and (max-height:620px){
+ body:has(#hud.touch) #sheet.pack{--storage-cols:9}
+ body:has(#hud.touch) #sheet.pack #packDetail{padding-block:3px;min-height:40px}
+ body:has(#hud.touch) #sheet.pack #packDetail p{line-height:1.2;margin-top:1px}
+}

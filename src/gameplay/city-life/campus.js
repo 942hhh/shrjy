@@ -72,7 +72,7 @@ const CampusLife=(()=>{
    }
    carMesh(car)
  }
- function portrait(id,x,z,a){
+ function portrait(id,x,z,a,comment){
    if(!nearby(x,z))return;
    const dx=sin(a),dz=cos(a);
    const n=person(id,x,z,a,0,.122,{playArms:cameraArms,hair:0xb9b6ae,palette:0x315267});
@@ -85,7 +85,7 @@ const CampusLife=(()=>{
    }
    person(id+1,x+dx*3.21,z+dz*3.21,a+PI+.15*sin(time),0,.125,
      {palette:0xc13d3b,wave:1,hair:0x503728,variant:4});
-   say(n,'嬢嬢，莫动！这个角度银杏好漂亮哦。','Hold it! The ginkgos look lovely from here.')
+   if(comment)comment(n);else say(n,'嬢嬢，莫动！这个角度银杏好漂亮哦。','Hold it! The ginkgos look lovely from here.')
  }
  function stroll(id,x,z,a,pace){
    const o=person(id,x,z,a,pace);
@@ -104,13 +104,13 @@ const CampusLife=(()=>{
    const b=(t-line)/r;
    return [f*r*cos(b),f*(h+r*sin(b)),-f*sin(b),f*cos(b)]
  }
- function track(x,z,a,r,h,id){
+ function track(x,z,a,r,h,id,comment){
    if(!nearby(x,z,reach+94))return;
    const q=cos(a),p=sin(a);
    for(let j=0;j<(budget.tier?11:5);j++){
      const speed=2.92+.411*(j%5),[u,v,X,Z]=oval(r+1.18*(.5+j%4),h,j*31.8+time*speed+(scene.track||0));
      const n=person(id+j,x+q*u-p*v,z+p*u+q*v,atan2(X,Z)-a,speed,.141);
-     if(j===0)say(n,'再跑一圈就去吃饭！','One more lap, then lunch!')
+     if(comment)comment(n);else if(j===0)say(n,'再跑一圈就去吃饭！','One more lap, then lunch!')
    }
  }
  function practice(){
@@ -444,6 +444,7 @@ const CampusLife=(()=>{
    }
  }
  function reset(){
+   if(typeof WangjiangLife!=='undefined')WangjiangLife.reset();
    trips=null;actors.clear();cycles.clear();autos.clear();said=observed=-1;number=avoiding=0
  }
  function draw(options={}){
@@ -457,7 +458,7 @@ const CampusLife=(()=>{
    const day=hour>=6&&hour<21.75;
    reach=scene.reach??(budget.tier<1?38:budget.tier<3?59:94);
    if(wangjiang){
-     if(day)WangjiangLife.draw({use,nearby,person,bike,track,portrait,oval,reading,phone,posed,say},time,reach);
+     if(day||!director)WangjiangLife.draw({use,nearby,person,bike,track,portrait,oval,reading,phone,posed},time,reach,day);
      return
    }
    use(west?origin:old);
@@ -500,6 +501,6 @@ const CampusLife=(()=>{
      person(358,-564,-849,.68)
    }
  }
- return {draw,reset,oval,count:()=>number,avoiding:()=>avoiding,
+ return {draw,reset,oval,shunt:(car,x,z)=>WangjiangLife.shunt(car,x,z),count:()=>number,avoiding:()=>avoiding,
    speaker:key=>typeof WangjiangLife!=='undefined'?WangjiangLife.speaker(key):null}
 })();

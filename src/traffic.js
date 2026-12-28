@@ -419,6 +419,8 @@ function stepRoadCar(c,t,hero,dist2,pilot=null){
       if(!repeat){
          hitCar(b,impact.amount,true,contact);hitCar(c,closing*.41/factor,true,contact);
          if(impact.crush>.22&&!b.dead&&typeof GarageWear!=='undefined')GarageWear.shunt(b,impact.crush);
+         if(hero&&impact.crush>.22&&b.style===0&&(x-b.x)*sin(b.a)-(z-b.z)*cos(b.a)<0&&typeof CityLife!=='undefined')
+           CityLife.campus?.shunt?.(c,b.x,b.z);
          b.ramAt=sim;b.tagged=c;
          award(230,'碰碰车');stats.crash++
       }

@@ -96,6 +96,84 @@
    });
    q.reset(q);return q
  }
+ // Walk the actual bends of Siguan Road. Families share a pace but
+ // have different strides. The middle remains clear for riders.
+ const walk=[[973,-11088.68],[1001,-11085.6],[1085.4,-11060.9],[1129.7,-11040.2],
+   [1165.4,-11017.2],[1215.9,-10965.7]];
+ const flows=[];
+ function lane(path,offset,pairs,direction,speed){
+   let length=0;
+   const nodes=path.map(([x,z],i)=>{
+     const a=path[max(0,i-1)],b=path[min(path.length-1,i+1)],yaw=atan2(b[1]-a[1],b[0]-a[0]);
+     return [x-sin(yaw)*offset,z+cos(yaw)*offset]
+   });
+   const edges=[];
+   for(let i=1;i<nodes.length;i++){
+     const [x,z]=nodes[i-1],[X,Z]=nodes[i],a=atan2(X-x,Z-z),len=hypot(X-x,Z-z);
+     edges.push({x,z,a,from:length,end:length+len});
+     length+=len
+   }
+   flows.push({edges,length,pairs,direction,speed})
+ }
+ lane(walk,-3.47,17,1,1.16);
+ lane(walk,4.44,17,-1,1.34);
+ lane(walk,2.04,13,1,1.07);
+ lane([[1167,-11015.57],[1208,-10973.76]],-7.48,5,-1,1.09);
+ const coats=[0xe79c33,0x498a90,0xc4524b,0x876b9b,0x74a8b2,0xecd58d,0x437d68,0xded5c3,0xd07258,0x536477];
+ function shopping(q,t,p){
+   const shopper=vehicle||p,h=inGameTime(),full=h>=17||h<2;
+   for(const n of q._cast){
+     const {edges,length,speed,direction}=n.flow;
+     const v=(t*speed+n.start)%length,station=direction<0?length-v:v;
+     let edge=edges[0];
+     for(const e of edges)if(station>=e.from)edge=e;
+     const along=station-edge.from,side=n.gap+.114*sin(t*.93+n.phase);
+     const c=cos(edge.a),s=sin(edge.a);
+     const x=edge.x+along*s+side*c,z=edge.z+along*c-side*s;
+     if((x-shopper.x)**2+(z-shopper.z)**2>43**2||!full&&n.id%3){
+       n.playAway=true;continue
+     }
+     if(sim>=n.check||n.playAway||hypot(x-n.x,z-n.z)>.58){
+       const floor=floorAt(x,.345,z,.22);
+       n.check=sim+.24;
+       n.playAway=abs(floor)>.26||!!obAt(x,floor+.051,z,.27,1.68,.36);
+       n.y=max(n.flow===flows[3]?.07:.061,floor)
+     }
+     n.x=x;n.z=z;
+     n.a=edge.a+(direction<0?PI:0)+.064*cos(t+n.phase);
+     n.speed=speed;n.step=t*speed*2.92+n.phase;
+     n.playPitch=.017+.034*cos(n.step*.5)
+   }
+ }
+ register({id:'quay-stroll',x:1090,z:-11049,y:.1,range:Infinity,altitude:Infinity,near:()=>null,
+   enabled(){
+     const p=vehicle||player,h=inGameTime();
+     return (h>=11||h<2)&&abs(p.y)<11&&p.x>928&&p.x<1265&&p.z> -11146&&p.z< -10917
+   },
+   reset(q){q._cast=null;q.quietUntil=0},
+   update(q,dt,p){
+     if(!q._cast){
+       // React once to the first actual rider contact. Track the thrown
+       // body, not the walking path that continues underneath the scene.
+       const cry=b=>{
+         if(sim<q.quietUntil||race||viewer||director||Online.active&&Online.me?.ride?.seat!==0)return;
+         const n=b.source;
+         n.quaySpill=()=>!n.dead&&!n.captured&&!n.streetDown?.alarmed&&n.streetDown?.age<.86?n.streetDown:null;
+         if(say(q,n,['哎哟！','Ow!']))q.quietUntil=sim+3
+       };
+       for(const [j,flow] of flows.entries())for(let i=0;i<flow.pairs;i++){
+         const pair=i%3!==2&&j!==3,step=flow.length/flow.pairs;
+         for(let k=0;k<=(pair?1:0);k++){
+           const id=881800+j*40+2*i+k,n=npc(q,0,0,0,id,coats[(id*7+j)%coats.length],id%5);
+           n.onBikeHit=cry;n.flow=flow;n.start=(i+.51+.31*sin(3.72*i+j))*step+k*.71;
+           n.gap=pair?k?.51:-.49:0;n.check=-1;n.playAway=true
+         }
+       }
+     }
+     shopping(q,Online.active&&Number.isFinite(Online.serverNow)?Online.serverNow*.001:sim,p)
+   },
+   draw(q){for(const n of q._cast)if(live(n))personMesh(n)}
+ });
  // The stage is beside the vertical sign, not on the central through path.
  scene('opera',955.044,-11387.062,.079,.72,18,23,q=>{
    place(q,0,0,0,881201,0xb7192b,QuayCast.actor,1);

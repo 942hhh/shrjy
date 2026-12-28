@@ -44,6 +44,7 @@ function field(x,z,a,track=true){
    model.wj.track=[...at(x,z),r+n*q*.5,l,a,n*q]
  }else paint(0,0,80,127,.103,0x529068);
  const w=track?31:33,d=51;
+ model.wj.pitch=[...at(x,z),cos(a),sin(a),w,d,track];
  for(let i=0;i<16;i++)paint(0,(i-7.5)*d/8,w*2+1,d/8+.001,.132,i%2?0x558d53:0x639958);
  paint(0,0,w*2,.152);
  ring(...pos(0,0),.169,9.056,9.218,chalk,0,32);

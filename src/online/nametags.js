@@ -54,11 +54,11 @@
      el.sight={x:o.x,y:b,z:o.z,u:a.x,v:a.y,w:a.z,next:t+(self?75:98),ok};
      return ok
    }
-   function roadRace(){
-     return typeof race!=='undefined'&&race?.cup&&!race.course?.water&&race.car===vehicle
+   function taggedRace(){
+     return typeof race!=='undefined'&&race?.cup&&(!race.course?.water||race.course.practice)&&race.car===vehicle
    }
    function solo(){
-     if(!roadRace()||race.online||race.finished||gate||mutedUI||viewer||director||paused||!guard||guard.ended){
+     if(!taggedRace()||race.online||race.finished||gate||mutedUI||viewer||director||paused||!guard||guard.ended){
        if(soloGrid)reset();
        return
      }
@@ -72,7 +72,7 @@
      t=at;nowAt=me?netNow():at;labels.length=placed.length=0;
      visible=!$('onNames').hidden&&!document.hidden;
      if(!visible)return;
-     grid=roadRace();
+     grid=taggedRace();
      const owner=me||race.me;
      size=innerWidth<650||innerHeight<480?12:14;
      if(!mine){
@@ -80,7 +80,7 @@
        $('onNames').append(mine)
      }else if(mine.textContent!==owner.name)prepare(mine,owner.name);
      if(grid){
-       if(race.finished||race.me.out||race.me.finish!=null)mine.hidden=true;
+       if(race.finished||race.me.out||race.me.finish!=null||vehicle.regatta&&modeCam===1)mine.hidden=true;
        else add(owner,mine,true,vehicle,vehicle,true);
        return
      }
@@ -125,7 +125,7 @@
      if(c){
        if(c.dead||c.cupDone||c.cupWaiting||!Number.isFinite(c.x+c.y+c.z)){el.hidden=true;return}
        const seat=o.ride?.seat||0;
-       o={...o,x:pos.x,z:pos.z,y:pos.y,roof:max(c.def?.motorbike?1.95:1.44,(c.def?.h||1.4)+.29)+seat*.29};
+       o={...o,x:pos.x,z:pos.z,y:pos.y,roof:c.regatta?1.99:max(c.def?.motorbike?1.95:1.44,(c.def?.h||1.4)+.29)+seat*.29};
        el.dataset.rider='1'
      }else if(el.dataset.rider)delete el.dataset.rider;
      const high=pos.y+(o.roof||(o.ride?2.16:self&&o.stool?1.66:self&&typeof Christmas!=='undefined'&&Christmas.wearing()?2.32:1.94-.558*(o.playSlide?.seat||0)));

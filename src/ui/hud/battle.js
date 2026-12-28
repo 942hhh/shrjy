@@ -79,7 +79,7 @@ function drawBattleHUD(){
  if(shootout&&prompt===courtHint())prompt='';
  if(player.stool?.p?.kind==='flatSeat'&&player.stool.p.sofa&&!freeCursor)prompt='';
  if(touchUI&&vehicle?.parkId&&prompt===line&&!freeCursor)prompt='';
- if(touchUI&&nearCar&&!vehicle&&/^F (驾驶|接管|抢车|坐车|骑车)　/.test(prompt)){
+ if(touchUI&&nearCar&&!vehicle&&/^F (驾驶|接管|借车|坐车|骑车)　/.test(prompt)){
     prompt='点'+UI.original($('mobBoard'))+'　'+prompt.slice(prompt.indexOf('　')+1)
  }
  if(touchUI&&innerWidth<390&&prompt==='摇杆飞行　松手悬停　↑ / 降 控制高度')prompt='松手悬停　↑ 升　降落';
@@ -88,7 +88,7 @@ function drawBattleHUD(){
  // Permanent key references live on the actual HUD controls.
  if(!Online.arena&&!race&&!padActive&&(!touchUI||!vehicle)&&!player.stool&&!Takeover.active()&&!inBreak(player)&&
     !isPlacing(g)&&!player.swim&&!player.fly&&!shootout&&
-    (anchored||freeCursor||prompt===line||g.slot===4&&!g.orbMode||/^(左键试射重炮|左键制造漩涡|火力全开　I|木方块　左键|点地面放置木块|点准星制造漩涡)/.test(prompt)||/^[EFRTG] (接管|驾驶|抢车|坐车|骑车|邀请|打招呼)/.test(prompt)))prompt='';
+    (anchored||freeCursor||prompt===line||g.slot===4&&!g.orbMode||/^(左键试射重炮|左键制造漩涡|火力全开　I|木方块　左键|点地面放置木块|点准星制造漩涡)/.test(prompt)||/^[EFRTG] (接管|驾驶|借车|坐车|骑车|邀请|打招呼)/.test(prompt)))prompt='';
  // Station hints live in the contextual panel. Clear a street action
  // before laying out the belt so its empty background never survives.
  if(anchored&&(touchUI||StreetHud.showsBasket?.())||typeof Subway!=='undefined'&&Subway.active()||typeof RiverSport!=='undefined'&&RiverSport.active())prompt='';

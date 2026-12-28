@@ -116,7 +116,7 @@
    },'#b6a08b');yield;
 
    district(76,'春熙路北口 · 茂业百货',-272,-249,207,135,113);
-   destination('茂业百货','弧形玻璃转角正对春熙路北口。穿过街灯下的步行街，经过钟表店往南走到中山广场。',
+   destination('茂业百货','弧形玻璃转角正对春熙路北口。穿过街灯下的步行街，经过钟表店往南走到锦花广场。',
      ['茂业','茂业百货春熙店','春熙路北口','春熙路北段','春熙路步行街北','MAOYE'],
      -300,-302,-282,-289,17,[-315,-315,12,-276,-278,17,58],.54);
    court(-286,-272,96,62);
@@ -251,9 +251,9 @@
  // Small textile, hardware and tea frontages on the pedestrian axis.
  // The east/west gap at Jinhua Guan and the old open shops remain clear.
  function* promenade(){
-   district(74,'春熙路 · 中山广场',-283,-49,144,354,54,306,1270);
-   destination('春熙路','北段的钟表店、橱窗和花池一路通到中山广场。沿联升巷向东到群光广场，往北通总府路。',
-     ['春熙路','春熙路步行街','中山广场','孙中山像','联升巷','亨得利','Chunxi Road'],-295,30,-281,27,3.4,[-299,51,9,-282,20,3.8,61],.13);
+   district(74,'春熙路 · 锦花广场',-283,-49,144,354,54,306,1270);
+   destination('春熙路','北段的钟表店、橱窗和花池一路通到锦花广场的花灯。沿联升巷向东到群光广场，往北通总府路。',
+     ['春熙路','春熙路步行街','锦花广场','锦花灯','联升巷','亨得利','Chunxi Road','Jinhua Plaza'],-295,30,-281,27,3.4,[-299,51,9,-282,20,3.8,61],.13);
    court(-297,-137,32,233,0xbbaca0);
    court(-282,25,61,84,0xc9bfaf);
    court(-285,130,35,119);
@@ -323,31 +323,31 @@
      if(!(i%3))yield
    }
    eastFront();yield;
-   // Static bronze memorial, raised plinth, radial stone inlay and lamps.
+   // Five enamel petals rise from a square lantern on the stone inlay.
    parcel(11,-281,27,4.1,4.1,(x,z)=>{
-     const patina=0x40584d;
      ring(x,z,.052,6.2,8,0xb57959,paver,24);
      ring(x,z,.055,4.3,6.2,0x948b78,paver,24);
      for(let k=0;k<3;k++){
        const w=5.14-.75*k;
        block(x,z,w,w,.045+.17*k,.215+.17*k,0x948578)
      }
-     block(x,z,2.45,2.19,.56,2.85,0x484242);
-     box(x,z,2.78,2.49,2.82,3.02,0x675945);
-     sign('中山广场',x-1.26,1.77,z,1.8,.44,0xf6d68f,half);
-     for(const s of [-1,1]){
-       rod([x,3,z+.32*s],[x-.08,4.52,z+.21*s],.23,patina,bronze,6);
-       box(x-.14,z+.32*s,.65,.36,3,3.19,patina)
+     block(x,z,2.45,2.45,.555,2.63,0x206765,bronze);
+     block(x,z,2.68,2.68,2.63,2.82,gold,bronze);
+     for(let i=0;i<4;i++){
+       const f=face(x,z,i*half);
+       for(let j=-2;j<=2;j++)f.wall(j*.38,1.23,.13,.055,.81+abs(j)*.19,2.42-abs(j)*.19,lamp,light)
      }
-     drum(x,z,4.21,5.86,.64,.49,patina,bronze,9);
-     oval(x-.045,5.74,z,.46,.32,.6,patina,bronze,8,4);
-     oval(x-.13,6.29,z,.33,.42,.31,patina,bronze,9,6);
-     for(const s of [-1,1]){
-       const elbow=[x-.18,5.05,z+.59*s];
-       rod([x,5.73,z+.44*s],elbow,.16,patina,bronze,6);
-       rod(elbow,[x-.55,5.43,z+.17*s],.16,patina,bronze,6)
+     // A shallow scalloped bowl. Rim crests are centred on each petal.
+     for(let i=0;i<30;i++){
+       const p=j=>pt(x,z,1.76-.28*cos(j*twice/6),4.28-.68*cos(j*twice/6),j*twice/30);
+       const a=p(i),b=p(i+1);
+       quad(pt(x,z,.57,2.82,i*twice/30),a,b,pt(x,z,.57,2.82,(i+1)*twice/30),
+         i%6<3?0xe04d42:0xf58b50,bronze);
+       rod(a,b,.059,gold,light,5)
      }
-     diskHit(x,z,.72,2.85,6.71)
+     diskHit(x,z,1.15,2.82,3.64);diskHit(x,z,1.83,3.64,4.79);
+     oval(x,4.33,z,.93,1.15,.93,0xffd476,light,16,8);
+     diskHit(x,z,.77,4.79,5.48)
    },'#c6a65b');
    for(const s of [-1,1])for(const t of [-1,1]){
      const [x,z]=point(-281+s*11,27+t*14.5);

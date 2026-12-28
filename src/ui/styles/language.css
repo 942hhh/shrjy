@@ -24,7 +24,7 @@
 .pausePanel .pauseExtras .pauseIdea{width:auto;flex:1}
 .pausePanel .pauseExtras .langKey{min-width:104px}
 .langKey:is(:hover,:focus-visible){outline:2px solid #89f0d9;outline-offset:1px}
-:lang(en) #splash .loadMark b{font-size:clamp(23px,6vw,40px);letter-spacing:-.035em}
+:lang(en) #splash .loadMark b{font-size:clamp(19px,4.7vw,32px);letter-spacing:-.035em;white-space:normal;text-wrap:balance}
 :lang(en) #splash .loadMark em,:root:lang(en) .altName{display:none}
 :lang(en) #splash .loadMark>div{min-width:0}
 :root:lang(en) #ddRoom .ddWild b{font-size:.81em;letter-spacing:-.075em}

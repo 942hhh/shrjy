@@ -421,6 +421,7 @@ const script={
  bottleMiss:[['哎呀，差一点点了！','Aw, so close!'],['再甩一盘嘛！','Give it another go!'],['这个确实有点难哈。','That’s a tricky one.'],['哎哟，又倒了。','Aw, it tipped over.']],
  bottle:[['卧槽，牛逼！','Whoa! Nailed it!'],['真厉害！','Impressive!'],['NB！','Wow!'],['牛逼！它站得比我还直！','Damn! Better posture than me!'],['安逸！这下稳当了。','Nice! Rock solid.'],['嚯！水都没晃出来。','Whoa! Didn’t spill a drop.'],['我看到了！不是蒙的！','I saw that! All skill!'],['你先莫动，我拍一张！','Freeze! I need a picture!'],['再整一个嘛！','Do it again!']],
  fish:[['卧槽，牛逼！','Damn, what a catch!'],['真厉害，锦江还有这么大的？','That big? In this river?'],['你这个钩，挂的是啥子简历？','What kind of résumé did you put on that hook?'],['NB！我光顾到看，自己漂都沉了。','Wow! Missed my own bite watching you.'],['拿稳了！它还在申请退款。','Hold on! It’s asking for a refund.'],['可以哦，今晚有菜了！','Dinner’s sorted!']],
+ stein:[['十八个？你把倒影也算起了嗦？','Eighteen? Did you count the reflections too?'],['昨晚还喊你莫数，非要下河数！','I told you not to count them from the river!']],
  carKey:[['师傅，再甩一竿，车子还在底下！','Cast again! The car’s still down there!'],['莫按了，水底下停车也要收钱！','They charge for parking down there too!']],
  heel:[['这得钓一双才好走路噻！','Better reel in a matching pair!'],['哪个穿起高跟鞋来打水漂哦？','Who goes skipping stones in heels?']],
  table:[['卧槽，麻将桌都钓得起！','You hooked a mahjong table?!'],['三缺一，水底下再钓一个。','One player short. Try the river again.'],['今天定缺，缺个前端！','We’re a suit short. Front-end, anyone?']],

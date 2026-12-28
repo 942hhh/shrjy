@@ -53,15 +53,15 @@ header{height:68px;display:flex;align-items:center;justify-content:space-between
 .language svg{width:17px}
 .language:hover{background:#34558a}
 h1{
-  display:flex;gap:.12em;justify-content:center;align-items:baseline;width:fit-content;margin:clamp(8px,1.25vw,22px) auto 0;
+  display:flex;gap:.045em;white-space:nowrap;justify-content:center;align-items:baseline;width:fit-content;margin:clamp(8px,1.25vw,22px) auto 0;
   font:1000 clamp(68px,7vw,102px)/1.1 "Microsoft YaHei","PingFang SC",system-ui,sans-serif;
   letter-spacing:-.045em;transform:skewX(-8deg);filter:drop-shadow(0 6px 0 #0c1e49) drop-shadow(0 10px 24px #0516344a)
 }
 h1 span{-webkit-text-stroke:.02em currentColor}
-h1 b{font:1000 1.1em/.93 "Arial Black",Arial,sans-serif;letter-spacing:-.085em;padding-right:.115em;
+h1 b{font:inherit;padding-right:.115em;
   color:#87ceff;background:linear-gradient(180deg,#bcf1ff 10%,#82c9ff 54%,#5091ff 98%);
   -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
-:lang(en) h1{font-family:"Arial Black",Arial,sans-serif;font-size:clamp(50px,6.3vw,88px);letter-spacing:-.065em}
+:lang(en) h1{gap:.23em;font-family:"Arial Black",Arial,sans-serif;font-size:clamp(48px,6.3vw,88px);letter-spacing:-.055em}
 .actions{max-width:734px;margin:clamp(28px,2.5vw,40px) auto clamp(30px,3.1vw,50px);display:grid;grid-template-columns:1fr 1fr;gap:20px}
 .enter{position:relative;display:flex;align-items:center;justify-content:flex-start;gap:20px;
   border:1px solid #a3d3ffad;min-height:106px;border-radius:20px;padding:16px clamp(20px,2.35vw,35px);
@@ -164,7 +164,7 @@ article p:last-child{margin-bottom:0}
  .brand{gap:6px;font-size:11px}
  .version{font-size:10px;padding-left:7px}
  h1{margin-top:19px;font-size:clamp(50px,13.9vw,76px)}
- :lang(en) h1{font-size:clamp(36px,9.6vw,52px)}
+ :lang(en) h1{font-size:min(8.35vw,52px)}
  .sky{height:560px}
  .sky>svg{width:max(100%,440px);height:294px}
  .actions{gap:11px;margin:28px auto 25px}
@@ -194,7 +194,7 @@ article p:last-child{margin-bottom:0}
 }
 @media(max-height:580px) and (orientation:landscape){
  header{height:42px}
- h1,:lang(en) h1{margin-top:0;font-size:44px}
+ h1,:lang(en) h1{margin-top:0;font-size:min(8.35vw,44px)}
  .actions{margin:20px auto;max-width:620px}
  .enter{min-height:70px;padding-block:8px}
  .enter .icon{width:32px;height:32px}
@@ -258,25 +258,25 @@ article p:last-child{margin-bottom:0}
     <svg viewBox="0 0 28 26" fill="currentColor" aria-hidden="true"><path d="M1 24V10h5v14zm7 0V5l6-4v23zm8 0V1l5 4v19zm7 0V13h4v11z"/><path stroke="#112549" stroke-width="2" d="M3 15h2m6-6h2m3 6h2m-7 3h2m3 2h2"/></svg>
     TFGTA.COM <span class="version">V{{version}}</span>
   </div>
-  <button class="group" type="button" aria-haspopup="dialog" aria-controls="groupPreview">
+{{#group}}  <button class="group" type="button" aria-haspopup="dialog" aria-controls="groupPreview">
     <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
       <path fill-rule="evenodd" d="M9 3C4.6 3 1 5.9 1 9.6c0 2.1 1.2 4 3.2 5.2l-.8 3 3.3-1.9 1.5.3A7.4 7.4 0 0 1 16 8h.8C16 5.1 12.8 3 9 3M5.2 8a1 1 0 1 0 2 0 1 1 0 1 0-2 0m5.6 0a1 1 0 1 0 2 0 1 1 0 1 0-2 0"/>
       <path fill="#dcfff3" fill-rule="evenodd" d="M16.1 9.4c3.8 0 6.9 2.5 6.9 5.5 0 1.7-1 3.3-2.7 4.4l.6 2.5-2.8-1.6-2 .2c-3.8 0-6.8-2.5-6.8-5.5s3-5.5 6.8-5.5M13 14a.9.9 0 1 0 1.8 0 .9.9 0 1 0-1.8 0m4.5 0a.9.9 0 1 0 1.8 0 .9.9 0 1 0-1.8 0"/>
     </svg>
     <span>{{join}}</span>
   </button>
-  <a class="language" href="{{url}}" lang="{{other}}">
+{{/group}}  <a class="language" href="{{url}}" lang="{{other}}">
     <svg class="line" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4" ry="9.5"/><path d="M3 12H21"/></svg>
     {{toggle}}
   </a>
 </header>
-<dialog id="groupPreview" aria-labelledby="groupTitle">
+{{#group}}<dialog id="groupPreview" aria-labelledby="groupTitle">
   <form method="dialog"><span id="groupTitle">{{groupTitle}}</span><button aria-label="{{close}}">×</button></form>
   <img data-src="{{groupCode}}" width="816" height="794" alt="{{groupTitle}}">
   <p>{{scan}}</p>
-</dialog>
+</dialog>{{/group}}
 <main>
-  <h1 aria-label="{{title}}"><span>{{name}}</span> <b>GTA</b></h1>
+  <h1 aria-label="{{title}}"><span>{{name}}</span><b>{{place}}</b></h1>
   <div class="actions">
     <a class="enter pcDownload" href="#pc-download" role="button" aria-label="{{get}}({{recommend}})" title="{{platform}}">
       <svg class="line icon" viewBox="0 0 40 40" aria-hidden="true">
@@ -330,7 +330,7 @@ article p:last-child{margin-bottom:0}
 <script>
 (()=>{
   const one=s=>document.querySelector(s),play=one('#play');
-  const preview=one('#groupPreview');
+{{#group}}  const preview=one('#groupPreview');
   one('.group').addEventListener('click',()=>{
     const img=preview.querySelector('img');
     if(!img.src)img.src=img.dataset.src;
@@ -341,7 +341,7 @@ article p:last-child{margin-bottom:0}
     const r=preview.getBoundingClientRect();
     if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)preview.close()
   });
-  const url=new URL(location.href);
+{{/group}}  const url=new URL(location.href);
   for(const a of [play,one('.language')]){
     const target=new URL(a.href);
     for(const flag of ['qa','lite'])if(url.searchParams.get(flag)==='1')target.searchParams.set(flag,'1');

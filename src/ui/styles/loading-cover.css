@@ -15,7 +15,7 @@
 #splash .loadMark{display:flex;justify-content:flex-start;gap:clamp(12px,1.25vw,23px);margin-bottom:clamp(18px,3.85vh,44px)}
 #splash .loadMark svg{flex:none;width:clamp(49px,5.55vw,98px);height:auto;aspect-ratio:1;filter:drop-shadow(0 4px 8px #040a1866)}
 #splash .loadMark b{font-size:clamp(32px,3.65vw,68px);letter-spacing:.026em;line-height:1.15;white-space:nowrap;text-shadow:0 3px 10px #040a1887}
-#splash .loadMark em{display:block;white-space:nowrap;color:#ffd448;font-size:clamp(10px,.94vw,18px);letter-spacing:.37em;margin:6px 0 0 3px}
+#splash .loadMark em{display:block;white-space:nowrap;color:#ffd448;font-size:clamp(10px,.94vw,18px);letter-spacing:.16em;margin:6px 0 0 3px}
 #splash .releaseLine{display:flex;gap:10px;align-items:center;margin-bottom:10px;line-height:1.35;font-weight:700;font-size:clamp(12px,.98vw,17px)}
 #loadVersion{display:inline-block;padding:2px 7px;border-radius:4px;border:1px solid #d6e5fb66;color:white;background:#0c172c99;letter-spacing:.045em;font:700 12px/1.35 var(--num)}
 .parkAddress{color:#d5ecff;letter-spacing:.055em;font:600 13px/1.2 var(--num);white-space:nowrap;text-transform:none}
@@ -27,9 +27,16 @@
  flex:none;font-size:min(29px,9.6cqw);line-height:1.15;letter-spacing:.01em;font-weight:900
 }
 :root:lang(en) .modeHeading.modeBrand span{font-size:min(26px,8.7cqw)}
+:root:lang(en) .modeHeading.modeBrand:has(.parkAddress) span{font-size:min(25px,5.9cqw)}
+:root:lang(en) .modeBrand .parkAddress{font-size:min(15px,4.6cqw);margin-left:min(12px,3cqw);padding-left:min(12px,3cqw)}
 .modeBrand .parkAddress{
  margin-left:min(14px,4cqw);padding-left:min(14px,4cqw);border-left:1px solid #bee1ff70;
  font-size:min(18px,6cqw);letter-spacing:.035em;line-height:1.2
+}
+@media(max-width:359px){
+ :root:lang(en) .modeHeading.modeBrand:has(.parkAddress){display:grid;gap:2px}
+ :root:lang(en) .modeHeading.modeBrand:has(.parkAddress) span{font-size:9cqw}
+ :root:lang(en) .modeBrand .parkAddress{border:0;margin:0;padding:0;font-size:11px}
 }
 #updating{color:#ffd74b}
 #loadTrack{height:7px;background:#abbcce47;border-radius:2px}

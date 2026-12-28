@@ -310,6 +310,7 @@
    function room(g,b,p,wallIndex){
      if(!p.open)return;
      const row=p.rooms||[p];
+     if(!p.hall)(g.shopLights??=[]).push({b,row});
      for(const f of p.faces){
        const list=row.filter(q=>q.faces[0].i===f.i);
        if(list.length)openWall(g,b,list,wallIndex)

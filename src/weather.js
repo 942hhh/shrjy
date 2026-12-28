@@ -91,7 +91,7 @@ function paintLampAtlas(n){
  if(typeof Christmas!=='undefined')Christmas.lights(source);
  for(const l of lamps){
    if(l.o.dead||l.o.falling||abs(l.x-p.x)>86||abs(l.z-p.z)>86)continue;
-   const r=l.y>10?17.21:l.via?12.5:10.13;source(l.x,l.z,r,r,l.via?'#c8e8ffe4':l.walkLight?'#ffcf8f45':l.calyx?'#ffcf8f8d':'#ffcf8fed')
+   const r=l.y>10?19.4:l.via?14.7:12.25;source(l.x,l.z,r,r,l.via?'#c8e8ffe4':l.walkLight?'#ffcf8f72':l.calyx?'#ffcf8fb2':'#ffcf8fed')
  }
  for(const c of cars){
    if(c.dead||abs(c.x-a.x)>95||abs(c.z-a.z)>95||!c.bot&&vehicle!==c&&!c.response&&abs(c.sp)<.5&&!c.siren)continue;

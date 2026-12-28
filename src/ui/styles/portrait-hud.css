@@ -1,0 +1,147 @@
+/* Portrait touch HUD. Keep a clear sightline between the status strip and the belt.
+   All bottom offsets share the device inset, including the independent phone layer. */
+#portraitMore{display:none}
+/* A raised phone takes both context actions out of play. Keep them clear
+   of the right hand as the screen turns back to landscape. */
+body:has(#sheet.phone:not([hidden])) #hud.combat.touch #mobile :is(#mobBoard,#mobTalk){display:none}
+@media (orientation:portrait) and (min-width:320px){
+ body{
+   --pt:max(env(safe-area-inset-top),10px);--pb:max(env(safe-area-inset-bottom),clamp(12px,2.8dvh,28px));
+   --rail:clamp(150px,20dvh,180px);--rim:clamp(96px,29vw,126px);--hit:clamp(44px,12vw,52px);
+   --gap:clamp(8px,3vw,18px);--dial:clamp(70px,21vw,92px);--ix:calc(var(--gap) + var(--dial) + 8px);
+   --tool:clamp(58px,16vw,72px)
+ }
+ body #battle.handheld{--beltBase:calc(var(--pb) + var(--rail));--beltSize:clamp(44px,12.5vw,54px);--beltMid:50%}
+ body #battle.handheld #belt{
+   position:absolute;left:50%;bottom:var(--beltBase);transform:translateX(-50%);
+   width:max-content;gap:4px;padding:5px;border-radius:15px;background:#0a182bdf;border:1px solid #a5dade69
+ }
+ #battle.handheld #belt button{border-radius:10px}
+ #battle.handheld #belt button.active{border-color:#92ffe1;outline-color:#71ecd1;background:#194448;box-shadow:inset 0 0 12px #6efadf42}
+ body:has(#battle.handheld) #hud.combat.touch #mobile:not(.cupWheel){bottom:0!important}
+ #hud.combat.touch #mobile:not(.cupWheel,.roadWheel) #stick{
+   left:var(--gap);bottom:calc(var(--pb) + 14px);width:var(--rim);height:var(--rim)
+ }
+ #hud.combat.touch #mobile:not(.cupWheel,.roadWheel) :is(#aimTouch,#mobTalk,#mobBoard,#leap,#descend){
+   bottom:var(--pb);width:var(--hit);height:var(--hit);font-size:12px;right:var(--gap)
+ }
+ #hud.combat.touch #mobile:not(.cupWheel,.roadWheel) #fireTouch{
+   right:var(--gap);bottom:calc(var(--pb) + var(--hit) + 12px);width:var(--tool);height:var(--tool)
+ }
+ #hud.combat.touch #mobile:not(.cupWheel,.roadWheel) #mobBoard{right:calc(var(--gap) + var(--hit) + 8px)}
+ #hud.combat.touch #mobile:not(.cupWheel,.roadWheel) #mobTalk{right:calc(var(--gap) + var(--tool) + 8px);bottom:calc(var(--pb) + var(--hit) + 18px)}
+ #hud.combat.touch #mobile:not(.cupWheel,.roadWheel) #aimTouch{
+   left:calc(var(--gap) + var(--rim) + 5px);right:auto;bottom:calc(var(--pb) + var(--hit) + 18px);
+   padding:2px;flex-direction:column;gap:1px;justify-content:center;border-radius:50%;font-size:11px;line-height:1.08
+ }
+ #hud.combat.touch #mobile:not(.cupWheel,.roadWheel) #descend{left:calc(var(--gap) + var(--rim) + 5px);right:auto;bottom:calc(var(--pb) + 58px)}
+ #battle.handheld #raidNav #streetChat{position:fixed;left:var(--gap);bottom:calc(var(--pb) + var(--rail) + var(--beltSize) + 20px);border-radius:16px;min-width:44px;min-height:44px}
+ /* Stow the phone between the thumbs. Preserve the live unread count. */
+ body:is(.onStreet,.soloStreet):has(#battle.handheld) #onLayer button#onMobile{
+   --ph-w:clamp(80px,23vw,96px);--ph-x:calc(50% - var(--ph-w)/2);
+   display:flex;align-items:center;justify-content:center;gap:6px;width:var(--ph-w);height:46px;bottom:var(--pb);
+   padding:0 4px;border:1px solid #a9d0da;border-radius:15px;background:#112238f5;color:#f5fbfe;
+   box-shadow:inset 0 1px #caffff25,0 3px 7px #001a2f52
+ }
+ body:has(#battle.handheld) #onMobile :is(.ios-grip,.ios-sys,[data-ios-time]){display:none}
+ body:has(#battle.handheld) #onMobile .ds-island{position:absolute;right:-4px;top:-4px;padding:0;min-height:0;height:auto;background:none}
+ body:has(#battle.handheld) #onMobile .ios-notch{display:contents}
+ body:has(#battle.handheld) #onMobile .ios-count{border-radius:10px;padding:3px;background:#8ce9cd;color:#102b38;font:800 10px/1 sans-serif;min-width:16px}
+ body:has(#battle.handheld) #onMobile .ios-count svg{display:none}
+ body:has(#battle.handheld) #onLayer button#onMobile:before{
+   display:block;position:static;transform:none;content:'';width:14px;height:23px;border:2px solid #a2f5de;
+   border-radius:5px;background:linear-gradient(#9ae9db,#9ae9db) center bottom 2px/7px 2px no-repeat
+ }
+ body:has(#battle.handheld) #onLayer button#onMobile:after{content:'手机';font:bold 14px/1 sans-serif}
+ html:lang(en) body:has(#battle.handheld) #onLayer button#onMobile:after{content:'Phone';font-size:13px}
+ body:has(#sheet[data-walk]:not([hidden]),#nearChat:not([hidden])) #hud.combat.touch #mobile{display:none!important}
+ /* Driving has its own lower deck. Restore the belt from More without leaving the car. */
+ #hud.combat.touch #mobile.roadWheel:not(.cupWheel){
+   --edge:var(--gap);--foot:var(--pb);--wheel:clamp(100px,30vw,136px);--pedal:clamp(44px,13vw,66px);
+   --depth:clamp(78px,11dvh,108px);--key:var(--hit)
+ }
+ #hud.combat.touch #mobile.roadWheel:not(.cupWheel) #mobTalk{left:var(--edge);right:auto;bottom:calc(var(--foot) + var(--wheel) + 10px)}
+ #hud.combat.touch #mobile.roadWheel:not(.cupWheel) #fireTouch{left:calc(var(--edge) + var(--key) + 8px);right:auto;bottom:calc(var(--foot) + var(--wheel) + 10px)}
+ #hud.combat.touch #mobile.roadWheel:not(.cupWheel) #mobBoard{right:var(--edge);bottom:calc(var(--foot) + var(--wheel) + 10px)}
+ #hud.combat.touch #mobile.roadWheel:not(.cupWheel) #leap{right:calc(var(--edge) + var(--pedal) + 9px)}
+ body:has(#mobile.roadWheel:not(.cupWheel)) #battle.handheld{--beltBase:calc(var(--pb) + var(--rim) + var(--hit) + 42px)}
+ body:has(#mobile.roadWheel:not(.cupWheel)) #battle.handheld:not(.moreOpen) #belt{display:none}
+ body:has(#mobile.roadWheel:not(.cupWheel)) #battle.handheld #speedBox:not(:empty){
+   position:fixed;top:auto;bottom:calc(var(--pb) + 57px);left:50%;right:auto;transform:translateX(-50%);
+   min-width:0;width:clamp(80px,23vw,100px);text-align:center
+ }
+ /* Two rows of status. Keep the minimap and the portrait's original hit targets. */
+ body #hud.combat.touch .mini{left:var(--gap);top:var(--pt);width:var(--dial)}
+ body #hud.combat.touch .mini .mapRing{width:var(--dial);height:var(--dial)}
+ body #battle.handheld #raidNav{top:var(--pt);right:var(--gap);gap:4px}
+ #battle.handheld #raidNav :is(#portraitMore,#camToggle,#helpGuard){
+   display:grid;place-items:center;width:clamp(40px,11vw,46px);height:42px;padding:0;border-radius:14px;
+   box-shadow:0 2px 4px #05142742;border:1px solid #b9e6ec59;background:#0a192ce0;color:#e8fbff
+ }
+ #battle.handheld #portraitMore[aria-expanded=true]{color:#8ff7da;border-color:#8ff7da}
+ body #battle.handheld #raidNav :is(#modeButton,#gameVersion,#record,#runTime),#battle.handheld #streetGeo{display:none}
+ body #battle.handheld #raidNav #clock{display:contents}
+ body #battle.handheld #raidNav #clock #cityTime{
+   position:fixed;left:var(--ix);top:calc(var(--pt) + 23px);display:block!important;
+   font-size:11px;padding:2px 7px;border:0;border-radius:8px;background:#07182ad4
+ }
+ body #battle.handheld #streetLocation:not([hidden]){
+   display:block;position:fixed;top:var(--pt);left:var(--ix);bottom:auto;right:auto;
+   width:max-content;max-width:calc(100vw - var(--ix) - var(--gap) - 3 * clamp(40px,11vw,46px) - 13px);
+   padding:2px 7px;transform:none;text-align:left;background:#07182ad4;color:white;border-radius:8px
+ }
+ #battle.handheld #streetLocation #streetPlace{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-size:13px}
+ #battle.handheld #raidNav #onWalletHud{position:fixed;top:calc(var(--pt) + 48px);right:var(--gap);left:auto;bottom:auto;height:33px;max-width:30vw;font-size:12px;gap:3px;padding:4px 7px}
+ body #battle.handheld #heroTray{
+   position:fixed;left:calc(var(--ix) + 46px);bottom:auto;top:calc(var(--pt) + 45px);width:clamp(98px,30vw,150px);gap:4px;flex-direction:column
+ }
+ body #battle.handheld #heroTray #wearOpen{
+   left:-46px;top:-3px;bottom:auto;width:41px;height:41px;display:grid;place-items:center;border-radius:13px;padding:2px
+ }
+ #battle.handheld #wearOpen :is(span,kbd){display:none}
+ #battle.handheld #wearOpen i{width:32px;height:32px}
+ body #battle.handheld #heroTray :is(#pilot,#frameHP){min-width:0;width:100%;padding:5px}
+ #battle.handheld #heroTray #lifeText{font-size:clamp(9px,2.65vw,12px);white-space:nowrap}
+ #battle.handheld #heroTray #pilot:not(.critical) #hpFill{background:#61efbc}
+ #battle.handheld #heroTray #frameHP{margin-left:-46px;width:calc(100% + 46px)!important}
+ body #battle.handheld #armory{top:calc(var(--pt) + 88px);right:var(--gap);bottom:auto;width:auto}
+ #battle.handheld #armory #equipment{width:clamp(90px,26vw,124px);min-width:0!important;min-height:0;height:42px;border-radius:12px;padding:4px;gap:3px}
+ #battle.handheld #equipment #gunIcon{display:none}
+ #battle.handheld #equipment #kitName{max-width:25vw;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #battle.handheld #equipment #ammo{font-size:14px}
+ #battle.handheld:not(.moreOpen) #abilityRow,#battle.handheld.roaming:not(.moreOpen) #rest{display:none}
+ body:has(#battle.handheld) #battle.handheld #rest:not([hidden]){position:fixed;inset:calc(var(--pt) + 139px) var(--gap) auto auto;transform:none;flex-wrap:wrap;width:calc(100vw - var(--gap)*2);justify-content:flex-end;flex-direction:row;gap:5px;pointer-events:none}
+ #battle.handheld #rest button{position:static!important;transform:none!important;min-height:40px;padding:5px 8px;pointer-events:auto}
+ #battle.handheld #rest #learn{display:none}
+ #battle.handheld.moreOpen #armory #abilityRow{position:fixed;top:calc(var(--pt) + 88px);right:calc(var(--gap) + clamp(90px,26vw,124px) + 6px);gap:4px}
+ #battle.handheld.moreOpen #armory #abilityRow button{width:clamp(45px,14vw,62px);height:42px}
+ body:has(#mobile.roadWheel) #battle.handheld :is(#heroTray,#armory){bottom:auto!important}
+ body:has(#battle.handheld.roaming:not(.racing)){--street-radar:var(--dial);--radar-left:var(--gap);--radar-top:var(--pt)}
+ body.onStreet:has(#battle.handheld.roaming) #battle.handheld #streetTask{top:calc(var(--pt) + 135px);left:var(--gap);max-width:calc(100% - 2 * var(--gap))}
+ body:has(#battle.handheld):not(:has(#mobile.roadWheel)) #mn-dash:not([hidden]){
+   top:calc(var(--pt) + 88px);left:var(--ix);bottom:auto;transform:none;
+   width:calc(100vw - var(--ix) - var(--gap) - clamp(90px,26vw,124px) - 6px);max-width:320px;
+   flex-direction:row;gap:5px;padding:2px 4px;min-height:42px
+ }
+ body:has(#battle.handheld) #mn-dash:not([hidden]) .mn-btn{width:auto;flex:1 0 auto;min-height:36px;padding:4px}
+ body:has(#battle.handheld):not(:has(#mobile.roadWheel)) #mn-dash:not([hidden]) span{min-width:0;white-space:nowrap}
+ body.onStreet:has(#battle.handheld.roaming):has(#mobile.roadWheel) #mn-dash:not([hidden]){
+   left:var(--gap);top:calc(var(--pt) + 135px);max-width:calc(100vw - 2 * var(--gap));flex-direction:row
+ }
+ body:has(#battle.handheld.moreOpen) :is(#streetTask,#mn-dash,#frameHP){visibility:hidden}
+ body:has(#battle.handheld.moreOpen) :is(#streetAction,#raidNews,#toolTag,#centerTip){visibility:hidden}
+ #battle.handheld #streetPlay{bottom:calc(var(--beltBase) + var(--beltSize) + 19px);max-width:calc(100% - 126px)}
+ #battle.handheld #streetPlay button{white-space:normal;line-height:1.08}
+ html:lang(en) #hud.combat.touch #mobile:not(.cupWheel) :is(#mobTalk,#mobBoard,#leap,#roadBrake small){font-size:10px;white-space:normal;overflow-wrap:anywhere;line-height:1.08}
+ html:lang(en) #hud.combat.touch #mobile.roadWheel:not(.cupWheel) #leap{width:66px;border-radius:16px}
+}
+@media (orientation:portrait) and (min-width:320px) and (max-width:389px){
+ body{--gap:8px;--dial:clamp(66px,20vw,76px);--ix:calc(var(--dial) + 14px)}
+ #battle.handheld #raidNav #onWalletHud{max-width:calc(100vw - var(--ix) - 164px);padding:3px;font-size:10px;justify-content:center}
+ #battle.handheld #raidNav #onWalletHud svg{display:none}
+ body #battle.handheld #heroTray{width:104px}
+ #battle.handheld #heroTray :is(#hpNumber,#shieldNumber,#hullValue){font-size:10px}
+ #battle.handheld #armory #equipment{width:calc(100vw - var(--ix) - 164px)}
+ #battle.handheld #equipment #kitName{max-width:calc(100vw - var(--ix) - 175px)}
+ body:has(#battle.handheld) #mn-dash:has(.mn-btn) span{display:none}
+}

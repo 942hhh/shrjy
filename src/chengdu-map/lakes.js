@@ -109,14 +109,15 @@ const SouthLakes=(()=>{
    if(!wangjiang)campusPools();
    const sheet=[],idx=[];let cursor=top;
    for(const l of central==='dayuan'?westLakes:central?downtown:regions){
+     const reflective=l===campus||wangjiang.includes(l);
      const {x,z,X,Z,v}=l,land=a.length/3,water=sheet.length/3;
      // Each dry mesh exactly complements a lake group and all its islands.
      // No dynamic cut textures are needed even in high-altitude flight.
      for(let i=0;i<v.length;i+=2){
-       a.push(v[i],0,v[i+1]);if(l!==campus)sheet.push(v[i],seaDatum,v[i+1])
+       a.push(v[i],0,v[i+1]);if(!reflective)sheet.push(v[i],seaDatum,v[i+1])
      }
      for(const i of l.dry)index.push(land+i);
-     if(l===campus)campusSurface(l);
+     if(reflective)campusSurface(l);
      else for(const i of l.wet)idx.push(water+i);
      const base=a.length/3;
      for(let i=0;i<v.length;i+=2)a.push(v[i],-3.65,v[i+1]);
@@ -147,7 +148,7 @@ const SouthLakes=(()=>{
          float d=length(toLake);
          vec3 dir=toLake/max(.01,d),p=toLake+cameraPosition;
          float sh=d<320.?mix(shadow(p,vec3(0.,1.,0.)),1.,smoothstep(172.,320.,d)):1.;
-         vec3 c=channelSurface(p,dir,d,width,clock,sh);
+         vec3 c=channelSurface(toLake,dir,d,width,clock,sh);
          c=mix(c,hazeColor(dir),cityAir(d));
          gl_FragColor=vec4(underwater(c,p,dir,d,clock),1.);
        }`

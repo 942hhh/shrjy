@@ -42,21 +42,36 @@
    })
  }
  function monument(){
-   // Plain stone silhouette. No lettering, tablets or decal panels.
+   // A low glazed winter garden with radial roof ribs and flower boxes.
    const x=-95,z=-148;
    section(()=>{
      for(let j=0;j<5;j++)block(x,z,14.3-j*.76,14.3-j*.76,j*.192,(j+1)*.192,0xb4ad9d);
-     block(x,z,8.4,8.4,.96,6.38,0xbcb3a3);
-     block(x,z,8.96,8.96,6.38,6.96,0x807b6d);
-     block(x,z,5.63,5.63,6.96,9.63,0xa79a88);
+     drum(x,z,.96,1.58,5.24,5.24,limestone,0,12);
+     diskHit(x,z,5.18,.96,1.58);
+     drum(x,z,1.58,4.78,4.91,4.91,0x498882,mirrorGlass,12);
+     diskHit(x,z,4.83,1.58,4.78);
+     drum(x,z,4.78,5.03,5.36,5.36,0x28574c,bronze,12);
+     diskHit(x,z,5.25,4.78,5.03);
+     drum(x,z,5.03,7.13,5.36,1.92,0x6ea59b,mirrorGlass,12);
+     for(let i=0;i<4;i++)diskHit(x,z,4.85-i*.86,5.03+i*.525,5.03+(i+1)*.525);
+     drum(x,z,7.13,7.43,2.09,2.09,0xeac789,bronze,12);
+     diskHit(x,z,2.04,7.13,7.43);
+     for(let i=0;i<12;i++){
+       const a=i*twice/12;
+       rod(pt(x,z,4.91,1.54,a),pt(x,z,4.91,4.88,a),.119,iron,bronze,6);
+       rod(pt(x,z,5.36,5.03,a),pt(x,z,1.92,7.13,a),.074,cream,bronze,6);
+       fine(()=>{
+         const b=a+PI/12,[X,,Z]=pt(x,z,4.98,1.63,b);
+         box(X,Z,.63,2.18,1.55,1.87,0xaa6444,0,b);
+         for(let j=-2;j<=2;j++){
+           const u=X-j*.37*sin(b),v=Z+j*.37*cos(b);
+           drum(u,v,1.87,2.12,.14,.22,0x679147,grass,7);
+           drum(u,v,2.12,2.26,.14,.185,i%2?0xffa15d:0xf78891,0,7)
+         }
+       })
+     }
      for(let j=0;j<4;j++){
        const p=basis(x,z,j*half);
-       function point(u,y,r){
-         const [X,Z]=p(u,r);
-         return [X,y,Z]
-       }
-       quad(point(-2.63,9.63,2.63),point(-1.56,25.88,1.56),
-            point(1.56,25.88,1.56),point(2.63,9.63,2.63),0xcac3ad);
        const side=9.22,len=side*2;
        block(...p(0,side),len,.24,0,.27,0x8d8a80,0,j*half);
        box(...p(0,side),len,.081,1.06,1.16,iron,0,j*half);
@@ -66,12 +81,6 @@
          for(let k=1;k<64;k++)if(k%8)box(...p((k/32-1)*side,side),.035,.035,.26,1.08,iron)
        })
      }
-     hit(x,z,4.43,4.43,9.63,25.88);
-     block(x,z,4.82,4.82,25.88,26.54,0x756e63);
-     for(const [u,v,k] of [[0,0,1],[-1.89,-1.89,.44],[1.89,-1.89,.44],[1.89,1.89,.44],[-1.89,1.89,.44]]){
-       drum(x+u,z+v,26.54,26.54+5.32*k,2.18*k,.06,0x77766a,0,4,1,true,PI/4)
-     }
-     hit(x,z,2.5,2.5,26.54,31.86)
    })
  }
  function roof(x,z,w,d,h,r,a=0){

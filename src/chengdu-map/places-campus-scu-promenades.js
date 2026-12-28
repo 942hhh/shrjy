@@ -214,5 +214,6 @@ function athleticGreen(){
  bikes(18.78,489.55,PI,6);
  bikes(19.25,525.9,0,7,0xb3563a);
  directory(25,491.6,half,'四川大学体育馆');
+ bench(36,502.06);bench(45,502.06);
  directory(158.42,495.97,0,'体育运动中心')
 }

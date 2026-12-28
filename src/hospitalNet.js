@@ -104,7 +104,15 @@ const HospitalNet=(()=>{
           oc:s.co,os:-s.si,ow:w,od:d,draw:[],dead:false})
      };
      box(0,6.91,10.7,20.36,13.82,10.6);
+     // The cladding and sliding doors project beyond the lobby shell.
+     // Both the player and the chase camera must stop on the street side
+     // of the glass, including the lit header and the canopy underside.
+     box(0,2.12,5.43,19.96,4.22,.31);
+     box(0,1.83,5.21,5.13,3.66,.50);
+     box(0,3.59,4.91,4.8,.122,.27);
      box(0,4.27,3,11.93,.68,4.98);
+     box(0,3.94,3,11.7,.132,4.87);
+     for(const side of [-1,1])box(side*2.74,3.851,2.86,2.37,.066,.16);
      for(const side of [-1,1])box(5*side,2,1.55,.57,4,.57);
      box(5.82,1.52,-2.64,1.16,3.04,.44);
      return s
@@ -157,7 +165,7 @@ const HospitalNet=(()=>{
    g.fillStyle='#0a736e';g.fillRect(0,0,117,128);
    g.fillStyle='#45dbc8';g.fillRect(117,0,5,128);
    g.font='900 88px Arial';g.textAlign='center';g.fillStyle='#f4fffa';g.fillText('H',58,96);
-   g.textAlign='left';g.font='800 47px "Microsoft YaHei",sans-serif';g.fillText(s.name,148,67,578);
+   g.textAlign='left';g.font='800 47px "Microsoft YaHei",sans-serif';g.fillText('急诊入口   /   ER',148,67,578);
    g.font='700 23px "Microsoft YaHei",sans-serif';g.fillStyle='#94f1e5';g.fillText(sites.length?'游戏复活点   /   RESPAWN':'医院入口   /   ENTRANCE',151,104);
    g.fillStyle='#ffd279';g.fillRect(756,19,243,90);
    g.fillStyle='#46341d';g.textAlign='center';g.font='900 47px "Microsoft YaHei",sans-serif';g.fillText(s.id>12?'院区入口':'急诊入口',878,80,221);

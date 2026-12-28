@@ -118,6 +118,10 @@
    function coping(q,x,z){
      for(const s of q.water){
        if(!urban(s.r.name))continue;
+       if(s.mouth){
+         if(!quay(x,z)&&RiverMouths.coping(s.mouth,x,z))return .17;
+         continue
+       }
        const v=across(s,x,z);
        if(abs(v)<s.half||abs(v)>s.half+2.1||quay(x,z))continue;
        const u=along(s,x,z);
@@ -129,11 +133,15 @@
    }
    function survey(g,s,lod){
      if(!urban(s.r.name))return;
+     if(s.mouth){
+       for(const e of s.mouth.banks)run(g,s,lod,e.side,RiverMouths.edge(e,0,.61),RiverMouths.edge(e,1,.61),false);
+       return
+     }
      for(const side of [-1,1]){
        const w=side*(s.half+.61),a=strip(s,0,w,.17),b=strip(s,s.len,w,.17);
        // A stepped quay needs a return wall and space to turn from the
        // narrow edge onto the wider one, just like a flight of steps.
-       if(s.next&&s.next.half!==s.half){
+       if(s.next&&!s.next.mouth&&s.next.half!==s.half){
          const u=s.half*side,v=s.next.half*side;
          g.quad(strip(s,s.len,u,-2.3),strip(s,s.len,v,-2.3),
            strip(s,s.len,v,.17),strip(s,s.len,u,.17),0x968e7d)
@@ -157,7 +165,7 @@
      if(!rows)return false;
      const radius=r+.063;
      for(const s of rows){
-       if(s.k===-1&&abs(abs(across(s,x,z))-s.half)>.9+radius)continue;
+       if(s.k===-1&&!s.mouth&&abs(abs(across(s,x,z))-s.half)>.9+radius)continue;
        const parts=CityProps.railParts(s);
        if(!parts)continue;
        for(const o of parts){

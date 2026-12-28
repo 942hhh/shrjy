@@ -1,12 +1,21 @@
 // The night market leaves the middle of the promenade free. These light,
-// loose items and the vendor's reaction belong to the local street scene.
+// loose items and the diners’ reactions belong to the local street scene.
 // No shop orders or simulated player accounts are attached to the set.
 {
  const heading=-.2847038201240813,ink=0x223039,cream=0xffedbb,red=0xce3626,
    jade=0x15776d,steel=0xb8c3bb,honey=0x963e15,lemon=0xffbb31;
  const mat=M(),label=M(),turn=M(),sides=[-1,1],flavours=[lemon,red,0xfff0c4,0x633348,0x8fa340];
  const present=n=>!n.dead&&!n.captured&&!n.streetDown&&!n.down&&!n.playAway;
+ // Survey stations along the lane. A negative setback is on the river
+ // side. Each cart presents its counter to the tiled walk (+local Z).
+ const lawn={x:1001,y:.114,z:-11085.6,a:heading},ice=[31.52,-9.12];
+ const tables=[[7.7,-9.63],[19.12,-9.72],[28.91,-7.96,'jelly'],[50.91,-8.51]];
+ const stalls=[ice,[22.12,-9.76],[46.92,-8.8]];
  function eater(n,mug=false){
+   n.quaySpill=()=>{
+     const b=n.streetDown;
+     return !n.dead&&!n.captured&&b?.source===n&&!b.alarmed&&sim<n.retortEnd?b:null
+   };
    n.courtSit=true;
    n.playArms=(s,m,b,style,lod)=>{
      if(!n.courtSit||!present(n))return false;
@@ -27,7 +36,9 @@
  onReady(()=>{
    if(typeof CDPlaces==='undefined')return;
    const groups=new Map(),coats=[0xc37131,0x9b3941,0x38606d,0x758448,0x8d635e,0xb6a389];
-   for(const area of CDPlaces.extras||[])for(const p of area.terraceGuests||[]){
+   const benches=[];
+   for(const area of CDPlaces.sites||[])if(area.quayBenches)benches.push(...area.quayBenches);
+   for(const area of [...(CDPlaces.extras||[]),{terraceGuests:benches}])for(const p of area.terraceGuests||[]){
      let q=groups.get(p.key);
      if(!q){
        q=register({id:'quay-dusk-'+p.key,x:p.x,y:p.base,z:p.z,range:37,altitude:7,near:()=>null,
@@ -45,7 +56,7 @@
        });
        groups.set(p.key,q)
      }
-     const i=2*Number(p.key.slice(-2))+(p.guest>0?1:0);
+     const i=p.bench!=null?300+p.bench:2*Number(p.key.slice(-2))+(p.guest>0?1:0);
      const n=npc(q,p.x-q.x,p.z-q.z,p.a,881300+i,coats[i%coats.length]);
      n.chair=p;n.y=p.base+.053;
      eater(n,true)
@@ -57,13 +68,9 @@
      const k=sin(sim*10)*s;
      return ParkBits.arm(s,m,b,style,lod,s*.113,.261+k*.043,.508+.048*k,.119)
    };
-   n.quaySpill=()=>{
-     const body=n.streetDown;
-     return !n.dead&&!n.captured&&body?.source===n&&!body.alarmed&&sim<n.retortEnd?body:null
-   }
  }
  function furnish(q){
-   q.items=[];q.targets=[];q._cast=[];q.restore=0;q.reply=0;q.hits=0;
+   q.items=[];q.targets=[];q._cast=[];q.restore=0;q.reply=null;q.hits=0;q.speaker=null;q.replied=false;
    // Origin at the counter. +X follows the promenade towards Jiuyan.
    function piece(type,u,v,base,w,h,d,color,r=0){
      const p={...local(q,u,base+h*.5,v),type,a:q.a,u,v,w,h,d,color,r,idx:q.items.length,items:[]};
@@ -73,33 +80,45 @@
    function bowl(table,u,v,y,i){
      table.items.push(piece('bowl',u,v,y,.262,.133,.262,flavours[i%5]))
    }
-   for(const [i,[u,v]] of [[-15.2,-.27],[-10.3,.28],[-5.45,-.18]].entries()){
+   for(const [i,[X,Z,meal]] of tables.entries()){
+     const u=X-ice[0],v=Z-ice[1];
      const table=piece('table',u,v,0,1.25,.76,1.09,i%2?jade:red,.596);
-     table.seats=[];
+     table.meal=meal;table.seats=[];
      for(const side of sides){
        const front=piece('seat',u+side*1.055,v,0,.432,.46,.43,side<0?jade:red,.216);
        const sideSeat=piece('seat',u,v+side,0,.432,.46,.43,side<0?red:jade,.216);
        table.seats.push(front,sideSeat);
-       if(i<2&&side===(i?1:-1)){
-         const n=sideSeat.guest=npc(q,u,v+side,side<0?0:PI,881220+i,i?0xdb7347:0x579d9a);
-         eater(n)
+       if(side<0||i!==1){
+         const n=sideSeat.guest=npc(q,u,v+side,side<0?0:PI,881240+2*i+(side>0?1:0),[0x348d94,0xdb7347,0xf5ca65,0x6f68a8][(i+side+1)%4]);
+         eater(n,true)
        }
        bowl(table,u+side*.31,v+.18,.766,i+(side+1)/2)
      }
      bowl(table,u,v-.23,.766,3)
    }
-   const cart=q.cart=piece('cart',0,.1,0,1.015,.95,1.72,jade,.663);
-   const add=(...args)=>cart.items.push(piece(...args));
-   add('roof',-.08,.1,2.48,1.32,.166,2.064,jade);
-   add('board',-.548,.1,2.02,.078,.46,1.345,red);
-   add('basin',.345,.24,.952,.363,.141,.36,steel);
-   for(const k of sides){
-     add('post',-.389,.1+k*.781,.94,.057,1.55,.055,steel);
-     for(const side of sides)add('wheel',side*.325,.1+k*.848,0,.363,.363,.065,ink)
+   for(const [i,[X,Z]] of stalls.entries()){
+     const u=X-ice[0],v=Z-ice[1],tone=[jade,0xb4372e,0xe38328][i];
+     // Model coordinates point towards -X. Rotate the whole cart, down
+     // to individual bowls and the hands of its attendant.
+     function part(type,x,z,...args){
+       const p=piece(type,u+z,v-x,...args);
+       p.a+=HPI;p.tone=tone;p.stall=i;
+       return p
+     }
+     const cart=part('cart',0,0,0,1.015,.95,1.72,tone,.75);
+     const add=(...args)=>cart.items.push(part(...args));
+     add('roof',-.08,0,2.48,1.32,.166,2.064,tone);
+     add('board',-.548,0,2.02,.078,.46,1.345,red);
+     add('basin',.345,.14,.952,.363,.141,.36,steel);
+     for(const k of sides){
+       add('post',-.389,k*.781,.94,.057,1.55,.055,steel);
+       for(const side of sides)add('wheel',side*.325,k*.848,0,.363,.363,.065,ink)
+     }
+     for(let j=0;j<5;j++)add(i?'cup':'bowl',-.184,-.608+.303*j,.952,.262,i?.247:.133,.262,flavours[(i+j)%5]);
+     const n=cart.guest=npc(q,u+.08,v-.974,0,881222+i,[0xf3a33d,0x3b7990,0xc65b39][i],3);
+     n.counter=cart;vendor(n);
+     if(!i){q.cart=cart;q.host=n}
    }
-   for(let j=0;j<5;j++)bowl(cart,-.184,-.513+.303*j,.952,j);
-   q.host=cart.guest=npc(q,1.09,.24,-HPI,881222,0xf3a33d,3);
-   vendor(q.host)
  }
  // Every object keeps one world transform through its flight, contacts
  // and rest. Only loose food and syrup use particles.
@@ -115,7 +134,7 @@
    p.rp=clamp((p.vz*cos(p.a)+p.vx*sin(p.a))*.81+sin(seed)*2.1,-11,11);
    p.rr=clamp((p.vz*sin(p.a)-p.vx*cos(p.a))*.97,-12,12);
    if(p.guest&&present(p.guest)){
-     const n=p.guest,keeper=n===q.host;
+     const n=p.guest,keeper=!!n.counter;
      n.courtSit=n.mixing=false;
      const j=keeper?.87:.41,f=keeper?min(.48,6.5/s):side*min(.27,4.87/s);
      toss(n,vx*j-vz*f,vz*j+vx*f);
@@ -132,7 +151,7 @@
  }
  function sweep(c,x,z,a,turn,span,dt,hit,toss){
    const q=this;
-   if(!q.items||abs(x-q.x)>24||abs(z-q.z)>17||abs(c.y-q.y)>1.22||
+   if(!q.items||abs(x-q.x)>31||abs(z-q.z)>18||abs(c.y-q.y)>1.22||
      sim-q.seen>.18||q.seen>sim||!q.enabled(q)||
      race||Online.arena||director||viewer||Online.active&&Online.me?.ride?.seat!==0)return;
    let mass=0;
@@ -142,19 +161,20 @@
      if(s<3.31)continue;
      launch(q,p,vx,vz,s,toss);
      q.hits++;q.restore=sim+26;
-     if(p===q.cart){
-       if(q.host.streetDown?.age<.84){
-         // The old serving position is in the braking path. Walk back to
-         // the side of the wreck until the next stall is set up.
-         const safe=local(q,2.08,0,1.68);
-         q.host.x=safe.x;q.host.z=safe.z;q.host.a=q.a-2.24;
-         q.reply=sim+.103;q.host.retortEnd=sim+7
-       }
+     if(p.type==='cart'){
        spill(q,p,vx,vz,s);mass+=38;
        sfx('crash',clamp(s*.033,.25,.7),p);sfx('splash',.64,p)
      }else if(p.type==='table'){
        mass+=12;
-       if(s>7.2)for(const seat of p.seats)launch(q,seat,vx*.73,vz*.73,s*.73,toss);
+       if(s>4.65){
+         for(const seat of p.seats)launch(q,seat,vx*.73,vz*.73,s*.73,toss);
+         // The diner sees their own bowls go flying. Don't wait to see
+         // whether the bike will also hit the counter.
+         const diner=p.seats.find(seat=>seat.guest?.streetDown?.age<.45)?.guest;
+         if(diner&&!q.reply&&!q.replied){
+           q.speaker=diner;q.reply={at:sim,jelly:p.meal==='jelly'};diner.retortEnd=sim+6
+         }
+       }
        sfx('bonk',clamp(s*.036,.18,.55),p)
      }else mass+=1.4
    }
@@ -207,13 +227,17 @@
    q.seen=sim;
    for(const n of q._cast){
      const t=sim*2.71+n.id%7;
-     n.mixing=n===q.host&&!q.cart.air;
+     n.mixing=!!n.counter&&!n.counter.air;
      n.drink=n.courtSit?clamp((sin(t*.72)-.14)*1.7):0;
      n.playPitch=n.mixing?.35+.08*cos(t*3.6):n.courtSit?.273-.334*n.drink:.018
    }
-   if(q.reply&&sim>=q.reply){
-     if(sim>q.reply+1.1||!q.host.quaySpill()||
-       say(q,q.host,['喊你加冰，没喊你加油！','I said extra ice, not extra gas!']))q.reply=0
+   if(q.reply){
+     if(sim>q.reply.at+1.1||!q.speaker.quaySpill())q.reply=null;
+     else if(say(q,q.speaker,q.reply.jelly||q.cart.air?
+       ['手搓冰粉，咋个用轮胎搓喃？','Handmade jelly? Then why use a tyre?']:
+       ['老板，我点的堂食，咋个连桌子都打包了喃？','I ordered dine-in. Why is the table to go?'])){
+       q.replied=true;q.reply=null
+     }
    }
  }
  function sign(p){
@@ -222,6 +246,14 @@
      const dx=X-x,dy=Y-y;
      model(label,(x+X)*.5,(y+Y)*.5,.008,hypot(dx,dy)+.014,w,.018,cream,7,0,0,atan2(dy,dx))
    };
+   if(p.stall){
+     for(let i=-2;i<=2;i++){
+       const x=i*.203;
+       mark(x,-.162,x+.036,.151,.016);
+       for(let j=0;j<3;j++)model(label,x+.011*j,-.063+j*.081,.015,.081,.079,.04,p.stall===1?lemon:jade,7)
+     }
+     return
+   }
    mark(-.489,.094,-.434,.042);mark(-.493,-.104,-.43,-.018);
    mark(-.263,.145,-.263,-.127);mark(-.263,-.127,-.305,-.107);
    mark(-.391,.044,-.324,.044);mark(-.324,.044,-.39,-.067);
@@ -254,6 +286,11 @@
        for(const i of sides)b(i*.158,-.042,0,.061,.378,.36,color,0,0,0,i*.12);
        if(near)for(const i of sides)b(i*.063,.231,0,.047,.01,.175,ink);
        break;
+     case 'cup':
+       b(0,0,0,.187,.223,.187,color,0,0,0,0,wheel);
+       b(0,.11,0,.201,.026,.201,cream,0,0,0,0,wheel);
+       if(near)b(.032,.179,0,.025,.125,.025,red,0,0,0,.17);
+       break;
      case 'bowl':
      case 'basin':
        b(0,0,0,p.w,p.h,p.d,cream,0,0,0,0,wheel);
@@ -273,13 +310,13 @@
        break;
      case 'roof':
        for(let i=-5;i<=5;i++){
-         const c=i%2?jade:cream;
+         const c=i%2?p.tone:cream;
          b(0,.034,.188*i,1.322,.092,.188,c);
          b(-.623,-.044,.188*i,.077,.109,.188,c)
        }
        break;
      case 'cart':
-       b(0,.036,0,.93,.762,1.69,jade);
+       b(0,.036,0,.93,.762,1.69,p.tone);
        b(0,.45,0,1.015,.05,1.72,cream);
        for(const i of sides){
          b(-.48,.039,.519*i,.035,.694,.038,lemon);
@@ -293,14 +330,14 @@
  }
  // While driving, player retains the boarding point. Use the actual bike
  // or car for streaming, collision checks and the legibility of the sign.
- const terrace=register({id:'quay-terrace',x:1038.991797,y:.064,z:-11076.565435,a:heading,
+ const terrace=register({id:'quay-terrace',...local(lawn,ice[0],0,ice[1]),a:heading,
    range:Infinity,altitude:Infinity,reserve:2.07,near:()=>null,
    enabled(q){
      const p=vehicle||player;
      if(abs(p.y-q.y)>13||(p.x-q.x)**2+(p.z-q.z)**2>=78**2)return false;
      const h=inGameTime();return h>=12||h<3||q.restore>sim
    },
-   reset(q){q._cast=[];q.items=null;q.restore=0;q.reply=0},update,sweep,
+   reset(q){q._cast=[];q.items=null;q.restore=0;q.reply=null},update,sweep,
    draw(q){
      const near=blip(q,vehicle||player)<29;
      for(const p of q.items)draw(p,near);
@@ -309,5 +346,5 @@
  });
  // Reserve the narrow strip in short segments, leaving the adjoining
  // boardwalk and the musicians on the river side available.
- for(let i=1;i<4;i++)reserves.push({...local(terrace,-5.065*i),reserve:2.07})
+ for(const [u,v] of [...tables,...stalls.slice(1)])reserves.push({...local(lawn,u,0,v),reserve:1.74})
 }

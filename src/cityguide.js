@@ -22,7 +22,7 @@ const CityAddress=(()=>{
    }
    for(let b of parcels){
       if(b.H<5&&b.kind!=='shopfront'||!b.name||b.kind==='outer'||b.kind==='canopy'||b.kind==='portal'||b.kind==='sign'||b.kind==='span'||b.kind==='prop')continue;
-      const name=b.name.replace(/^天府软件园 /,'软件园 ').split(' · ')[0].split('（')[0].replace(/(地铁大厦|国际广场|里) [A-D] 座$/,'$1');
+      const name=b.name.replace(/^天府软件园 /,'软件园 ').split(' · ')[0].split('（')[0].replace(/(转角双塔|国际广场|里) [A-D] 座$/,'$1');
       if(!name||name.length>14)continue;
       index(b.x,b.z,b.x,b.z,hypot(b.w,b.d)*.5+13,{b,name})
    }
@@ -109,8 +109,8 @@ const CityAddress=(()=>{
    if(x> -110&&z< -1399)return '世纪城 · 新会展';
    if(x> -453&&z< -1410)return '世纪城';
    if(z< -1220){
-      if(x> -598)return z< -1764?'四川广播电视台':z< -1418?'棕榈泉国际中心':'成达综合楼';
-      if(x> -1026&&z> -1757&&z< -1563)return x> -821?'地铁大厦':x< -935?'环球时代中心':'皇庭国际';
+      if(x> -598)return z< -1764?'云幕中心':z< -1418?'棕榈泉国际中心':'成达综合楼';
+      if(x> -1026&&z> -1757&&z< -1563)return x> -821?'转角双塔':x< -935?'环球时代中心':'皇庭国际';
       if(x> -845&&z>= -1563)return '东方希望天祥广场';
       return x> -1250?'世纪城商圈':'大源北';
    }

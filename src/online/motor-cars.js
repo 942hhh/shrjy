@@ -261,6 +261,7 @@
      }else{
        enterRoadVehicle(c,!!(claimed&&pending?.taken),true,!s.data.cab?.street&&!pending?.rideTicket);
        if(guard)rideReady();else syncUI()
+       if(!info.seat&&pending?.cmd==='board'&&pending.taken&&pending.c===c)toast(Takeover.reaction(c),2.5)
      }
      // Keep the last walk visible after a paid drop-off. Do not
      // replace a running job or a pin the rider selected meanwhile.
@@ -563,12 +564,12 @@
    if(c.cupBot||c.onlineRace||c.trackCar||c.style===31||!catalog.has(c.style))return '';
    if(!c.motorId){
      if(c.rig||!c.hullMax||c.style===11&&Online.active)return '';
-     if(c.driver)return typeof Curb!=='undefined'&&Curb.eligible(c)?'坐车':takeoverReady(c)?'抢车':''
+     if(c.driver)return typeof Curb!=='undefined'&&Curb.eligible(c)?'坐车':takeoverReady(c)?'借车':''
    }else{
      d??=fleet.get(c.motorId)?.data;
      if(seatIssue(c,d))return '';
      if(c.rig)return c.wyrm?'骑乘':'登机';
-     if(d.cab&&!d.cab.paid)return canTakeCab(c,d.cab)?'抢车':'坐车';
+     if(d.cab&&!d.cab.paid)return canTakeCab(c,d.cab)?'借车':'坐车';
      if(d.people[0]||d.cab)return '坐车'
    }
    return c.style===15?'骑车':'驾驶'
@@ -597,7 +598,7 @@
      note('请靠近可接管的街车');return true
    }
    if(!c.motorId&&!seatVerb(c)){
-     note(c.driver?'靠近停稳的车辆再接管':'这辆车暂不能接管');return true
+     note(c.driver?'靠近停稳的车辆再借车':'这辆车暂不能接管');return true
    }
    if(c.motorId){
      const s=fleet.get(c.motorId),v=s?.data.cab;

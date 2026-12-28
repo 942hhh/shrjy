@@ -3,7 +3,7 @@ const QuayFun=(()=>{
  /* @include gameplay/street-play/quay-fun-words.js */
  const account=()=>Online.me||Online.solo;
  const text=(zh,en)=>window.parkLanguage.en?en:zh;
- const price={fortune:6,ride:2},duration=12;
+ const price={fortune:6,ride:2},duration=12,casting=1.56;
  const records=new WeakMap();
  let menu=null;
  function record(){
@@ -65,6 +65,7 @@ const QuayFun=(()=>{
      text(' 秒 · ',' s · ')+(r.honks>=3?text('原地超车','Turbo'):text('鸣笛 ','Horn ')+r.honks+'/3')}
  }
  function leave(){
+   if(menu){menu.site.motion=0;menu.site.revealed=false}
    menu=null;
    if(gate==='quayFun')closeSheet()
  }
@@ -72,75 +73,114 @@ const QuayFun=(()=>{
    return s===menu&&gate==='quayFun'&&s.owner===guard&&ready(s.site)&&s.m===record()
  }
  function drawSlip(s){
-   if(!valid(s)||s.show||pending())return;
+   if(!valid(s)||s.show||s.casting||pending())return;
    const {m,site,index}=s,who=account();
    const slip=reading(m,guard,stats,index,who.cash,inGameTime(),Online.active?Online.life?.work?.step:guard.shift?.step);
    pay('fortune',(ok,reason)=>{
      if(ok){
-       m.slip=slip;m.recent.unshift(slip.id);m.recent.length=min(3,m.recent.length);
-       site.motion=1.45
+       m.slip=slip;m.recent.unshift(slip.id);m.recent.length=min(3,m.recent.length)
      }
      // A closed panel never reopens by itself. The last slip remains
      // available free of charge at the stall for the rest of this visit.
      if(menu?.m===m&&valid(menu)){
-       menu.show=ok;menu.issue=ok?'':reason;
-       if(ok)sfx('chime',.38);
-       paint(menu)
+       const here=menu;
+       here.issue=ok?'':reason;
+       if(ok){
+         here.site.revealed=false;here.show=false;here.casting=true;
+         here.site.motion=casting;here.beat=0
+       }
+       paint(here)
      }else toast(ok?text('签已解好，回摊可看上支签','Your reading is ready. View it at the stall.'):reason)
    });
    if(s.m.pending&&valid(s))paint(s)
  }
- // Matching marks on the tray and the topic buttons.
- const marks=[
-   '<circle cx="15" cy="15" r="12"/><path d="M11 11h8v8h-8z"/>',
-   '<rect x="2" y="9" width="26" height="17" rx="3"/><path d="M10 9V5h10v4M2 14q13 7 26 0M15 17v3"/>',
-   '<path d="M15 26C-9 9 9-2 15 9c6-11 24 0 0 17Z"/>',
-   '<path d="M2 21h26M3 18Q15 1 27 18M8 17v4m14-4v4M5 25h7m4 0h9"/><circle cx="23" cy="6" r="3"/>'
- ];
- const emblem=i=>'<svg aria-hidden="true" viewBox="0 0 30 30">'+marks[i]+'</svg>';
+ // ParkBits advances the same clock for the teller's wrist, tube,
+ // tossed lot and reply. A receipt that comes after leaving only saves the lot.
+ function scene(q){
+   const s=menu;
+   if(!s?.casting||s.site!==q||gate!=='quayFun')return;
+   if(q.motion>0){
+     const t=casting-q.motion;
+     if(s.beat<4&&t>=.21+s.beat*.175){
+       s.beat++;tone(775+s.beat*46,207,.046,.043,'triangle');hiss(3120,1620,.042,.026)
+     }
+     if(s.beat===4&&t>=1.4){
+       s.beat++;tone(967,239,.072,.055,'triangle');tone(674,321,.049,.025,'triangle',.084)
+     }
+     return
+   }
+   s.casting=false;s.show=true;q.revealed=true;
+   sfx('chime',.27);paint(s)
+ }
+ function eye(){
+   const s=menu;
+   if(!s)return false;
+   const q=s.site,c=cos(q.a),a=sin(q.a),wide=W/H>1.1;
+   const x=.205,z=wide?1.62:1.82;
+   camera.position.set(q.x+c*x+a*z,q.y+1.411,q.z+c*z-a*x);
+   camera.lookAt(q.x+c*.018-a*.19,q.y+(wide?1.304:1.223),q.z-c*.19-a*.018);
+   camera.fov=wide?50:clamp(2*atan2(.916*H/W,2)*180/PI,53,85);
+   camera.updateProjectionMatrix();camera.updateMatrixWorld();viewChanged=false;
+   if(s.bubble&&(s.w!==W||s.h!==H)){
+     const n=q.person,head=V(n.x,n.y+1.585,n.z).project(camera);
+     const b=s.bubble,half=b.offsetWidth/2,px=(1+head.x)*W/2;
+     const center=clamp(px,half+10,W-half-10);
+     b.style.left=round(center)+'px';
+     b.style.top=round(max(9,(1-head.y)*H/2-b.offsetHeight-13))+'px';
+     b.style.setProperty('--tip',round(px-center)+'px');
+     s.w=W;s.h=H
+   }
+   return true
+ }
  function paint(s){
    const m=s.m,el=$('quayFortune'),slip=s.show&&m.slip,busy=!!m.pending;
    const balance=s.cash=account().cash,priceText=Online.money(price.fortune);
    const label=pair=>text(...pair),topic=i=>label(topics[i]);
-   el.classList.toggle('revealed',!!slip);
-   const lock=busy?' disabled':'';
-   el.innerHTML='<header><h2>'+text('九眼桥 · 摆个龙门阵','Jiuyan · Fortune booth')+'</h2>'+
-       '<span>'+ItemPrice.note+' '+Online.money(balance)+'</span></header>'+
-     (slip?'<article aria-live="polite"><strong>'+emblem(slip.topic)+topic(slip.topic)+'</strong>'+
-       '<p>'+label(slip.text)+'</p></article>':
-       '<div class="quayTopics">'+topics.map((pair,i)=>
-         '<button type="button" data-topic="'+i+'" aria-pressed="'+(s.index===i)+'"'+lock+'>'+
-         emblem(i)+label(pair)+'</button>').join('')+'</div>')+
-     '<div class="quayQuote"><span role="status"></span>'+
-       (!slip&&m.slip&&!busy?'<button type="button" data-reading="last">'+text('看上支签','Last reading')+'</button>':'')+'</div>'+
-     '<footer><button type="button" data-reading="leave">'+text('收起','Close')+'</button>'+
-     (slip?'<button type="button" data-reading="again">'+text('换个话题','Other topics')+'</button>':
-       '<button type="button" data-reading="draw"'+(busy||balance<price.fortune?' disabled':'')+'>'+
-       (busy?text('等待回执','Pending'):text('求签 · ','Draw · ')+priceText)+'</button>')+'</footer>';
-   const status=el.querySelector('[role=status]');
-   status.textContent=slip?text('九眼桥签摊 · 图个乐呵','Jiuyan · Just for fun'):
-     s.issue||(busy?text('等一下哈，莫重复投币','Payment in progress'):
-       balance<price.fortune?text('还差 ','Short by ')+Online.money(price.fortune-balance):
-       text('想问啥子？选一项，再求签。','Pick a topic, then draw your lot.'));
-   status.classList.toggle('low',!slip&&(!!s.issue||balance<price.fortune));
-   el.querySelector(slip||busy?'[data-reading=leave]':'[data-topic="'+s.index+'"]')?.focus({preventScroll:true})
+   const lock=busy?' disabled':'',short=balance<price.fortune;
+   const choice=!slip&&!s.casting;
+   const issue=s.issue||(busy?text('等一下哈，莫重复投币','Payment in progress'):
+     short?text('还差 ','Short by ')+Online.money(price.fortune-balance):'');
+   el.dataset.scene=s.casting?'toss':slip?'reply':'ask';
+   const close='<button type="button" data-reading="leave">'+text('收起','Close')+'</button>';
+   el.innerHTML=(choice?
+     '<header><span>'+ItemPrice.note+' '+Online.money(balance)+'</span>'+
+       (issue?'<b role="status"></b>':'')+
+       (m.slip&&!busy?'<button type="button" data-reading="last">'+text('看上支签','Last reading')+'</button>':'')+
+       '</header><div class="quayTopics">'+topics.map((pair,i)=>
+         '<button type="button" data-topic="'+i+'" aria-pressed="'+(s.index===i)+'"'+lock+'>'+label(pair)+'</button>').join('')+
+       '<button type="button" data-reading="draw"'+(busy||short?' disabled':'')+'>'+
+       (busy?text('等待回执','Pending'):text('求签 · ','Draw · ')+priceText)+'</button></div>':
+     slip?'<article role="status" aria-live="polite"><strong>'+topic(slip.topic)+'</strong><p>'+label(slip.text)+'</p></article>':'')+
+     '<footer>'+close+(slip?'<button type="button" data-reading="again">'+text('换个话题','Other topics')+'</button>':'')+'</footer>';
+   if(choice&&issue)el.querySelector('[role=status]').textContent=issue;
+   s.bubble=el.querySelector('article');s.w=0;
+   el.querySelector(!choice||busy?'[data-reading=leave]':'[data-topic="'+s.index+'"]')?.focus({preventScroll:true})
  }
  function open(site){
    if(gate||!ready(site))return;
-   const m=record(),s=menu={owner:guard,site,m,show:false,index:0,issue:''};
+   const m=record(),s=menu={owner:guard,site,m,show:false,index:0,issue:'',at:performance.now()};
+   site.motion=0;site.revealed=false;
    openSheet('quayFun','<section id="quayFortune" role="dialog" translate="no" aria-label="'+
      text('九眼桥算命摊','Jiuyan fortune booth')+'"></section>');
-   $('quayFortune').onclick=e=>{
-     const b=e.target.closest('button');if(!b||b.disabled||!valid(s))return;
+   const el=$('quayFortune');
+   // Opening the stall uses pointerdown. The same finger lifting over
+   // the draw button must not count as a new payment.
+   let pressed=null;
+   el.toggleAttribute('data-keys',!touchUI&&!padActive);
+   el.onpointerdown=e=>{el.removeAttribute('data-keys');pressed=e.button===0?e.target.closest('button'):null};
+   el.onpointercancel=()=>{pressed=null};
+   el.onclick=e=>{
+     const b=e.target.closest('button'),direct=!e.detail||pressed===b;pressed=null;
+     if(!direct||!b||b.disabled||!valid(s))return;
      if(b.dataset.reading==='leave')return leave();
-     if(s.m.pending)return;
+     if(s.m.pending||s.casting)return;
      if(b.dataset.reading==='draw')return drawSlip(s);
      if(b.dataset.topic!=null){
        s.index=Number(b.dataset.topic);
-       $('quayFortune').querySelectorAll('[data-topic]').forEach(a=>a.setAttribute('aria-pressed',a===b?'true':'false'));
+       el.querySelectorAll('[data-topic]').forEach(a=>a.setAttribute('aria-pressed',a===b?'true':'false'));
        b.focus({preventScroll:true});return
      }
-     s.show=b.dataset.reading==='last';s.issue='';paint(s)
+     s.show=site.revealed=b.dataset.reading==='last';s.issue='';paint(s)
    };
    paint(s)
  }
@@ -163,6 +203,7 @@ const QuayFun=(()=>{
    if(e.ctrlKey||e.altKey||e.metaKey||e.isComposing)return true;
    e.preventDefault();
    if(e.repeat)return true;
+   $('quayFortune')?.toggleAttribute('data-keys',true);
    const k=e.code;
    if(k==='Escape'||k==='KeyH'||k==='KeyP')move('leave');
    if(k==='Space'||k==='Enter'||k==='KeyE'||k==='NumpadEnter')move('choose');
@@ -180,10 +221,19 @@ const QuayFun=(()=>{
  function tick(){
    if(menu){
      if(!valid(menu))leave();
-     else if(menu.cash!==account().cash)paint(menu)
+     else{
+       const t=performance.now(),dt=clamp((t-menu.at)*.001,0,.07);
+       menu.at=t;
+       if(menu.cash!==account().cash&&!menu.casting&&!menu.show)paint(menu);
+       // A solo challenge freezes the street while the booth is open.
+       // Animate only this local prop in that case. Never resume the wave.
+       if(!liveOverlay()&&!document.hidden){
+         menu.site.update(menu.site,dt,player);display(0)
+       }
+     }
    }
    if(guard&&!guard.ended&&!guard.awaitStart&&!Online.arena&&player&&(player.swim||guard.plumAt!=null||records.get(guard)?.wet))
      observe(record(),guard,player.swim)
  }
- return {open,board,ready,hasRide,pending,hint,status,key,pad,tick,price,duration}
+ return {open,board,ready,hasRide,pending,hint,status,key,pad,tick,price,duration,casting,scene,eye}
 })();

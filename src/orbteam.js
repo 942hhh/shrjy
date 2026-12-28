@@ -23,6 +23,13 @@ const OrbTeam=(()=>{
   rev=-1;request=roll=null;lastMiss=-10;
   changed()
  }
+ function clearSandbox(){
+   // Captured vehicles are no longer in the street arrays which are being
+   // cleared. Real street encounters still belong to this visit.
+   for(let i=0;i<slots.length;i++)if(slots[i]?.c?.invOrigin==='cheat')slots[i]=null;
+   shot=roll=null;
+   base()
+ }
  function importData(bag,g){
    if(!Number.isSafeInteger(bag.rev)||bag.rev<=rev||!Array.isArray(bag.slots))return;
    rev=bag.rev;count=bag.count;
@@ -664,5 +671,5 @@ const OrbTeam=(()=>{
  }
  return {get count(){return available()},get selection(){return selection},get serial(){return serial},get supply(){return supply},
   importData,receive,free,get roll(){return roll},get metCoder(){return metCoder},stationBlock,stationCatch,
-  fx,slots,held,selected,status,hint,reset,setup,select,key,base,cast,tick,draw,marks,reward,fish}
+  fx,slots,held,selected,status,hint,reset,clearSandbox,setup,select,key,base,cast,tick,draw,marks,reward,fish}
 })();

@@ -176,7 +176,7 @@ D 区东路向南加速|Head south on D East Rd
 睡到日出或黄昏|Sleep until dawn or dusk
 天府大道东侧|East of 天府大道
 园区连廊|Campus bridge
-成达与广电双楼|Chengda & Broadcast towers
+成达与云幕双楼|Chengda & Cloud towers
 转角广场|Corner plaza
 看门前叠水|Cascades by the entrance
 乘梯或步行上|Walk or take the lift to

@@ -497,7 +497,7 @@
      const gap=blip(taxi.data,player);
      const verb=candidate&&candidate===taxi.c?seatVerb(candidate):'';
      const board=verb?rideKey+verb:'走近再上车';
-     line='接客点 '+StreetNav.metres(gap)+' · '+board+(verb==='抢车'?'':'　'+money(taxi.data.cab.fee));
+     line='接客点 '+StreetNav.metres(gap)+' · '+board+(verb==='借车'?'':'　'+money(taxi.data.cab.fee));
      action=btn('cancel','取消')
    }else if(v){
      const driver=Online.peers.get(v.people[0]),who=v.cab?.paid?v.cab.for:v.people[0];

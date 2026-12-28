@@ -18,16 +18,23 @@
  }
  // Keep existing matches and data intact while the beta is unlisted.
  const listArena=false;
+ const soloOnly=!!globalThis.parkTap?.soloOnly;
+ let soloPreset=soloOnly?false:undefined;
+ const firstMode=()=>$('joinOnline')||$('playNow');
  function picker(){
   window.parkViewport?.browse();
   const opt=(key,icon,label)=>'<button class="uiAlt" type="button" data-go="'+key+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h5m5 0h8M3 12h11m5 0h2M3 18h5m5 0h8"/><circle cx="10.5" cy="6" r="2"/><circle cx="16.5" cy="12" r="2"/><circle cx="10.5" cy="18" r="2"/></svg>'+label+'</button>';
   const settings=opt('page-settings','settings','游戏设置');
-  const download=window.parkOnline?.pcDownload||'';
-     const mode=(id,key,label,art)=>'<button id="'+id+'" class="modeEntry" type="button" data-go="'+key+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+art+'</svg><span>' +label+'<em>'+(id==='joinOnline'?'联机游玩，一起赛车、对战':id==='joinArena'?'战场单排（还没打磨）':'旅游打卡专用，无限弹药破坏，随意传送')+'</em></span>'+(id==='joinArena'?'<small translate="no">Beta</small>':'')+'</button>';
-     return '<div class="modeSelect"><header class="modeHeading modeBrand"><span id="pauseTitle" role="heading" aria-level="2">天府 GTA</span><small class="parkAddress" translate="no">TFGTA.COM</small></header><div class="modeList">'+
-       mode('joinOnline','online','Online','<circle cx="9" cy="8" r="3.4"/><path d="M2.5 20v-1.4a6.5 5 0 0 1 13 0V20M15 5a3.2 3.2 0 0 1 0 6m2 3q5 1 4.5 6"/>')+
-       mode('playNow','resume','单人爽打','<circle cx="12" cy="12" r="9"/><path d="m16 8-2.4 5.6L8 16l2.4-5.6Z"/>')+
-       (listArena?mode('joinArena','arena','吃鸡战场','<path d="M2 12a10 10 0 0 1 20 0M2 12q2.5-2 5 0 5-2 10 0 2.5-2 5 0l-8 8h-4l-8-8m5 0 3 8m7-8-3 8M7 12Q8 4 12 2q4 2 5 10"/>'):'')+
+  const download=globalThis.parkTap?.menu()||window.parkOnline?.pcDownload||'';
+  const mode=(id,key,label,note,art)=>'<button id="'+id+'" class="modeEntry" type="button" data-go="'+key+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+art+'</svg><span>' +label+'<em>'+note+'</em></span>'+(id==='joinArena'?'<small translate="no">Beta</small>':'')+'</button>';
+  const note=soloOnly?'跑单赚钱，购买装备，探索成都':
+    (choice?soloBoostEnabled():window.parkOnline?.soloBoost?.())?'火力全开，背包可恢复常规进度':'跑单赚钱，背包可选火力全开';
+  return '<div class="modeSelect"><header class="modeHeading modeBrand"><span id="pauseTitle" role="heading" aria-level="2">守护天府</span>'+
+       (globalThis.parkTap?'':'<small class="parkAddress" translate="no">TFGTA.COM</small>')+'</header><div class="modeList">'+
+       (soloOnly?'':mode('joinOnline','online','Online','联机游玩，一起赛车、对战','<circle cx="9" cy="8" r="3.4"/><path d="M2.5 20v-1.4a6.5 5 0 0 1 13 0V20M15 5a3.2 3.2 0 0 1 0 6m2 3q5 1 4.5 6"/>'))+
+       mode('playNow','resume','单人街区',note,'<circle cx="12" cy="12" r="9"/><path d="m16 8-2.4 5.6L8 16l2.4-5.6Z"/>')+
+       (soloOnly?mode('playSandbox','resume','火力全开','全装备、无限弹药，随意传送','<path d="M14 2 4 14h7l-1 8 10-12h-7Z"/>'):'')+
+       (!soloOnly&&listArena?mode('joinArena','arena','吃鸡战场','战场单排（还没打磨）','<path d="M2 12a10 10 0 0 1 20 0M2 12q2.5-2 5 0 5-2 10 0 2.5-2 5 0l-8 8h-4l-8-8m5 0 3 8m7-8-3 8M7 12Q8 4 12 2q4 2 5 10"/>'):'')+
        '</div>'+settings+'<div class="modeFooter">'+
        '<button type="button" data-go="credits" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 21 3.8 13C-2 6.6 6.4.3 12 6.5 17.6.3 26 6.6 20.2 13Z"/></svg>贡献者名单</button>'+download+'</div>'+
        document.querySelector('#splash [data-language]').outerHTML+'</div>'
@@ -64,10 +71,19 @@
    if(mode==='resume'||mode==='online'||mode==='arena')
      window.parkStep?.(mode==='resume'?'solo':mode==='online'?'street':'arena')
  }
- function chooseMode(button,enter){
+ function chooseMode(button,enter,initial=false){
    trackChoice(button.dataset.go);
-   if(window.parkViewport)window.parkViewport.enter(button,enter);
-   else enter()
+   function commit(){
+     // The initial picker precedes inventory initialization. A cancelled
+     // rotation must leave the current session and the preset untouched.
+     if(soloOnly){
+       soloPreset=button.id==='playSandbox';
+       if(!initial)setSoloBoost(soloPreset)
+     }
+     enter()
+   }
+   if(window.parkViewport)window.parkViewport.enter(button,commit);
+   else commit()
  }
  function pick(){
   if(!hosted){window.parkViewport?.enter();return 'offline'}
@@ -76,7 +92,7 @@
   el.className='pause entry';el.hidden=false;
   el.innerHTML='<section class="pausePanel" data-page="main" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">'+picker()+'</section>';
   if(window.parkLanguage.en)UI.refresh(el);
-  accountMenu();$('joinOnline').focus({preventScroll:true});
+  accountMenu();firstMode().focus({preventScroll:true});
   window.parkStep?.('picker');
   return new Promise(done=>{
    let frame=0,held=false;
@@ -96,7 +112,7 @@
    function showSettings(open){
     inSettings=open;
     const panel=el.querySelector('.pausePanel');
-    panel.innerHTML=open?'<div class="modeSelect launchSettings"><header class="modeHeading"><span>天府 GTA</span><h2 id="pauseTitle">游戏设置</h2></header>'+
+    panel.innerHTML=open?'<div class="modeSelect launchSettings"><header class="modeHeading"><span>守护天府</span><h2 id="pauseTitle">游戏设置</h2></header>'+
      '<div class="launchQuality"><button type="button" class="uiAlt" data-go="lite" aria-pressed="'+window.parkMemorySaver+'"><span>轻量模式</span><b>'+(window.parkMemorySaver?'开':'关')+'</b></button>'+
      '<p role="status">降低画面清晰度，减少内存占用。本次启动生效。</p></div>'+
      '<button class="uiAlt" type="button" data-go="more-settings">更多游戏设置</button>'+
@@ -124,7 +140,7 @@
      }
      return
     }
-    if(b.classList.contains('modeEntry'))chooseMode(b,()=>finish(b.dataset.go));
+    if(b.classList.contains('modeEntry'))chooseMode(b,()=>finish(b.dataset.go),true);
     else finish(b.dataset.go)
    }
    function finish(mode){
@@ -138,7 +154,7 @@
     if(e.target.tagName==='INPUT'||e.target.closest('#streetAccount,a[href]'))return;
     if(inSettings&&e.code==='Escape'){e.preventDefault();showSettings(false);return}
     if(['ArrowDown','ArrowUp'].includes(e.code)){e.preventDefault();move(e.code==='ArrowDown'?1:-1)}
-    if(e.code==='Enter'&&e.target.tagName!=='BUTTON'){e.preventDefault();$('joinOnline')?.click()}
+    if(e.code==='Enter'&&e.target.tagName!=='BUTTON'){e.preventDefault();firstMode()?.click()}
    }
    function pad(){
     if(choice)return;
@@ -155,7 +171,14 @@
      const p=pads[i],press=k=>p.buttons[k]?.pressed;
      const dir=press(12)||press(14)||press(4)||p.axes[1]<-.6||p.axes[0]<-.6?-1:
       press(13)||press(15)||press(5)||p.axes[1]>.6||p.axes[0]>.6?1:0;
-     const credits=$('modeCredits'),act=press(0)||press(9),back=press(1)&&(inSettings||credits);
+     const panel=globalThis.parkTap&&$('tapGamePanel'),credits=$('modeCredits'),act=press(0)||press(9),back=press(1)&&(inSettings||credits||panel);
+     if(panel){
+       const choices=[...panel.querySelectorAll('button')],k=choices.indexOf(document.activeElement);
+       if(!held&&back)panel.close();
+       else if(!held&&dir)choices[(k+choices.length+dir)%choices.length].focus();
+       else if(!held&&act&&k>=0)choices[k].click();
+       held=!!(dir||act||back);frame=requestAnimationFrame(pad);return
+     }
      if(credits){
       if(!held&&(back||act))credits.close();
       held=!!(act||dir||back);frame=requestAnimationFrame(pad);return
@@ -293,5 +316,5 @@
     if(!gate&&StreetStart.ready&&$('splash').dataset.stage==='street')entered()
   })
  }
- const api={waitForLogin,allowBuild,inputPending,checkpoint,cityPass,entryProgress,onNetwork,report,get spawn(){return spawn},pick,takePad,picker,showCredits,chooseMode,accountMenu,esc,names,colors,skins,avatar,cover,game,start,settings,yieldToUI,settle,slice,rebuild,get built(){return built},builtCity,
+ const api={get soloPreset(){return soloPreset},waitForLogin,allowBuild,inputPending,checkpoint,cityPass,entryProgress,onNetwork,report,get spawn(){return spawn},pick,takePad,picker,showCredits,chooseMode,accountMenu,esc,names,colors,skins,avatar,cover,game,start,settings,yieldToUI,settle,slice,rebuild,get built(){return built},builtCity,
   begin(){constructing=true;if(hosted)for(const k of activeEvents)addEventListener(k,activeInput,{passive:true,capture:true})},get loading(){return constructing},get ready(){return baseReady},get mode(){return choice},get pending(){return !!nextMode}}

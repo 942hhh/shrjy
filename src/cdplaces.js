@@ -104,6 +104,7 @@ const CDPlaces=(()=>{
        /* @include chengdu-map/places-campus-scu-west.js */
        /* @include chengdu-map/places-campus-scu-history.js */
        /* @include chengdu-map/places-campus-scu-museum.js */
+       /* @include chengdu-map/places-campus-scu-dongyuan.js */
        /* @include chengdu-map/places-campus-scu-east.js */
        return {sections:campusSteps,northSquare,draw:drawCampus}
      })();
@@ -189,7 +190,7 @@ const CDPlaces=(()=>{
    yield* Avenue.park.peoplesPark();
    yield* Avenue.wen.wenSteps();
    for(const area of Avenue.extras)yield* area.sections();
-   sealSite();scratch.length=0;recordDetails=false;
+   sealSite();scratch.length=0;model=target=null;recordDetails=false;
    marks.sort((a,b)=>a.id-b.id);
    material=makePlaceMaterial();yield;
    for(const s of sites){
@@ -204,7 +205,7 @@ const CDPlaces=(()=>{
      if(streamDetails&&phoneView())SurfacePages.track(s);
      indexContacts(s);yield
    }
-   model=target=null;contactReady=true;
+   contactReady=true;
  }
  // The first nearby landmark may enter the reflection camera long before
  // it is visible on the road. Queue just its shared material while road
@@ -294,6 +295,43 @@ const CDPlaces=(()=>{
      if((x-p.x-t*p.dx)**2+(z-p.z-t*p.dz)**2<=(p.r+r)**2)return true
    }
    return false
+ }
+ // Only explicitly painted lawns can override city paving. Unpainted
+ // courtyards still need the ordinary ground, road and lot tests.
+ function campusGrass(x,z,r){
+   if(z< -10900||z> -9200||x< -180||x>1820)return null;
+   const nearby=contactReady&&r<=contactPad?siteCells.get(contactKey(x,z,256)):sites;
+   let garden=null;
+   if(nearby)for(const site of nearby){
+     const m=site.wj;
+     if(!m)continue;
+     const dx=x-site.x,dz=z-site.z,u=dx*site.c+dz*site.t,v=dz*site.c-dx*site.t;
+     if(Math.abs(u)>site.w-r||Math.abs(v)>site.d-r)continue;
+     if(m.pitch){
+       const [a,b,c,s,w,d,track]=m.pitch;
+       const X=Math.abs((u-a)*c+(v-b)*s),Z=Math.abs((v-b)*c-(u-a)*s);
+       if(X<w+.5-r&&Z<d-r)return .132;
+       if(track){
+         const rho=Math.hypot(X,Math.max(0,Z-42.2));
+         if(rho<36.5-r)return .105;
+         if(rho<45+r||X<45+r&&Z<57.2+r)return null
+       }else if(X<40-r&&Z<63.5-r)return .103
+     }
+     if(m.ponds.some(([a,b,w,d])=>Math.abs(u-a)<w*.5+r&&Math.abs(v-b)<d*.5+r))return null;
+     // The unraised verges use the existing terrain, below any painted
+     // lawn. The paving mesh and the road grid still veto each patch.
+     if(garden==null&&m.verge?.(u+m.x,v+m.z,r))garden=0;
+     for(const [a,b,w,d,t,,y] of m.grounds){
+       const c=Math.cos(t),s=Math.sin(t);
+       if(Math.abs((u-a)*c+(v-b)*s)<w*.5-r&&Math.abs((v-b)*c-(u-a)*s)<d*.5-r){
+         if(y!=null)garden=y;
+         else return null
+       }
+     }
+   }
+   if(garden==null)return null;
+   for(const a of [-r,r])for(const b of [-r,r])if(pavingHeight.at(x+a,z+b))return null;
+   return garden
  }
  function lawnSpace(x,z,r){
    const nearby=contactReady&&r<=contactPad?siteCells.get(contactKey(x,z,256)):sites;
@@ -502,7 +540,7 @@ const CDPlaces=(()=>{
    pavingHeight:pavingHeight.at,pavingDecal:pavingHeight.decal,
    passYards:Avenue.shanquan.yards,passGuests:Avenue.shanquan.guests,passLights:Avenue.shanquan.glow,
    wangjiangWing:Avenue.wangjiangWing,schools:Avenue.schools,heji:Avenue.schools.heji,extras:Avenue.extras,parkMap:Avenue.park.parkMap,wenMap:Avenue.wen.wenMap,
-   parkLawn:Avenue.park.parkLawn,lawnSpace,coaster:Avenue.park.coaster,
+   parkLawn:Avenue.park.parkLawn,lawnSpace,campusGrass,coaster:Avenue.park.coaster,
    park:{walkLinks:Avenue.park.walkLinks,teaAccess:Avenue.park.teaAccess,teaDropOff:Avenue.park.teaDropOff},
    wen:{walkLinks:Avenue.wen.walkLinks}}
 })();

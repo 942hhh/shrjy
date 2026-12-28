@@ -135,6 +135,7 @@ function viewCamera(t){
  if(gate==='bottle'&&BottleFlip.eye(t))return;
  if(gate==='cake'&&CakeCart.eye(t))return;
  if(gate==='quayJobs'&&QuayJobs.eye(t))return;
+ if(gate==='quayFun'&&QuayFun.eye())return;
  if(gate==='busk'&&Busk.eye(t))return;
  if(gate==='quayDrift'&&QuayDrift.eye())return;
  if(gate==='pebble'&&PebbleGame.eye())return;
@@ -150,6 +151,11 @@ function viewCamera(t){
  if(!director&&!vehicle&&Leisure.current())return Leisure.eye(player.stool);
  let fov=aiming?42:64;
  const o=player;
+ // On a tall touch screen the two thumbs and the quick slots occupy the
+ // lower third. Extend the actual boom before testing it, never the final
+ // camera position. Short handsets need a little more clearance.
+ const portrait=touchUI&&W<=H&&!director&&!Online.arena;
+ const short=portrait?clamp((760-H)/192):0;
  if(director&&!vehicle){
    camera.position.copy(director.cam);camera.lookAt(director.tar);fov=director.fov;
  }else if(vehicle){
@@ -171,6 +177,7 @@ function viewCamera(t){
    c.nearLens=false;
    if(chase)d=5.91+.39*underway+max(0,c.def.d-4.25)*.75+max(0,c.def.h-1.94)*2.67;
    if(d>0){
+     if(portrait)d+=4.45;
      d*=1-.18*aimBlend;
      const room=followSpace(target,f.clone().negate(),d+.27);
      d=min(d,max(.16,room-.27));
@@ -179,6 +186,9 @@ function viewCamera(t){
      const pos=camera.position;
      const floor=CDTerrain.tubeView()?(CDRoads.support(pos.x,pos.z,c.y,1.5)??c.y):terrainDeck(pos.x,pos.z,pos.y+.6);
      pos.y=max(pos.y,floor+.59);
+     // Longer vehicles need room for the rear bumper as well. Lose
+     // the extra tilt when a wall pushes the camera up to the car.
+     if(portrait)target.y-=(1.85+.8*short+.30*max(0,d-11))*clamp(d/10)*(1-aimBlend);
      camera.lookAt(target.addScaledVector(f,2.47));
    }else if(typeof CabView==='undefined'||!CabView.roadEye?.(c,t,o)){
      const seat=c.def.d*.487;camera.position.set(c.x+sin(c.a)*seat,c.y+(c.def.bike?1.67:max(1.43,c.def.h*.95))+sin(c.pitch)*seat,c.z-cos(c.a)*seat);
@@ -202,14 +212,17 @@ function viewCamera(t){
      // Aim over the shoulder and shorten the camera boom near walls.
      // Track the chute centre while sitting so a post at the top does
      // not sweep across the player or force the lens behind the roof.
+     const tall=portrait&&!swim&&!station&&!o.stool;
      const span=swim?.69:Online.arena?1.16*clamp((camera.aspect-.36)*1.27,.09,1):1.16-.83*seat;
-     const shoulder=V((span-.50*skateboardView)*cos(o.a),swim?.61:.74-.33*skateboardView,(span-.50*skateboardView)*sin(o.a));
+     const side=tall?mix(.13,min(1.16,.34+1.1*camera.aspect),aimBlend):span-.50*skateboardView;
+     const shoulder=V(side*cos(o.a),swim?.61:.74-.33*skateboardView,side*sin(o.a));
      // Dolly along the existing sightline, then tuck in above the right
      // shoulder. Move the look point with the camera so the aim direction
      // stays stable. The shortened boom still stops at walls.
      const push=1.58*aimBlend;
      const tuck=V(-.27*cos(o.a),-.294,-.27*sin(o.a)).multiplyScalar(aimBlend);
-     const boom=backward.clone().multiplyScalar((swim?3.65:4.27-.78*seat+.58*skateboardView)-push).addScaledVector(shoulder,1-.43*push/8.45).add(tuck);
+     const reach=(swim?3.65:4.27-.78*seat+.58*skateboardView)-push+(tall?mix(4.15,1.24,aimBlend):0);
+     const boom=backward.clone().multiplyScalar(reach).addScaledVector(shoulder,1-.43*push/8.45).add(tuck);
      if(swim){
        // Stay on the same side of the waterline as the swimmer. A high
        // chase lens otherwise stares down at an opaque roof during a dive.
@@ -235,6 +248,7 @@ function viewCamera(t){
        const back=min(distance,.146);pos.addScaledVector(boom,-back);distance-=back
      }
      if(!station)camera.position.y=max(groundAt(camera.position.x,camera.position.z,camera.position.y+.04)+.36,camera.position.y);
+     if(tall)target.y-=(1.64+.62*short)*(1-.6*aimBlend)*distance/length;
      camera.lookAt(target.addScaledVector(backward,-4.18).addScaledVector(shoulder,.57*distance/length).addScaledVector(tuck,distance/length))
    }
    fov+=swim?(aiming?0:2.7+effort*2.3):onFoot?(aiming?0:walkingView.widen()):clamp(o.speed-6,0,5);

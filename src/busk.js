@@ -130,7 +130,8 @@ const Busk=(()=>{
      L('巴适！我喊朋友过来。','So good! Let me call my friends.'),
      L('再来一段嘛！','Give us another verse!')
    ]:[
-     L('嘘——拍子跑到对岸去咯。','Boo! Your beat crossed the river.'),
+     s.inst==='drum'?L('我家英短嚼猫粮都比你有节奏！','My cat keeps better time chewing kibble!'):
+       L('嘘——拍子跑到对岸去咯。','Boo! Your beat crossed the river.'),
      L('这个拍子有点烫手哈。','That beat is getting away.'),
      L('你俩商量好再来嘛！','Are you two playing the same song?')
    ])[line];
@@ -269,7 +270,10 @@ const Busk=(()=>{
    if(!game)return false;
    const q=game.q,c=cos(q.a),s=sin(q.a);
    const wide=W/H>1.1,dx=game.inst==='drum'?-1.14:.88;
-   const x=dx+(wide?1.27:0),z=2.68;
+   // The nearest listener at the left speaker reacts to the drummer.
+   // Leave space for both faces without moving the audience into the kit.
+   const duo=wide&&game.inst==='drum'&&W/H>=1.52;
+   const x=dx+(duo?.79:wide?1.27:0),z=duo?3.9:2.68;
    camera.position.set(q.x+x*c+s*z,q.y+1.63,q.z+z*c-s*x);
    // Centre the soloist in the uncovered part of the view. The fretboard
    // switches to the lower section of the screen on a portrait phone.

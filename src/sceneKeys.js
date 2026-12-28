@@ -80,7 +80,7 @@ const SceneKeys=(()=>{
  function provide(add){
    built=frame;
    if(Online.boards?.placing){add('main',0,()=>Online.boards.place(),'board',null,'插牌');return}
-   if(Takeover.active()){add('ride',0,()=>Takeover.cancel(true),'cancel',null,'取消接管');return}
+   if(Takeover.active()){add('ride',0,()=>Takeover.cancel(true),'cancel',null,'取消借车');return}
    if(shootout){basketball(add,shootout.c);return}
    if(RiverSport.active()){
      const court=RiverSport.near();

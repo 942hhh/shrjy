@@ -29,9 +29,13 @@ function* centralWalk(){
  yield;
 
  district('东园学生宿舍',east,131,118,258,248,34);
+ // These courtyards are at the original terrain height. Keep the
+ // through-arch and every dorm footprint clear, even after a collapse.
+ const courts=[[12,26.8],[41.2,74.8],[89.2,112.8],[127.2,151.8],[166.2,213.8],[228.2,235]];
+ model.wj.verge=(x,z,r)=>x>68+r&&x<162.4-r&&courts.some(([a,b])=>z>a+r&&z<b-r);
  unit(103,()=>hall(36.88,50.71,69.33,24.04,5,-half,0,'学生一食堂',true));
  for(const [id,z,n] of [[104,34,6],[105,82,7],[106,120,6],[107,159,7],[108,221,6]]){
-   unit(id,()=>hall(114,z,85.2,14.07,n,0,2,id===104?'东园学生宿舍':'',true));
+   unit(id,()=>id===104?dongyuan():hall(114,z,85.2,14.07,n,0,2,'',true));
    row(77,z===159?150:z-12,154,z===159?150:z-12,9.67,14,id%2?1:0);
    if(z===159)row(77,175,154,175,10.8,14,0);
    lamp(69,z+11);
@@ -74,6 +78,18 @@ function* centralWalk(){
  yield;
 
  district('文华大道',east,-2,382,76,781,25);
+ // Follow both tree lines through the intersections. The painted cycle
+ // lane is thinner than the raised footway mesh; cut it out explicitly.
+ model.wj.verge=(x,z,r)=>{
+   if(z<10+r||z>739-r||x< -34+r||x>32-r)return false;
+   if(z<102+r&&x>24-r||z>80-r&&z<104+r&&x< -11+r)return false;
+   for(const [a,b] of segments)if(z>=a-r&&z<=b+r){
+     const lane=a<340?.22:a<600?-1.33:-2.21;
+     const t=(z-a)/(b-a);
+     if(abs(x-lane+.22*t)<5.42+r||a>112&&abs(x-lane-9.75+.2*t)<1.3+r)return false
+   }
+   return true
+ };
  const segments=[
    [10,104],[122,235],[255,276],[293,314],[331,353],[394,465],[486,537],
    [558,604],[627,736]
@@ -200,6 +216,10 @@ function* athletics(){
  district('体育运动中心',east,150,516,290,207);
  unit(131,()=>arena(106.3,507.6));
  for(const f of [-1,1])unit(f>0?133:132,()=>stands(142.36,507.6+f*51.46));
+ // Aprons between the stands and the red track. Keep all paved
+ // crossings above the turf, with a margin around the sprint straight.
+ lawn(144.5,507.6,19,64);
+ for(const side of [-1,1])lawn(220+side*54,510,16.8,155);
  field(220,510,0);
  for(const q of [-1,1])for(const f of [-1,1])flood(220+q*51.01,510+f*54.96,q>0?half:-half);
  surface(56,507,85,48,.071,0xc7beab);

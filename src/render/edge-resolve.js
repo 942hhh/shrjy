@@ -54,6 +54,13 @@ const fineEdges=(()=>{
    }`});
  const quad=new T.Mesh(new T.PlaneGeometry(2,2),mat);quad.frustumCulled=false;screen.add(quad);
  let write=null,read=null,has=false,active=-1,width=0,height=0;
+ // A restored context has no GPU storage for either history target.
+ // In particular, a native resolve copies straight into the texture
+ // without binding its render target, so it cannot lazily reallocate it.
+ canvas.addEventListener('webglcontextrestored',()=>{
+   active=-1;has=false;write=read=null;
+   params.present.value=params.older.value=null
+ });
  function buffer(w,h){
    const t=new T.WebGLRenderTarget(w,h,{depthBuffer:false,minFilter:T.LinearFilter,magFilter:T.LinearFilter});
    renderer.initRenderTarget(t);return t

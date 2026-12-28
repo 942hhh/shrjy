@@ -25,6 +25,11 @@
    };
    precinct.push(s)
  }
+ // Attach the glow to the same parcel as the bulbs, including repairs.
+ function frontLight(u,v,r,power){
+   const [x,z]=world(u,v);
+   (model.frontLights??=[]).push({x,z,r,power,index:model.plots.length})
+ }
  function unit(id,draw,outline){
    const key='a'+(15700+id);
    segment(key,draw);

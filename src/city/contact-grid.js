@@ -22,27 +22,87 @@ class CellChains{
    return result.reverse()
  }
 }
-class ContactGrid extends Map{
- constructor(){super();this.clear()}
+// Static four-metre cells are much more numerous than edits. Store the
+// signed cellID and chain head in insertion order, with a small hash index.
+// Only construction writes new slots. Live edits use a separate Map so
+// repeated building, streaming and demolition never grow the static index.
+class ContactGrid{
+ constructor(){this.clear()}
  clear(){
-   super.clear();this.links=new CellChains();this.building=true;
-   this.tag=new Uint32Array(8192);this.cache=[];this.open=new Set()
+   this.links=new CellChains();this.building=true;
+   this.tag=new Uint32Array(8192);this.cache=[];this.open=new Map();
+   this.slots=new Uint32Array(8192);this.rows=[];this.count=this.closed=0
  }
- set(key,value){this.open.add(key);return super.set(key,value)}
- delete(key){this.open.delete(key);return super.delete(key)}
+ get size(){return this.closed+this.open.size}
+ // Mix both coordinates. Adjacent columns differ by exactly 65536.
+ slot(key){
+   const table=this.slots,mask=table.length-1;
+   const hash=Math.imul(key,0x9e3779b1);
+   let pos=(hash^(hash>>>16))&mask;
+   while(table[pos]){
+     const i=table[pos]-1;
+     if(this.rows[i>>>13][(i&8191)*2]===key)break;
+     pos=(pos+1)&mask
+   }
+   return pos
+ }
+ head(key){
+   const i=this.slots[this.slot(key)]-1;
+   return i<0?0:this.rows[i>>>13][(i&8191)*2+1]
+ }
+ has(key){return !!this.head(key)||this.open.has(key)}
+ set(key,value){
+   const i=this.slots[this.slot(key)]-1;
+   if(i>=0){
+     const page=this.rows[i>>>13],j=(i&8191)*2+1;
+     if(page[j]>0){page[j]=-1;this.closed--}
+   }
+   this.open.set(key,value);return this
+ }
+ delete(key){
+   const i=this.slots[this.slot(key)]-1;
+   if(i>=0){
+     const page=this.rows[i>>>13],j=(i&8191)*2+1;
+     if(page[j]>0){page[j]=0;this.closed--;return true}
+     page[j]=0
+   }
+   return this.open.delete(key)
+ }
  seal(){this.building=false}
  append(key,item){
-   const head=super.get(key);
-   if(Array.isArray(head)){head.push(item);return}
-   if(this.building)super.set(key,this.links.add(head,item));
-   else if(head)this.get(key).push(item);
-   else this.set(key,[item])
+   // Non-grid keys are never truncated into a different physical cell.
+   if(!this.building||key!==(key|0)){
+     const list=this.get(key);
+     if(list)list.push(item);else this.set(key,[item]);
+     return
+   }
+   let pos=this.slot(key),i=this.slots[pos]-1;
+   if(i<0){
+     if(this.count*4>=this.slots.length*3){
+       this.slots=new Uint32Array(this.slots.length*2);
+       for(let k=0;k<this.count;k++){
+         const old=this.rows[k>>>13][(k&8191)*2];
+         this.slots[this.slot(old)]=k+1
+       }
+       pos=this.slot(key)
+     }
+     i=this.count++;this.slots[pos]=i+1;
+     if(!(i&8191))this.rows.push(new Int32Array(16384));
+     this.rows[i>>>13][(i&8191)*2]=key
+   }
+   const page=this.rows[i>>>13],j=(i&8191)*2+1,prior=page[j];
+   if(prior<=0){
+     const list=this.open.get(key);
+     if(list){list.push(item);return}
+     this.closed++
+   }
+   page[j]=this.links.add(prior,item)
  }
  // Walking and ray queries must not gradually unpack the whole map.
  // Cache immutable chains by their handle. Edits always get a private list.
  read(key){
-   const id=super.get(key);
-   if(!id||Array.isArray(id))return id;
+   const id=this.head(key);
+   if(id<=0)return this.open.get(key);
    const slot=id&8191;
    if(this.tag[slot]!==id){
      this.tag[slot]=id;this.cache[slot]=this.links.list(id)
@@ -50,14 +110,19 @@ class ContactGrid extends Map{
    return this.cache[slot]
  }
  get(key){
-   const id=super.get(key);
-   if(!id||Array.isArray(id))return id;
+   const id=this.head(key);
+   if(id<=0)return this.open.get(key);
    const result=this.links.list(id);
    this.set(key,result);return result
  }
- // Player constructions are appended after seal(). Recycling those
- // buildings must never expand the untouched cells of the rest of town.
- *editable(){for(const key of this.open)yield [key,super.get(key)]}
+ editable(){return this.open.entries()}
+ *keys(){
+   for(let i=0;i<this.count;i++){
+     const page=this.rows[i>>>13],j=(i&8191)*2;
+     if(page[j+1])yield page[j]
+   }
+   for(const key of this.open.keys())if(!this.head(key))yield key
+ }
  *entries(){for(const k of this.keys())yield [k,this.get(k)]}
  *values(){for(const k of this.keys())yield this.get(k)}
  [Symbol.iterator](){return this.entries()}

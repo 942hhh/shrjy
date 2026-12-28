@@ -1,5 +1,5 @@
 
-<canvas id="world" aria-label="天府 GTA 三维破坏沙盒" tabindex="0"></canvas>
+<canvas id="world" aria-label="守护天府 三维破坏沙盒" tabindex="0"></canvas>
 <div id="plumGlow" aria-hidden="true" hidden></div>
 <div id="grain"></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -32,7 +32,7 @@
 </defs></svg>
 <main id="hud">
  <div class="brandStack">
-  <div class="wordmark"><svg><use href="#i-wave"/></svg><span translate="no" class="altName">TIANFU GTA</span><b>天府 GTA</b></div>
+  <div class="wordmark"><svg><use href="#i-wave"/></svg><span translate="no" class="altName">GUARDIANS OF TIANFU</span><b>守护天府</b></div>
   <button id="mission" title="查看全部挑战"><span class="diamond"><svg><use href="#i-flag"/></svg></span><span class="task"><span class="caption" id="goalIndex">街区挑战</span><strong id="goalTitle">打穿园区外墙</strong><span id="goalTip">对准左前方 D 区办公楼</span></span></button>
  </div>
  <div id="counter"><div class="scorecard"><b id="score">000000</b><span>破坏积分</span></div><span id="combo"></span><span id="plus"></span></div>
@@ -63,7 +63,7 @@
   <div id="drive" hidden><span id="speed">000</span><small>KM/H</small><div class="speedline"><b id="rpm"></b></div><strong id="gear">D</strong></div>
  </div>
  <div id="quick">
-   <div id="context" class="dark"><button id="interact"><kbd>E</kbd><span id="actionText">抢车</span></button><button id="talk"><kbd>G</kbd><span id="talkText">招呼</span></button></div>
+   <div id="context" class="dark"><button id="interact"><kbd>E</kbd><span id="actionText">借车</span></button><button id="talk"><kbd>G</kbd><span id="talkText">招呼</span></button></div>
    <div id="sideTools"><button id="slow"><svg><use href="#i-time"/></svg>慢动作 <kbd>Q</kbd></button><button id="reset"><svg><use href="#i-reset"/></svg>重建 <kbd>R</kbd></button></div>
  </div>
  <div id="mobile">
@@ -97,7 +97,7 @@
 <div id="demoBar" hidden><span id="chapter"></span><button id="takeover">接手游玩</button><div><b id="demoProgress"></b></div></div>
 <section id="panel" hidden>
  <div class="panelCard">
-  <header><div><small translate="no"><span class="altName">TIANFU GTA &nbsp; / &nbsp; </span>07</small><h1>天府 GTA</h1></div><button id="close" aria-label="关闭"><svg><use href="#i-x"/></svg></button></header>
+  <header><div><small translate="no"><span class="altName">GUARDIANS OF TIANFU &nbsp; / &nbsp; </span>07</small><h1>守护天府</h1></div><button id="close" aria-label="关闭"><svg><use href="#i-x"/></svg></button></header>
   <nav id="tabs"><button data-view="help">操作指南</button><button data-view="tasks">街区挑战</button><button data-view="options">设置</button></nav>
   <div id="help" class="page">
    <div id="keys"></div>
@@ -138,6 +138,7 @@
    <small id="gameVersion" aria-label="游戏版本">V__PARK_VERSION__</small>
    <div id="clock"><span id="cityTime"></span><b id="runTime"></b><span id="record"></span></div>
    <button id="camToggle" type="button" aria-label="切换到第三人称视角" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M2 12Q6 5 12 5T22 12Q18 19 12 19T2 12Z"/><circle cx="12" cy="12" r="3.4"/></svg></button>
+   <button id="portraitMore" type="button" aria-label="更多操作" aria-expanded="false" aria-controls="rest abilityRow">•••</button>
    <button id="modeButton" title="暂停和模式选择">守城</button>
    <button id="helpGuard" aria-label="暂停" title="暂停 H"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="4" height="16" fill="currentColor" stroke="none"/><rect x="15" y="4" width="4" height="16" fill="currentColor" stroke="none"/></svg></button>
  </div>
@@ -175,7 +176,7 @@
 <div id="mapTarget" hidden><span>◆</span><b></b><em></em><small hidden></small></div>
 <div id="postcard" hidden><div><small id="postIndex"></small><strong id="postName"></strong></div><div><button id="postPrev" aria-label="上一站">‹</button><button id="postNext" aria-label="下一站">›</button><button id="postAtlas">地图</button><button id="postVisit">到街面</button></div></div>
 <div id="splash" aria-live="polite"><button data-language type="button" class="langKey" translate="no"><span lang="en">English</span><span lang="zh-CN">简体中文</span></button><div class="loadWrap">
-<div class="loadMark"><svg><use href="#i-wave"/></svg><div><b>天府 GTA</b><em>TIANFU GTA</em></div></div>
+<div class="loadMark"><svg><use href="#i-wave"/></svg><div><b>守护天府</b><em>GUARDIANS OF TIANFU</em></div></div>
 <div class="releaseLine"><span id="loadVersion">V__SPLASH_VERSION__</span><span translate="no" class="parkAddress">tfgta.com</span><span id="updating" hidden>正在升级版本</span></div>
 <div id="loadTrack" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="游戏加载进度"><i></i></div><div class="loadInfo"><small id="loading">准备进入天府软件园</small><strong id="loadPct">0%</strong></div>
 <p id="mobileTip" hidden></p>

@@ -110,7 +110,6 @@
    if(playerSites.some(b=>b.kind==='royal'))record('home');
    if(playerSites.some(b=>b.parking))record('builtD4');
    if(stats.swirls)record('wind');
-   if(stats.toppled)record('fall');
    if(onMountainRoad(vehicle||player))record('flow');
    if(atLongquanView(vehicle||player))record('mend');
    if(g.baskets)record('basket');

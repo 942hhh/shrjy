@@ -69,7 +69,7 @@
  }
  function tv(){
    const u=420.9,v=339.31,H=37.8,n=8,dy=H/n;
-   const b=site('四川广播电视台',MX(u),MZ(v),8.692,8.418,H,n,-.035,'sctv');
+   const b=site('云幕中心',MX(u),MZ(v),8.692,8.418,H,n,-.035,'sctv');
    b.tex=185;b.frame=0x4f5f6d;
    const scales=[1,.959,.91,.846,.783,.848,.924,.979,1];
    function point(k,l){
@@ -93,8 +93,8 @@
    }
    sideBoard(b,3,H-1.691,6.516,1.49,163,.266);
    sideBoard(b,0,3.125,6.177,1.309,163,.351);
-   const p=tower(419.734,314.351,11.117,31.327,7.84,185,'四川广播电视台 · 演播厅',{rot:-.029,step:3.92,sign:172,side:3,frame:0x505764,roof:false,tint:0x8597a3});
-   tower(419.236,294.024,11.86,7.13,6.52,185,'四川广播电视台 · 北馆',{rot:-.027,step:3.26,side:3,frame:0x65707b,roof:false,tint:0x9aa6ad});
+   const p=tower(419.734,314.351,11.117,31.327,7.84,185,'云幕中心 · 演播厅',{rot:-.029,step:3.92,sign:172,side:3,frame:0x505764,roof:false,tint:0x8597a3});
+   tower(419.236,294.024,11.86,7.13,6.52,185,'云幕中心 · 北馆',{rot:-.027,step:3.26,side:3,frame:0x65707b,roof:false,tint:0x9aa6ad});
    for(let s of sides){
       const f=sideAt(p,3,p.w,p.d),z=s*(p.d*.5-2);
       for(let l=0;l<p.levels;l++){

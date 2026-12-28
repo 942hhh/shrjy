@@ -71,7 +71,37 @@ const QingshuiWinter=(()=>{
      model(frame,0,0,-l*.57,.009,.011,.081,0xc88121,0,0,0,0,drops)
    }
  }
+ // Scatter a stable carpet around the actual Wangjiang crowns. The
+ // road, path and grass batches have different top surfaces.
+ function wangjiang(p){
+   const far=budget.tier<2?13:21,limit=drops.cap-680;
+   for(const site of CDPlaces.sites){
+     if(!site.ginkgos||abs(site.x-p.x)>site.w+far+9||abs(site.z-p.z)>site.d+far+9)continue;
+     for(const [x,z] of site.ginkgos){
+       if((x-p.x)**2+(z-p.z)**2>(far+9)**2)continue;
+       const seed=x*19.2+z*3.6;
+       for(let i=0;i<(budget.tier<2?67:156);i++){
+         if(drops.mesh.count>=limit)return;
+         const t=seed+i*2.39996,r=.89+7.36*abs(sin(t*7.36));
+         const air=i%6===0,k=air?t+sim*(.13+.036*cos(t)):0;
+         const X=x+r*cos(t)+(air?.68*sin(t+sim*1.7):0),Z=z+r*sin(t)+(air?cos(t+sim*1.26):0);
+         const d2=(X-p.x)**2+(Z-p.z)**2;
+         if(d2>far*far)continue;
+         const y=air?.15+8.6*(1-(k-floor(k))):max(.059,CDPlaces.pavingHeight(X,Z))+.012;
+         if(!air&&(SouthLakes.has(X,Z)||CDRoads.earth.active&&CDRoads.earth.cut(X,Z,0)))continue;
+         const a=air?t+sim*1.9:t,l=(.162+.039*sin(t*23))*clamp((1-d2/(far*far))*3);
+         const color=i%4===1?0xe79c1c:i%3?0xffd532:0xffea6a;
+         trs(frame,X,y,Z,1,1,1,a,air?.57+.81*sin(a):.023,air?.6*cos(t+sim):0);
+         for(const f of [-1,1])model(frame,f*l*.218,0,0,l*.54,.009,l*.81,color,0,f*.43,0,0,drops);
+         model(frame,0,0,-l*.58,.011,.009,l*.61,0xc88121,0,0,0,0,drops)
+       }
+     }
+   }
+ }
  function draw(){
+   if(typeof WangjiangMobility!=='undefined'&&camera.position.y<22&&WangjiangMobility.near(camera.position,30)){
+     wangjiang(camera.position);return
+   }
    const a=camera.position.x-ox,b=camera.position.z-oz;
    if(abs(a)>1400||abs(b)>1550||camera.position.y>186)return;
    const x=a*c+b*s,z=b*c-a*s;

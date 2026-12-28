@@ -56,6 +56,7 @@ const cityMail=(()=>{
    uestc:[1682,1683],scu:[1684,1685,1686],shift:'parking',subway:'metro',service:'shop',trip:'race',wash:'wash',shore:'fish'};
  let account=null,owner=null,last=null,until=null,popup=null;
  const group={id:'group'};
+ const groupAvailable=()=>!globalThis.parkTap&&typeof playerGroupQr==='string'&&!!playerGroupQr;
  let groupWait=3000,groupEnd=0;
  const waiting=[],receipts=new Set();
  const jobs=['hire','cakeJob','mealJob','parcelJob'].map(id=>letters.findIndex(m=>m.id===id));
@@ -124,7 +125,7 @@ const cityMail=(()=>{
  }
  function count(){
    const v=entries();
-   let total=me&&v.groupInvite&&v.groupInvite!=='read'?1:0;
+   let total=groupAvailable()&&me&&v.groupInvite&&v.groupInvite!=='read'?1:0;
    if(!v?.post)return total;
    for(const p of v.post)if(letters[p.i]&&visibleLetter(letters[p.i])&&!seen(p.i,v))total++;
    return total
@@ -135,6 +136,7 @@ const cityMail=(()=>{
    if(popup?.m===group)hide()
  }
  function readGroup(){
+   if(!groupAvailable())return;
    clearGroup();
    if(life.groupInvite!=='read'&&send({t:'life.group',status:'read'})){
      life.groupInvite='read';updateLip(true)
@@ -375,7 +377,7 @@ const cityMail=(()=>{
    if(!live||until==null||span<=0||span>2000)return;
    // Wait for foreground play. A short banner leaves the thread unread
    // and makes room for local activities and low-balance recruitment.
-   if(v.groupInvite==='new'&&!popup&&!waiting.length&&!siegeLetter?.fighting&&(groupWait-=span)<=0){
+   if(groupAvailable()&&v.groupInvite==='new'&&!popup&&!waiting.length&&!siegeLetter?.fighting&&(groupWait-=span)<=0){
      groupWait=3000;
      if(send({t:'life.group',status:'shown'})){
        v.groupInvite='shown';groupEnd=now+7000;notify(group)
@@ -401,5 +403,5 @@ const cityMail=(()=>{
    phoneToast(window.parkLanguage.en?'This venue is unavailable.':'这个地点暂时去不了。')
  }
  return {reset,tick,restore,taxiQuote,receive,receipt,clearReceipt,delivered,seen,mark,count,dismiss,hide,pause,align,map,
-   get group(){return me&&life.groupInvite},readGroup}
+   get group(){return groupAvailable()&&me&&life.groupInvite},readGroup}
 })();

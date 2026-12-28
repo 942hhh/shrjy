@@ -50,7 +50,7 @@ const PadMenu=(()=>{
    const cards=table&&(prefer('[data-tile],[data-card]')||prefer('.ddActions button,[data-ma^=lack],[data-ma=pass]'));
    const defaultNode=()=>{
      if(gate==='home')return prefer('[data-go=start]');
-     if(gate==='pause'&&guard?.awaitStart&&pausePage==='main'&&$('joinOnline'))return prefer('#joinOnline');
+     if(gate==='pause'&&guard?.awaitStart&&pausePage==='main'&&Online.hosted)return prefer('.modeEntry');
      if(gate==='pack'){
        if(nodes.includes(document.activeElement)&&document.activeElement.matches('[data-cell],[data-wear],[data-act]'))return document.activeElement;
        return prefer('[data-cell][aria-pressed=true]')||prefer('[data-cell]')
@@ -162,7 +162,7 @@ const PadMenu=(()=>{
      if(gate==='auth'){key('Escape');return}
      if(gate==='pack'&&Pack.swapCell(current,true))return;
      if(gate==='pause'&&tap(9)&&pausePage==='main'&&guard.awaitStart){
-       const b=['joinOnline','playNow','joinArena'].includes(current?.id)&&available(current)?current:$('joinOnline')||$('playNow');
+       const b=current?.classList.contains('modeEntry')&&available(current)?current:$('joinOnline')||$('playNow');
        b?.click();return
      }
      if(gate==='ask'){act('[data-go=page-settings],[data-go=page-main],[data-go=resume]');return}

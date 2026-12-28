@@ -17,7 +17,7 @@ const localSigns=[
   ['蜀都赢品广场','OPEN PLAZA','#6d4232','#ffdeaa'],
   ['成都金融城演艺中心','PERFORMANCE CENTER','#314e6a','#fffbe2'],
   ['棕榈泉国际中心','PALM SPRINGS','#344057','#f3cc8a'],
-  ['四川广播电视台','SCTV','#28334e','#e5efff']
+  ['演播厅','STUDIO','#28334e','#e5efff']
 ];
 function* extraTextures(){
  const tiles=22,rows=23,n=retryScene?40:lightScene?56:isTouch?92:184,h=retryScene?39:lightScene?54:isTouch?89:178,C=document.createElement('canvas');C.width=n*tiles;C.height=h*rows;

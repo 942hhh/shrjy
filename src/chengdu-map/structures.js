@@ -189,6 +189,7 @@
    const {r,k,half:w,len:d}=s;
    if(s.outerStop)outerStopDraw(g,s,lod);
    if(k<0){
+     if(s.mouth)return RiverMouths.draw(g,s,lod);
      const h=roadWet.h;
      g.plane(strip(s,0,-w,h),strip(s,0,w,h),strip(s,d,w,h),strip(s,d,-w,h),w,-4,s.off,d);
      if(lod>1)for(const sign of [-1,1]){

@@ -108,7 +108,7 @@ class CompactDraw{
 function originalElements(row){
  return row instanceof CompactDraw&&row.size?row.restore(drawRead??=M()).elements:row.m.elements
 }
-function form(o,x,y,z,w,h,d,c,t=0,ry=0,rx=0,rz=0,u=1,v=1,ao=1,B=stat){
+function form(o,x,y,z,w,h,d,c,t=0,ry=0,rx=0,rz=0,u=1,v=1,ao=1,B=stat,fresh=false){
  // Encode the local thickness axis alongside ambient occlusion. Pieces split
  // by chipPanel inherit that channel and need no extra render batch.
  if(o?.b&&B===stat&&ao<8){
@@ -121,7 +121,12 @@ function form(o,x,y,z,w,h,d,c,t=0,ry=0,rx=0,rz=0,u=1,v=1,ao=1,B=stat){
  }
  const mat=trs(m1,x,y,z,w,h,d,ry,rx,rz),leaf=o?.type==='tree',mul=o?.feature||o?.via==='jzHalo'||o?.via==='jinshang'?min(w,h,d)<.11?2:3:o?.type==='bridge'&&max(w,d)>2?3:o?.b?.kind==='frame'&&(o.type==='core'||o.type==='floor')?4:o?.b?.kind==='truss'?(max(w,d,h)>=1.37&&min(w,h,d)>.219?4:2):leaf?(o.draw.length===0?2:t===52?(o.draw.length===1||o.draw.length===9||w>=3.4?3:w>=1.8?2:1):0):o?.b&&!B.inside&&(o.type==='wall'&&max(w,d)*h>5||o.type==='floor'&&w*d>9&&o.l===o.b.levels-1||t>=64&&max(w,d)*h>=18&&min(h,max(w,d))>1)?4:0;
  const k=B.add(mat,c,t,u,v,ao,o?.via==='longquan'?railTier:mul);
- if(o&&k!==-1)o.draw.push(B.frames?.[k]??(compactDraws?new CompactDraw(B,k,c,t,mat.elements):{B,k,m:mat.clone(),c,t}));
+ if(o&&k!==-1){
+   const row=B.frames?.[k]??(compactDraws?new CompactDraw(B,k,c,t,mat.elements):{B,k,m:mat.clone(),c,t});
+   // Most structural panels have a single draw. Avoid reserving space
+   // for a growing array when creating a fresh one-piece anchor.
+   if(fresh===o&&compactDraws)o.draw=[row];else o.draw.push(row)
+ }
  return o;
 }
 function piece(b,type,x,y,z,w,h,d,c,t=0,l=0,rot=0,u=1,v=1,ao=1,B=stat){
@@ -144,7 +149,7 @@ function piece(b,type,x,y,z,w,h,d,c,t=0,l=0,rot=0,u=1,v=1,ao=1,B=stat){
    w=max(w,section);d=max(d,section)
  }
  const o=anchor(b,type,x,y,z,abs(cos(rot))*w+abs(sin(rot))*d,h,abs(cos(rot))*d+abs(sin(rot))*w,c,l);
- return form(o,x,y,z,w,h,d,c,t,rot,0,0,u,v,ao,B)
+ return form(o,x,y,z,w,h,d,c,t,rot,0,0,u,v,ao,B,o)
 }
 function decor(x,y,z,w,h,d,c,t=0,r=0,p=0,g=0,u=1,v=1,ao=1,B=farfield){form(null,x,y,z,w,h,d,c,t,r,p,g,u,v,ao,B)}
 function setHidden(o){if(o.cityProp)return CityProps.hide(o);o.dead=true;if(o.litTrack)AvenueLights.off(o);if(o.footRails)for(const part of o.footRails)if(!part.dead)setHidden(part);const a=m1.makeScale(0,0,0);for(const r of o.draw){r.B.mesh.setMatrixAt(r.k,a);r.B.dirty=true}}

@@ -9,7 +9,7 @@ const skylineSigns=[
  ['腾讯成都 B 楼','TIANFU 3RD ST.   219','#224c81','#eef9ff'],
  ['通威国际中心','TONGWEI','#1c3d5b','#f5faf9'],
  ['中国成达','CHENGDA','#1b4a63','#ddf2f5'],
- ['四川观察','SICHUAN','#193e52','#fafefa'],
+ ['东厅','EAST HALL','#193e52','#fafefa'],
  ['棕榈泉酒店','PALM SPRINGS','#4a3432','#e8ce99'],
  ['天府二街','TIANFU 2ND STREET','#266250','#f7f6e4'],
  ['吉瑞三路','JIRUI 3RD ROAD','#166c54','#f2f8ee'],
@@ -144,13 +144,13 @@ const TianfuSky=(()=>{
    campus(246.602,576.613,21.984,16.588,21.473,true)
  }
  function name(u,v){
-   if(u>411&&u<429&&v>288&&v<347)return '四川广播电视台';
+   if(u>411&&u<429&&v>288&&v<347)return '云幕中心';
    if(u>413&&u<448&&v>383&&v<422)return '棕榈泉国际中心';
    if(u>415&&u<434&&v>=422&&v<438.27)return '棕榈泉酒店';
    if(u>415&&u<449&&v>=438.27&&v<464)return '成达大厦';
    if(u>327&&u<390&&v>358&&v<414){
       if(v<377)return '上闲里商街';
-      if(u>369)return '成都地铁大厦';
+      if(u>369)return '转角双塔';
       return u<343||v>401?'环球时代中心':'皇庭国际中心'
    }
    if(u>327&&u<391&&v>=414&&v<466)

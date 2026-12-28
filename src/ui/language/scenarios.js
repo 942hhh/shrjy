@@ -430,8 +430,6 @@ lex(`
 自己建造一栋带地库的|Build one with a garage
 打个旋儿|Spin it
 在街区引发一次漩涡|Create a vortex in the city
-楼层重排|Reshuffle
-让街区出现一次楼层坍塌|Make a floor collapse
 水到渠成|Go with the flow
 洪水涌出|Start a flood
 空中弧线|Perfect arc

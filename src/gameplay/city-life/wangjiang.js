@@ -69,9 +69,71 @@ const WangjiangLife=(()=>{
  const visible=new Map(),reserved=[];
  const near=p=>typeof WangjiangMobility!=='undefined'&&WangjiangMobility.near(p,87);
  let drawn=-1;
+ // Only the current cast can talk. A response belongs to the other
+ // actor, and is cancelled if that person has left or lost their seat.
+ const events=new Set(),boards=new Map(),turns=new Map(),present=new Set(),offers=[];
+ let quiet=0,shuntUntil=-1,backupAt=Infinity,nextCheck=0;
+ function reset(){
+   visible.clear();present.clear();offers.length=0;turns.clear();boards.clear();events.clear();
+   quiet=nextCheck=0;drawn=shuntUntil=-1;backupAt=Infinity
+ }
+ function offer(n,key,rank=0,mate){
+   if(!n||director)return;
+   present.add(n);
+   if(mate)present.add(mate);
+   if(abs(n.x-player.x)>18||abs(n.z-player.z)>18)return;
+   offers.push({n,key,rank,mate})
+ }
+ function here(n){return sim>=drawn&&sim-drawn<.6&&present.has(n)}
+ // Evaluate once after the characters and camera have their current poses.
+ // Incidents may interrupt small talk but never an action, a quest or a reply.
+ function overhear(){
+   if(voice?.wangjiang&&!here(voice.n)){voice=null;voices.hidden=true}
+   if(answer?.wangjiang&&!here(answer.mate))answer=null;
+   if(!offers.length||sim<nextCheck||!alive()||paused||hudPause||mutedUI||gate||player.fly||player.swim||player.stool||
+      race||busyScene||shootout||TrikeCall.busy||TaxiTalk.seated(vehicle)||answer||now<talkEnd+.33||
+      voice&&voice.end>sim&&voice.priority>1)return;
+   nextCheck=sim+.1;
+   const p=vehicle||player,idle=(!voice||sim>=voice.end)&&sim>=nextLine&&sim>=quiet&&!playing(guard)&&!aiming&&!(guard.alarmTime>0);
+   let best=null,score=Infinity;
+   for(const q of offers){
+     const {n,key,mate,rank}=q,event=rank>=4;
+     if(event?events.has(key):!idle||heard.get(n)>sim)continue;
+     const d=spotDistance(n,p);
+     if(d>(event?23:rank?17:12)**2||abs(n.y-p.y)>4||!able(n)||
+        !projected(n.x,n.y+faceHeight(n)-.24,n.z).in||!visibleFrom(p,n))continue;
+     if(mate&&(!able(mate)||!visibleFrom(p,mate)||spotDistance(mate,p)>21**2))continue;
+     const value=sqrt(d)-rank*6;
+     if(value>=score)continue;
+     const i=turns.get(key)||0,pair=WangjiangTalk.line(key,i);
+     if(sim-(lastSaid.get(pair[0])??-Infinity)<38)continue;
+     score=value;best={n,key,mate,event,pair,i}
+   }
+   if(!best)return;
+   const {n,key,mate,event,pair,i}=best;
+   if(!speak(n,pair,'campus',event?2:1))return;
+   voice.wangjiang=true;
+   if(pair[2]&&mate)answer={mate,pair,k:'campus',at:voice.end+.16,wangjiang:true};
+   turns.set(key,i+1);lastSaid.set(pair[0],sim);quiet=sim+11;
+   if(key==='researchDown'||key==='researchHit'||key==='backup'||key==='clockGone')events.add(key);
+   if(key==='researchDown')backupAt=sim+11;
+   if(key==='backup')backupAt=Infinity
+ }
+ function seat(m,x,z){
+   const [u,v,a]=WangjiangMobility.axes[m];
+   const prop=CityProps.at('sign',u+x*cos(a)-z*sin(a),.16,v+x*sin(a)+z*cos(a));
+   return !!prop&&!prop.dead
+ }
+ function shunt(car,x,z){
+   if(!near(car))return;
+   const [u,v,a]=WangjiangMobility.axes.e;
+   const X=(x-u)*cos(a)+(z-v)*sin(a),Z=(z-v)*cos(a)-(x-u)*sin(a);
+   if(abs(X)<8&&Z>377&&Z<469)shuntUntil=sim+4
+ }
+
  function speaker(key){return drawn===sim?visible.get(key)||null:null}
- function draw({use,nearby,person,bike,track,portrait,oval,reading,phone,posed,say},time,reach){
-   visible.clear();drawn=sim;reserved.length=0;
+ function draw({use,nearby,person,bike,track,portrait,oval,reading,phone,posed},time,reach,day=true){
+   visible.clear();present.clear();offers.length=0;drawn=sim;reserved.length=0;
    const eye=camera.position;
    if(eye.y>65)return;
    // Foot traffic, parked bikes and active drivers take precedence. Only
@@ -103,6 +165,129 @@ const WangjiangLife=(()=>{
      for(const [u,v,d] of reserved)if((u-X)**2+(v-Z)**2<(r+d)**2)return false;
      reserved.push([X,Z,r]);return true
    }
+   const lot=id=>CDPlaces.frontages.get('a'+id)?.lots[0];
+   const on=(key,n)=>{if(n)visible.set(key,n);return n};
+   // Cruise the open plaza. Only a solid block in the rider's path
+   // makes them brake and turn. Repainting a frame must not advance a rider.
+   function skate(id,cx,cz,speed,color){
+     if(!nearby(cx,cz,reach+16))return;
+     let ride=boards.get(id);
+     if(!ride||abs(sim-ride.last)>.6){
+       ride={last:sim,d:time*speed+id,way:1,stop:-1};
+       boards.set(id,ride)
+     }
+     const dt=max(0,sim-ride.last);ride.last=sim;
+     const moving=sim>ride.stop;
+     if(moving)ride.d+=dt*speed*ride.way;
+     const [u,v,f,g]=oval(1.88,12,ride.d),x=cx+v,z=cz+u;
+     const dx=ride.way*g,dz=ride.way*f;
+     if(!nearby(x,z))return;
+     if(moving&&blocks.length){
+       const X=ox+co*(x+dx*.58)-si*(z+dz*.58),Z=oz+si*(x+dx*.58)+co*(z+dz*.58);
+       if(obAt(X,.13,Z,.35,1.44,.15)?.type==='block'){
+         ride.stop=sim+1.47;ride.way*=-1
+       }
+     }
+     if(!vacant(x,z,.55))return;
+     const stopped=sim<=ride.stop,v0=stopped?0:speed;
+     const skate={p:0,speed:v0,brake:stopped?1:0,fall:0,seed:id,
+        push:stopped?0:max(0,sin(time*4.7+id)),turn:stopped?0:-.35*f};
+     const a=atan2(g,f)+((stopped?-ride.way:ride.way)<0?PI:0);
+     const n=on(id===13460?'skater':'skater2',person(id,x,z,a,v0,.096,{palette:color,skate}));
+     if(stopped)offer(n,'stuck',4)
+   }
+   function people(){
+     axis('e');
+     if(nearby(383,-486)){
+       const lab=lot(16070);
+       const key=lab?.down?(sim>=backupAt?'backup':'researchDown'):lab?.ruptures?.length?'researchHit':
+          season==='rain'?'wet':!day?'late':'zhou';
+       if(lab&&!lab.down){
+         backupAt=Infinity;
+         events.delete('researchDown');events.delete('backup');
+         if(!lab.ruptures?.length)events.delete('researchHit')
+       }
+       if(vacant(383,-486))offer(on('zhou',person(13330,383,-486,1.66,0,.11,
+         {playArms:reading,palette:0x745348,variant:2})),key,lab?.down||lab?.ruptures?.length?4:2)
+     }
+     if(!day){
+       if(nearby(37,508)&&monsterTopic(player)==='dragon'){
+         const x=52-time*3.5%37;
+         if(vacant(x,508))offer(on('flee',person(13331,x,508,-HPI,3.5,.11,{palette:0xff7225})),'evacuation',4)
+       }
+       return
+     }
+     skate(13460,34,505.91,5.13,0x097e8d);
+     skate(13461,34,505.91,4.28,0xdf5a2d);
+     if(vacant(4.37,389.12)){
+       const n=on('witness',person(13524,4.37,389.12,-.47,0,.116,{palette:0xfc5a21,wave:sim<shuntUntil?1:0}));
+       if(sim<shuntUntil)offer(n,'shunt',4)
+     }
+     // The two speakers share a sightline across the cycle path.
+     if(nearby(86,47)&&!lot(16104)?.down){
+       if(vacant(88.62,52.77)&&nearby(89.46,40.51)&&abs(floorAtPoint(89.46,40.51,3.309)-3.309)<.12){
+         const lawn=on('lawn',person(13321,88.62,52.77,3.09,0,.121,{palette:0x1a93ad,wave:1,playPitch:-.23}));
+         const caller=on('caller',person(13320,89.46,40.51,-.068,0,3.309,
+           {palette:0xda4022,playArms:posed(-1,.21,-1.56,-1.93,-.19),playPitch:-.06}));
+         if(caller){
+           const m=trs(M(),caller.x,caller.y,caller.z,1,1,1,caller.a);
+           model(m,-.268,1.55,.086,.092,.31,.166,0x111927,0,0,0,-.1);
+           model(m,-.266,1.55,.174,.074,.245,.011,0x7fcae8);
+           offer(lawn,'lawn',3,caller)
+         }
+       }
+       // Three pairs turn at the ends of the footpaths, off the bicycle lane.
+       for(let i=0;i<6;i++){
+         const [dx,dz,tx,tz]=oval(.54,10.2,time*1.29+[0,-.93,17,29,6,37][i]);
+         const x=88+dz,z=(i<4?44.97:51)+dx+(i===1?-1:0);
+         if(vacant(x,z,.35)&&!obAt(ox+co*x-si*z,.14,oz+si*x+co*z,.24,1.61,.27))on('walk'+i,person(13340+i,x,z,atan2(tz,tx),1.29,.112))
+       }
+     }
+     if(nearby(36,502.06)){
+       const cat=PetCircle.yards.find(q=>q.bench);
+       if(cat&&seat('e',36,502.06)&&vacant(36.51,502.14)){
+         const n=on('cat',person(13382,36.51,502.14,-.43,0,.166,
+           {courtSit:true,playPitch:.14+.07*sin(time*2.65),palette:0x127579,playArms:phone}));
+         if(n){
+           const m=trs(M(),n.x,n.y+.588,n.z,1,1,1,n.a);
+           model(m,-.19,.451,.484,.139,.268,.032,0x26303b,0,0,-.22);
+           offer(n,'cat',3)
+         }
+       }
+       if(seat('e',45,502.06)&&vacant(45,502.14))person(13522,45,502.14,.18,0,.166,{courtSit:true,playArms:reading})
+     }
+     if(nearby(64,507)&&!lot(16131)?.down){
+       for(const side of [-1,1])for(const dir of [-1,1]){
+         const [u,v,f,g]=oval(1.11,4.7,time*1.61+(dir>0?0:15.15)+side*3.1);
+         const x=67.38+v,z=507.6+side*21.63+u;
+         const y=(1+clamp(floor((x-61.51)*24/11.75),0,23))*4.53/24+.014;
+         if(nearby(x,z)&&abs(floorAtPoint(x,z,y)-y)<.24)
+           on('step',person(13540+3*side+dir,x,z,atan2(g,f),1.61,y))
+       }
+     }
+     function floorAtPoint(x,z,y){
+       return floorAt(ox+co*x-si*z,y+.16,oz+si*x+co*z,.09)
+     }
+     axis('w');
+     if(nearby(-7.65,-120,reach+74)){
+       for(let i=0;i<8;i++){
+         const [u,v,f,g]=oval(2.91,69,time*4.38+i*36.78),x=-7.65-u,z=-120+v;
+         if(vacant(x,z,.67))bike(13800+i,x,z,atan2(-f,-g),4.38,i%3?0x26bada:0xffc529)
+       }
+     }
+     if(vacant(-17.98,-215.81))offer(on('visitor',person(13322,-17.98,-215.81,1.43,0,.119,
+       {palette:0xec5c26,playArms:phone})),'visitor',2);
+     for(const [j,z] of [31.3,36.4,41.5].entries()){
+       const x=115.42+z*.5;
+       if(vacant(x,z)&&seat('w',x,z)){
+         const n=on('seated'+j,person(13500+j,x-.045,z+.03,-1.107,0,.149,
+           {courtSit:true,playArms:j===1?reading:phone,playPitch:.14}));
+         offer(n,'lecture',1)
+       }
+     }
+   }
+   if(!director)people();
+   if(!day){overhear();return}
    for(let j=0;j<talk.length;j++){
      const [key,m,x,z,a]=talk[j];axis(m);
      if(!vacant(x,z))continue;
@@ -111,7 +296,16 @@ const WangjiangLife=(()=>{
      const n=person(7200+j,x,z,a+.063*sin(.72*time+j),0,.119,extra);
      if(n){
        visible.set(key,n);
-       if(typeof WangjiangTalk!=='undefined')say(n,...WangjiangTalk.line(key))
+       const down=key==='clock'&&lot(16061)?.down;
+       if(key==='clock'){
+         if(down)offer(n,'clockGone',4);
+         else{
+           events.delete('clockGone');
+           offer(n,turns.has('clockDate')?'clock':'clockDate',2)
+         }
+       }
+       else if(key==='avenue'&&sim<shuntUntil)offer(n,'shunt',4);
+       else if(key!=='dorm'||!visible.has('caller'))offer(n,key)
      }
    }
    // Friends pause for a photograph on the paving beside their classmates,
@@ -119,10 +313,10 @@ const WangjiangLife=(()=>{
    for(const [id,m,x,z,a] of [[7220,'w',-27,-28.6,1.28],[7222,'w',-47,-139.7,1.58],
        [7224,'e',47.6,513.14,1.57],[7226,'e',468,-13.94,1.54],[7228,'e',495,-455.37,.15]]){
      axis(m);
-     if(vacant(x,z)&&vacant(x+3.21*sin(a),z+3.21*cos(a)))portrait(id,x,z,a)
+     if(vacant(x,z)&&vacant(x+3.21*sin(a),z+3.21*cos(a)))portrait(id,x,z,a,n=>offer(n,'photos',1))
    }
-   axis('w');track(447,79,HPI,36.5,42.2,7240);
-   axis('e');track(220,510,0,36.5,42.2,7260);
+   axis('w');track(447,79,HPI,36.5,42.2,7240,n=>offer(n,'runner',1));
+   axis('e');track(220,510,0,36.5,42.2,7260,n=>offer(n,'runner',1));
    if(nearby(220,510,reach+54)){
      for(let i=0;i<8;i++){
        const x=198+i%4*12.56,z=510+(i<4?-14:14)+7.12*sin(.39*time+i);
@@ -130,6 +324,7 @@ const WangjiangLife=(()=>{
          {palette:i<4?0xd35539:0x41799f,playArms:i%3?null:posed(0,-.2,-.72,-.51)})
      }
    }
+   overhear();
    let id=8000;
    for(const m of ['w','e','a']){
      axis(m);
@@ -150,5 +345,5 @@ const WangjiangLife=(()=>{
      }
    }
  }
- return {draw,near,speaker}
+ return {draw,near,speaker,seat,here,reset,shunt}
 })();

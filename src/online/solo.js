@@ -2,8 +2,8 @@
 // local identity into "me" or send single-player state to a street room.
 const soloProfiles=new WeakMap();
 let soloShown=null,localLook;
-function restoreSoloLook(){
- if(localLook===undefined){
+function restoreSoloLook(refresh=false){
+ if(localLook===undefined||refresh&&globalThis.parkTap){
    const row=window.parkOnline?.soloLook?.();
    localLook=row&&WardrobeB.valid(row)?row:null
  }
@@ -46,7 +46,7 @@ function soloUser(){
  if(me||inArena||!g?.setting||g.awaitStart||g.ended||gate==='home')return null;
  let u=soloProfiles.get(g);
  if(!u){
-   u={id:'solo',slot:0,avatar:2,name:'蓉城街坊',look:2,book:[],read:0,
+   u={id:'solo',slot:0,avatar:2,name:'蓉城街坊',look:2,book:[],read:0,visit:g.soloVisit,rushMode:!!g.rushMode,
      get hp(){return g.hp},get cash(){return Mahjong.money(g)},
      get x(){return player.x},get z(){return player.z}};
    soloProfiles.set(g,u)
@@ -66,18 +66,18 @@ function localWallet(){
  const u=soloUser();
  if(!u)return;
  const en=window.parkLanguage.en;
- phone('我的钱包',walletHeader(u.cash)+'<p class="onNote">'+(en?'Solo city · purchases last for this game only.':'单人爽打 · 余额及购买的物品留在本局。')+'</p>'+
+ phone('我的钱包',walletHeader(u.cash)+'<p class="onNote">'+(en?'Solo City · purchases last for this game only.':'单人街区 · 余额及购买的物品留在本局。')+'</p>'+
    u.book.map(([name,v])=>'<div class="onCard onRow rongEntry"><b>'+esc(name)+'</b><strong>'+(v<0?'−':'+')+money(abs(v))+'</strong></div>').join(''))
 }
 function showSolo(u){
  if(u!==soloShown){
-   if(!me){
+   if(!me&&(!u||!soloShown||u.visit!==soloShown.visit)){
      if(u)phoneFeedback.welcome('',true);
      else phoneFeedback.reset()
    }
    soloWorkReset();soloShown=u;document.body.classList.toggle('soloStreet',!!u);
-   if(u){restoreSoloLook();initLip();localShots=[]}
-   else if(!me)$('onMobile').hidden=true
+   if(u){restoreSoloLook(true);initLip();localShots=[]}
+   else if(!me)$('onMobile').hidden=$('onWalletHud').hidden=true
  }
 }
 function soloTick(dt){
@@ -86,6 +86,12 @@ function soloTick(dt){
  MotorNet.tick(dt);soloWorkTick(u,dt);
  const hide=!!gate||!u.hp||!!race||mutedUI||!!viewer||!!director||!!shootout||Subway.active()||Takeover.active()||RiverSport.active();
  if($('onMobile').hidden!==hide)$('onMobile').hidden=hide;
+ const walletHidden=hide||!touchUI||W>H;
+ if($('onWalletHud').hidden!==walletHidden)$('onWalletHud').hidden=walletHidden;
+ if(!walletHidden){
+   const cash=money(u.cash);
+   if($('onCash').textContent!==cash)$('onCash').textContent=cash
+ }
  lifeTick()
 }
 function soloCommands(id){

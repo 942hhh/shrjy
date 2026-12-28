@@ -24,7 +24,7 @@ function reading(m,g,s,i,cash,hour,work){
    if(g.creel?.size)line('angler','财运要靠钓。你倒是开张了，就看锦江里头哪条鱼带了钱包。','You’ve landed a catch. Now find the fish that brought its wallet.');
    if(g.plumVisits||m.wine!=null)line('tab','今晚上你的钱会开花。开在江风酒馆那棵青梅树上。','Tonight your money blossoms on the plum tree at Jiangfeng Tavern.');
    if(cash>=100000)line('rich','你手头这么宽裕，咋个还来问我？凳子让给你，你给我算一盘。','With that much money, you take the stool. Read my fortune for a change.');
-   if(m.rides)line('fare','你最划算的投资是摇摇车。坐一趟，来回车票都有了。','The panda ride is your best investment. One fare covers the return trip.');
+   if(m.rides)line('fare','你最划算的投资是摇摇车。坐一趟，来回车票都有了。','A kiddie ride is your best investment. One fare covers the return trip.');
    line('payday','下个月有两笔钱同时到账。一笔工资，一笔是到账提醒里的余额。','Two sums arrive next payday. Your salary, then the balance in the same text.');
    line('ask','你问得正是时候。刚才有六个蓉币从你这儿转运到我这儿。','Excellent timing. Six Rongbi just changed their luck by moving into my pocket.');
    line('rain','今天宜存钱。下回想算财运，把这六个蓉币揣回去，就算存起了。','Next time, keep the six Rongbi in your pocket. You’ll be saving already.');
@@ -35,7 +35,7 @@ function reading(m,g,s,i,cash,hour,work){
    if(s.rides)line('cab','你有当领导的命。这一趟趟跑下来，哪个上车不喊你一声师傅？','A born leader. Every passenger you’ve picked up calls you boss.');
    if(g.aided)line('aid','你帮过人，有贵人运。下回开会，有人帮你把麦关了。','You’ve helped others. Someone will return the favor by muting you in a meeting.');
    if(g.goals||g.baskets)line('ball','你在球场上会得分，下次开会接到锅，记得传球。','You can score on court. Next time blame comes your way in a meeting, pass it on.');
-   if(m.rides)line('rock','你坐摇摇车那个架势跟上班一模一样。忙了半天，还在原地。','You ride that panda like you work. All that motion and still in the same place.');
+   if(m.rides)line('rock','你坐摇摇车那个架势跟上班一模一样。忙了半天，还在原地。','You ride like you work. All that motion and still in the same place.');
    if(g.fitness)line('gym','练过的就是不一样。老板给你画的饼，你都能拿来当杠铃片了。','All that training paid off. You can bench-press your boss’s promises now.');
    line('week','你命里头有道坎，周一迈上去，周五才下得来。','There’s a bump in your path. You hit it on Monday and get over it on Friday.');
    line('urgent','你最近会收到三个字，影响你一整晚。改一哈。','A tiny message will change your whole evening. “One small edit.”');
@@ -43,7 +43,7 @@ function reading(m,g,s,i,cash,hour,work){
  }
  if(i===2){
    if(s.greet)line('friend','你都把人家喊起一路走了，还来问我有没得缘分？问旁边那个嘛。','You’ve already invited someone along. Ask them about your chances!');
-   if(m.rides)line('seat','姻缘还差一步。你倒是有车了，问题是那只熊猫只有一个座。','So close. You’ve got a ride, but that panda only seats one.');
+   if(m.rides)line('seat','姻缘还差一步。你倒是有车了，问题是摇摇车只有一个座。','So close. You’ve got a ride, but that toy only seats one.');
    if(s.crash)line('contact','你的联系方式给出去没有？我说保险公司以外。','Have you given anyone your number yet? Besides the insurance company.');
    if(g.creel?.size)line('hook','别人等心上人回消息，你等浮漂动。哪个先动嘛？','They wait for a text. You wait for a bite. Which came first?');
    if(g.plumVisits||m.wine!=null)line('plum','有个青梅等过你。你倒好，把人家一口喝了。','A sweet plum was waiting for you. You drank it.');
@@ -53,9 +53,9 @@ function reading(m,g,s,i,cash,hour,work){
    line('share','下一顿火锅点鸳鸯锅。有没得对象另说，两种锅底先成双。','Order a split hotpot next time. At least the broths will be a pair.');
  }
  if(i===3){
-   if(s.crash)line('brake','撞了'+s.crash+'回。我看你五行齐全，单单命里缺刹车。',s.crash+' crashes on the books. All five elements are present. Only the brakes are missing.');
+   if(s.crash)line('brake',s.crash===1?'五行一样不缺，单单缺个刹车。':'撞了'+s.crash+'回，五行倒是齐全。单单缺个刹车。',s.crash===1?'All five elements are there. Only the brakes are missing.':s.crash+' crashes on the books. All five elements are present. Only the brakes are missing.');
    if(m.dips)line('water','下水'+m.dips+'回了。你这个八字水旺得很，过河还是走桥嘛。',m.dips+' dips so far. Your water element is strong. Try the bridge next time.');
-   if(m.rides)line('panda','摇摇车坐了'+m.rides+'趟，还没出九眼桥？恭喜，方向对了，车选错了。','Still in Jiuyan after '+m.rides+' panda ride'+(m.rides===1?'':'s')+'? Right direction, wrong vehicle.');
+   if(m.rides)line('panda','摇摇车坐了'+m.rides+'趟，还没出九眼桥？恭喜，方向对了，车选错了。','Still in Jiuyan after '+m.rides+' kiddie ride'+(m.rides===1?'':'s')+'? Right direction, wrong vehicle.');
    if(s.races)line('race','你这个跑比赛的命，最怕的是最后一圈。朋友说，帮我绕个路嘛。','As a racer, fear the last lap. That’s when a friend asks for a detour.');
    if(s.drift>15)line('curve','你的路本来挺直。看你漂移那个样子，是自己把它走弯了。','Your road was straight until you decided to drift down it.');
    if(s.meters>2000)line('miles','你开了'+Math.floor(s.meters/1000)+'公里才来问路？到我这儿算是找到地方停车了。','You drove '+Math.floor(s.meters/1000)+' km before asking? At least you found parking.');

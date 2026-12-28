@@ -49,7 +49,7 @@ lex(`
 再按提示|then follow the prompt to
 靠近后按提示|Approach and follow the prompt to
 走近后按提示|Approach and follow the prompt to
-取消接管|Cancel takeover
+取消借车|Cancel borrowing
 查看活动|View event
 麻将|Mahjong
 插牌|Place sign
@@ -61,7 +61,6 @@ lex(`
 靠近车辆后点上车|Approach and tap Get in
 靠近车辆后按|Approach a vehicle and press
 接管驾驶|Take the wheel
-夺车成功|Vehicle taken
 向前加速|Accelerate
 点右上角按钮切换视角|Tap the top right to switch cameras
 按|Press
@@ -85,7 +84,6 @@ lex(`
 嘿|Hey
 看招|Take that
 我可要还手了|I'll fight back
-近身击退|Close-range knockback
 再靠近一些|Move closer
 徒手拆除|Dismantle by hand
 车体解体|Vehicle wrecked
@@ -95,12 +93,9 @@ lex(`
 区办公楼|office building
 卷起街头碎块|Lift street debris
 用漩涡击中楼体或路面|Use a vortex on a building or road
-推倒一栋楼|Topple a building
-连续破坏同一层的承重结构|Break the supports on one floor
 前往龙泉山|Go to Longquan Mountain
-抢车驶过长街|Take a car down the avenue
-抢一辆有司机的车|Take over an occupied car
-近身击退行人|Knock back a pedestrian
+借车驶过长街|Drive a borrowed car down the avenue
+向司机借车|Borrow an occupied car
 靠近行人|Approach a pedestrian
 使用拳击|Punch
 搭建临时掩体|Build cover
@@ -489,7 +484,9 @@ lex(`
 脉冲|Pulse
 漩涡|Vortex
 拳击|Punch
-抢车|Take over
+借车|Borrow
+只计算本局积分|Only this hand scores
+只计本局积分|Points reset each hand
 招呼|Greet
 慢动作|Slow motion
 重建|Rebuild

@@ -89,7 +89,7 @@ function promptText(g,def){
    const key=typeof SceneKeys==='undefined'?base:SceneKeys.label(id,base);
    return key?key+' '+text:text
  };
- if(Takeover.active())return touchUI?'正在接管 · 点取消可离开':'正在接管　'+hint('ride','取消');
+ if(Takeover.active())return touchUI?'正在借车 · 点取消可离开':'正在借车　'+hint('ride','取消');
  if(freeCursor)return hudPause?'游戏已暂停　点击画面继续':'鼠标已释放　点击画面继续';
  if(!vehicle&&nearCar?.wyrm)return touchUI?'点骑乘 · 烬羽':hint('ride','骑乘天龙 · 烬羽');
  if(vehicle?.wyrm)return airReturnLine(vehicle,g)||(touchUI?' ↑ 上升　降 俯冲　按住攻击喷火':'WASD 飞行　空格 / C 升降　左键喷火　'+hint('ride','落地'));

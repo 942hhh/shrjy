@@ -362,6 +362,14 @@ const LotCuts=(()=>{
    for(const a of resident.get(b)?.layers||[])cutLayer(a);
    for(const a of more.get(b)||[])cutLayer(a)
  }
+ // The partial roof is an overlay over hidden source vertices. Carry it
+ // with its host during collapse, retaining the cut edge until burial.
+ function fall(b,move){
+   for(const a of resident.get(b)?.layers||[]){
+     const g=a.overlay?.geometry;
+     if(g)move(g,a.falling??={begin:0,end:g.attributes.position.array.length})
+   }
+ }
  function clear(b){
    if(!b||!resident.has(b))return;
    CDRoads.infill?.drop(b);
@@ -371,5 +379,5 @@ const LotCuts=(()=>{
    b.ruptures=undefined;b.cutRev=(b.cutRev||0)+1
  }
  const stats=()=>({openSurfaces:patches,cutTriangles:triangles});
- return {register,refresh,clear,apply,stats}
+ return {register,refresh,clear,apply,fall,stats}
 })();

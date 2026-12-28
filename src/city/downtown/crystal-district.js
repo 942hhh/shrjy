@@ -36,7 +36,7 @@ const CrystalDistrict=(()=>{
    // The broad side spans the avenue. The square rotates and softens
    // towards a narrow waist and then flares again, without stacking boxes.
    const H=135,F=31,n=8;
-   const b=site('四川广播电视台',...gp(42,1128.91,492.39),51.84,58.8,H,n,.02264,'sctv');
+   const b=site('云幕中心',...gp(42,1128.91,492.39),51.84,58.8,H,n,.02264,'sctv');
    b.tex=185;b.storeys=F;b.frame=ink;
    function outline(t){
      const phi=.18-t*.419,A=.789+.249*abs(t-.455)*1.882;
@@ -73,7 +73,7 @@ const CrystalDistrict=(()=>{
       f.trim(entry,0,4.037,s*4.056+1.15,20.14,.421,.263,s===1?0xe5d4bc:ink,48)
    }
    const opt={skin:185,frame:0x494f51,cap:0x8a979f,dark:0x394b53,side:3,pitch:1.858,banding:.285,rot:.02};
-   const main=pavilionAt(42,1132.191,278.026,79.363,249.62,28,'四川广播电视台 · 演播厅',{...opt,floors:5,chunk:2,sign:470,roof:false});
+   const main=pavilionAt(42,1132.191,278.026,79.363,249.62,28,'云幕中心 · 演播厅',{...opt,floors:5,chunk:2,sign:470,roof:false});
    const side=streetSide(main,3);
    for(let i=0;i<11;i++){
       const u=(i-5)*22.21;
@@ -90,14 +90,14 @@ const CrystalDistrict=(()=>{
        const o=blockAt(main,main.levels-1,'trim',x,29.45,z,22.516,3.484,20.474,0xb6b5ae,49);
        for(let i=0;i<4;i++)band(main,o,x-8.08+i*5.386,31.379,z,4.912,.58,19.978,i%2?0xe5e4d9:0xbebeb8,48)
    }
-   const north=pavilionAt(42,1143.5,91,96.655,40.717,23,'四川广播电视台 · 北馆',{...opt,floors:6,chunk:3,poster:471,side:2});
+   const north=pavilionAt(42,1143.5,91,96.655,40.717,23,'云幕中心 · 北馆',{...opt,floors:6,chunk:3,poster:471,side:2});
    const q=streetSide(north,2);
    for(let i=-10;i<=10;i++){
       const u=4.513*i;
       const ob=q.put(0,'trim',u,5.72,.861,.81,11.37,1.272,0x626263,48);
       q.trim(ob,u+.338,5.69,1.504,.279,11.369,.288,0xbcb8a7,4)
    }
-   const low=pavilionAt(42,1122.73,555.65,56,29.11,16.4,'四川观察 · 新闻厅',{skin:363,side:3,frame:ink,glass:0x729198,floors:3,trim:1,roof:false,rot:.0412});
+   const low=pavilionAt(42,1122.73,555.65,56,29.11,16.4,'云幕中心 · 东厅',{skin:363,side:3,frame:ink,glass:0x729198,floors:3,trim:1,roof:false,rot:.0412});
    const screen=streetSide(low,3);
    screen.board(0,.52,8.915,1.193,21.37,5.748,471,ink);
    const [X,Z]=gp(42,1081,565);

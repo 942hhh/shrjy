@@ -47,6 +47,7 @@ const CDRoads=(()=>{
  /* @include chengdu-map/road-edges.js */
  /* @include chengdu-map/tianfu.js */
  /* @include chengdu-map/tianfu-rail.js */
+ /* @include chengdu-map/river-mouths.js */
  /* @include chengdu-map/jinjiang-banks.js */
  /* @include chengdu-map/structures.js */
  /* @include chengdu-map/footprints-data.js */
@@ -122,6 +123,7 @@ const CDRoads=(()=>{
    if(expansion&&CDData.pidu?.roads.length)connectPiduApproach(CDData.pidu.roads);
    if(expansion){outerJoins();cityEdges()}
    yield* finishJoints();
+   yield* RiverMouths.join();
    yield* buildSurvey();
    prepareStops();yield;
    yield* prepareBoards();
@@ -168,7 +170,7 @@ const CDRoads=(()=>{
    return !q||!q.ways.some(s=>nearCurve(s,x,z,8.9))&&!q.water.some(s=>nearCurve(s,x,z,5))
  }
  return {init,nearLots,segments,surveyed,clearSupport,slipJoins,surveyedRoad,axes,tiles,tileSpan,id,marks,brtStops,deck,ground,onRoad,wheelSurface,inTube,support,embedded,embeddedStreet,intersectsOldRoad,blocked,water,roadWet,lotFloor,lotHit,ray,
-   initAsync,bankWalks:JinjiangBanks.prepare,streetSpace,gardenAt,walkUps:WalkUps,infill:InfillDraw,footprintCenter,update,stats,traffic,showStatic,oldCuts,clearVerge,uniforms:cutUniforms,holes,drawMap,trimInk,names,where,displayName,nearest,signedTurns,drivingSnap,accessPoints,roadLevels,
+   initAsync,bankWalks:JinjiangBanks.prepare,streetSpace,gardenAt,walkUps:WalkUps,infill:InfillDraw,footprintCenter,update,stats,traffic,showStatic,oldCuts,clearVerge,uniforms:cutUniforms,holes,streetLighting,refreshLights(){lightsDirty=true},drawMap,trimInk,names,where,displayName,nearest,signedTurns,drivingSnap,accessPoints,roadLevels,
    roofRoom:WalkUpPlan.plan,roomBelow:LotRupture.roomBelow,lawnClear,courtMargin:OldCourts.margin,
    vista:Vista,earth,plan,pump,detail,contactDue,frontier,recycle,vergeSteps,
    get priority(){return priority},get queued(){return queue.length},get retiring(){return outgoing.size},

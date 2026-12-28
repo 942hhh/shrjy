@@ -17,12 +17,6 @@ function hiddenMeshes(s,prior){
  const spare=[...free];
  for(const [q,k,n] of slots)while(q[k].length<n)q[k].push(spare.pop())
 }
-function receipt(showBalance=true){
- const {gain,fee}=network;
- const summary=fee?'实际收支　<strong class="'+(gain<0?'minus':'plus')+'">'+(gain>0?'+':'')+Online.money(gain)+'</strong>':'练习局，不计收支';
- const detail=fee?'<p>开局预留 '+Online.money(fee)+'，结算退回 '+Online.money(fee+gain)+'。积分按收支上限分摊。</p>':'';
- return '<div class="teaReceipt"><span>'+summary+'</span>'+(showBalance?'<span>余额 '+balance()+'</span>':'')+'</div>'+detail
-}
 function unseat(id){
  if(!network||id&&network.room!==id)return;
  game=null;finish()
@@ -43,9 +37,6 @@ function remote(m){
    tileSound('开打')
  }
  if(game&&s.serial<game.serial)return true;
- // The room batches wallet notifications. Use the private, server-issued
- // balance for this hand only after rejecting stale hands and old moves.
- if(m.seats===true&&Online.me&&Number.isSafeInteger(m.cash)&&m.cash>=0)Online.me.cash=m.cash;
  const changed=!game||s.serial!==game.serial;
  if(changed&&dialog==='rules'&&network?.waiting&&game?.phase==='turn'&&game.turn===0){
    const out=s.events.find(e=>e.name==='打出'&&e.who===0&&e.id!=null);
@@ -63,10 +54,9 @@ function remote(m){
  }
  if(m.seats&&s.phase==='end'){
    const en=window.parkLanguage?.en;
-   const title=(en?'Last hand · ':'上局 · ')+sign(s.ps[0].delta)+(en?' points':' 分')+
-     (m.fee?(en?' · Net ':' · 实际收支 ')+(m.gain>0?'+':'')+Online.money(m.gain):'');
+   const title=(en?'Last hand · ':'上局 · ')+sign(s.ps[0].delta)+(en?' points':' 分');
    const rows=s.ps.map((p,i)=>'<div><b>'+names[i]+'</b><span>'+sign(p.delta)+'</span></div>').join('');
-   TableSeats.end(m,title,(m.fee?receipt(false):'')+rows)
+   TableSeats.end(m,title,rows)
  }
  delay=.4;ui();step(.001);
  return true

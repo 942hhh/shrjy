@@ -28,7 +28,7 @@
        const z0=Math.min(z,v[b+2],v[d+2]),z1=Math.max(z,v[b+2],v[d+2]);
        left=Math.min(left,x0);right=Math.max(right,x1);
        north=Math.min(north,z0);south=Math.max(south,z1);
-       const face={x,z,ux,uz,vx,vz,area,y};
+       const face={x,z,ux,uz,vx,vz,area,y,planted:!!site.jiuyan&&m===grass};
        for(let X=Math.floor(x0/16);X<=Math.floor(x1/16);X++){
          for(let Z=Math.floor(z0/16);Z<=Math.floor(z1/16);Z++){
            const id=key(X,Z);
@@ -41,13 +41,13 @@
      // Overlaid paths, courts and the sprint straight cover the base.
      for(const row of changed)row.sort((a,b)=>b.y-a.y)
    }
-   function at(x,z){
+   function at(x,z,plantedOnly=false){
      if(x<left||x>right||z<north||z>south)return 0;
      const row=cells.get(key(Math.floor(x/16),Math.floor(z/16)));
      if(!row)return 0;
      for(const f of row){
        const dx=x-f.x,dz=z-f.z,a=f.uz*dx-f.ux*dz,b=f.vx*dz-f.vz*dx;
-       if(a>=0&&b>=0&&a+b<=f.area)return f.y
+       if(a>=0&&b>=0&&a+b<=f.area)return plantedOnly&&!f.planted?0:f.y
      }
      return 0
    }
@@ -61,7 +61,10 @@
      for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)top=Math.max(top,at(x+i,z+j));
      // Don't let the next court pull a courtyard shadow up to axle
      // height. Cap each node relative to the same surface as the car.
-     const y=Math.min(at(x,z)+.046,top>.10?top+.046:top?top+.012:0);
+     // A river lawn has no painted lines above it. Keep tyres and
+     // contact shadows just above the pressed blades.
+     const level=at(x,z);
+     const y=level&&at(x,z,true)?level+.024:Math.min(level+.046,top>.10?top+.046:top?top+.012:0);
      support.set(id,y);
      return y
    }

@@ -22,6 +22,8 @@ function clearPack(){
  if(typeof clearActivities==='function')clearActivities()
 }
 function startPack(g){
+ // The two loadouts have separate wallets but share this visit's feedback draft.
+ g.soloVisit={};
  Object.assign(g,{stock:Array(18).fill(0),firstAid:2,stockPick:16,rot:0,trial:nova.cap,
   novaTime:0,trialGuide:false,switchGuide:false,slot:0,orbMode:true,placeHint:'',newsTime:0,placements:0,bagTab:0,paid:[],fireCount:0});
  // The jeep is reusable. Supercar and aircraft keys are consumed on placement.
@@ -135,15 +137,18 @@ function wheelPick(dir){Pack.wheel(dir)}
 // prebuilding the city nor a resumed account is an entry into Solo.
 let soloBoostChoice;
 function soloBoostEnabled(){
- return soloBoostChoice??=window.parkOnline?.soloBoost?.()??true
+ return soloBoostChoice??=StreetStart.soloPreset??window.parkOnline?.soloBoost?.()??false
 }
 function setSoloBoost(enabled){
  soloBoostChoice=enabled;
- window.parkOnline?.soloBoost?.(enabled)
+ // A picker with separate street and sandbox cards owns the next choice.
+ if(StreetStart.soloPreset===undefined)window.parkOnline?.soloBoost?.(enabled)
 }
 function enterSoloBoost(){
- if(Online.hosted&&!Online.active&&!Online.arena&&!gate&&guard&&!guard.awaitStart&&
-    !guard.rushMode&&soloBoostEnabled())toggleRampage(true)
+ if(!Online.hosted||Online.active||Online.arena||gate||!guard||guard.awaitStart||guard.rushMode)return;
+ // Both street choices start roaming. Starting a challenge is a separate action.
+ guard.touring=true;
+ if(soloBoostEnabled())toggleRampage(true)
 }
 function toggleRampage(automatic=false){
  if(Online.active||Online.arena||Online.hosted&&guard?.awaitStart)return;
@@ -161,6 +166,9 @@ function toggleRampage(automatic=false){
     shots:0,kills:0,lastTarget:null,pickFor:0,tag:0,levelTime:0,power:max(1.32,g.power),rate:1.24,mag:max(g.mag,1.62),crit:.29,safe:0,hurt:0};
    p.kit={...g.kit,items:{...g.kit.items},wear:{...g.kit.wear}};p.packCells=g.packCells.slice();p.packNoticed=new Set(g.packNoticed);p.rideRanks=Array(18).fill(5);
    p.paid=g.paid.slice();
+   if(g.creel)p.creel=new Set(g.creel);
+   // The sandbox always has its own funds, even after a regular purchase.
+   p.teaChips=200000;
    Pack.stockSolo(p);
    // The fresh Solo loadout starts in free roam. The player's J or
    // mobile challenge button still leaves roaming and starts endless mode.
@@ -178,7 +186,9 @@ function toggleRampage(automatic=false){
    if(typeof Angling!=='undefined')Angling.clearSandbox?.();
    for(let a of [cars,parkedRigs])for(let j=a.length-1;j>=0;j--)if(a[j].invOrigin==='cheat')a.splice(j,1);
    const q=reserve;guard=q.g;tool=q.tool;race=q.run;
-   if(guard.skateboard!==g.skateboard){guard.skateboard=g.skateboard||0;Pack.refresh(guard)}
+   // Picking up a street board moves a physical object. Free copies never set the bag seed.
+   if(guard.skateboard!==g.skateboard)guard.skateboard=g.skateboard||0;
+   OrbTeam.clearSandbox();Pack.refresh(guard);
    for(let i=0;i<pool.length;i++){pool[i].length=0;pool[i].push(...q.scene[i])}
    Object.assign(player,q.pos,{vx:0,vy:0,vz:0,fly:false});
    if(obAt(player.x,player.y+.09,player.z)){const [x,z]=clearSpot(player.x,player.z);player.x=x;player.z=z;player.y=terrainDeck(x,z)}

@@ -37,9 +37,9 @@ function primeProgram(){
 Online.init();difficulty=1;
 addEventListener('park-viewport',()=>{
  prev=performance.now();pauseFrameDirty=true;
- if(!window.parkViewport.blocked||!StreetStart.ready)return;
+ if(!StreetStart.ready)return;
  cancelInput();Angling.release();Subway.releasePad();
- if(capturedMouse()||requesting)leaveLook(true)
+ if(window.parkViewport.blocked&&(capturedMouse()||requesting))leaveLook(true)
 });
 if(Online.hosted){
  // Only a menu guard exists before mode selection. No player coordinates,
@@ -191,7 +191,7 @@ function drawInterface(){
  if(gate==='pebble'){if(typeof SceneKeys!=='undefined')SceneKeys.paint();return PebbleGame.paint()}
  if(gate==='quayDrift'){SceneKeys.paint();return QuayDrift.paint()}
  if(gate==='phone')Online.photoFrame();
- if(gate!=='angling'&&gate!=='mahjong'&&gate!=='bottle'&&gate!=='cake'&&gate!=='quayJobs'&&gate!=='busk'){
+ if(gate!=='angling'&&gate!=='mahjong'&&gate!=='bottle'&&gate!=='cake'&&gate!=='quayJobs'&&gate!=='quayFun'&&gate!=='busk'){
    if(!Online.arena||Arena.live)drawHand();drawHUD()
  }
  Xiangqi.paint();CityLife.paint();StreetKick.paint();
@@ -286,14 +286,21 @@ function loop(stamp){
 StreetStart.checkpoint(5);window.siegeBoot(90,'生成建筑和街区');await window.siegePaint();
 // Completion markers follow actual city tasks, independent of yield count.
 // Preserve the deterministic world seed even if UI callbacks run in between.
+let sampledRoad=false;
 {
- let last=90,progress=90;
+ let last=90,progress=90,roadPending=lightScene&&!!MobileScene;
  for(const _ of citySteps((p,title,detail)=>{progress=p;StreetStart.cityPass(p,detail);window.siegeBoot(p,title)})){
    primeProgram();
    if(floor(progress)>last){
      last=floor(progress);
      const state=seed;await window.siegePaint();seed=state
    }else await StreetStart.yieldToUI()
+   // Understory owns the final paint. Drop the full canvas before mountain
+   // collision, the building index and the arrival meshes compete for it.
+   if(roadPending&&Understory.loaded()){
+     roadPending=false;
+     sampledRoad=await shrinkRoadMap(uniforms.roadMap.value)
+   }
  }
 }
 window.parkStep?.('blocksReady');
@@ -346,9 +353,7 @@ await primeArrival();window.parkStep?.('arrivalReady');await StreetStart.yieldTo
 StreetStart.checkpoint(12);
 window.siegeBoot(96,'准备场景材质');await window.siegePaint();
 await StreetStart.yieldToUI();
-// Reuse the road upload in both standalone and hosted games. Keep the
-// painted grass mask even after the staging canvases have been released.
-let sampledRoad=lightScene&&!!MobileScene&&await shrinkRoadMap(uniforms.roadMap.value);
+// Full-size uploads also serve as the fallback for an unavailable shrink canvas.
 function readRoad(ctx,y,h){
  PebbleSpots.terrain(ctx,y,h);sampledRoad=y+h===roadTexture.height
 }

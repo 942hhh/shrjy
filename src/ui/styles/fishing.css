@@ -27,7 +27,7 @@ body.casting>:not(#world):not(#sheet):not(#streetVoice):not(#miniExit){visibilit
 .fishResult{position:absolute;left:3vw;top:51%;transform:translateY(-50%);max-width:39vw;padding:1.42em 1.8em;border-radius:20px;background:linear-gradient(115deg,#082436fc,#0e3648ed);text-align:left}
 #fishTag{color:#8bead4;font-size:.86em;letter-spacing:.08em}
 #fishTitle{font-size:clamp(23px,3.13vw,70px);font-weight:900;color:#ffdc8c;letter-spacing:.02em;line-height:1.32;margin:.18em 0}
-#fishStory{font-weight:500;font-size:.94em;color:#c4e0eb}
+#fishStory{font-weight:600;font-size:clamp(14px,1.72vw,26px);line-height:1.5;white-space:pre-line;color:#e2f5ff}
 #fishReward{font-weight:800;color:white;margin-top:1.04em}
 @media(max-aspect-ratio:23/20){.fishResult{top:13%;left:50%;transform:translateX(-50%);max-width:94vw;width:max-content;text-align:center;padding:.71em 1.05em}#fishReward{margin-top:.41em}.fishBand{right:0}.fishName,#sheet.angling button{padding:.57em .77em}#fishHow{font-size:.94em}}
 @media(max-height:480px){.fishBand{top:53%;height:48vh}.fishResult{padding:.87em 1.04em}.fishBottom{gap:.27em}.fishHud{font-size:12px}.fishName,#sheet.angling button{min-height:31px}.fishHead{font-size:11px}}

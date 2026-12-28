@@ -19,7 +19,7 @@ if(process.platform!=='win32'||process.arch!=='x64')throw Error('Use Windows x64
 const output=resolve(v.out||join(root,'dist',v.test?'PC-test':'PC'));
 if(existsSync(output))throw Error('Select a fresh --out directory');
 const work=mkdtempSync(join(tmpdir(),'chengdu-pc-'));
-const binary='天府GTA.exe',source=name=>join(root,'desktop',name);
+const binary='守护天府.exe',source=name=>join(root,'desktop',name);
 function emit(file,value){writeFileSync(join(work,file),value)}
 try{
   const pkg='microsoft.web.webview2.'+sdk+'.nupkg',archive=v.sdk?resolve(v.sdk):join(work,pkg);
@@ -34,12 +34,12 @@ try{
   const p=hosted();
   const seed=p.index.replace('__VISIT_PROOF__','');
   if(!seed.includes('id="loadVersion">V'+version()+'<')||!p.asset.includes('joinOnline')||
-     !p.asset.includes('单人爽打')||sha(p.asset)!==p.digest)throw Error('Unexpected website client');
+     !p.asset.includes('单人街区')||sha(p.asset)!==p.digest)throw Error('Unexpected website client');
   const bridge=readFileSync(source('window.js'),'utf8');
   new Script(bridge);
   emit('page',seed);emit('city',p.asset);emit('poster',p.poster);emit('window',bridge);
-  emit('Version.cs','using System.Reflection;\n[assembly:AssemblyTitle("天府 GTA")]\n'+
-    '[assembly:AssemblyProduct("天府 GTA")]\n[assembly:AssemblyCompany("Raytto")]\n'+
+  emit('Version.cs','using System.Reflection;\n[assembly:AssemblyTitle("守护天府")]\n'+
+    '[assembly:AssemblyProduct("守护天府")]\n[assembly:AssemblyCompany("Raytto")]\n'+
     '[assembly:AssemblyVersion("'+version()+'.0")]\n[assembly:AssemblyFileVersion("'+version()+'.0")]\n');
   const system=execFileSync('powershell.exe',['-NoProfile','-Command','$env:WINDIR'],{encoding:'utf8'}).trim();
   const compiler=join(system,'Microsoft.NET','Framework64','v4.0.30319','csc.exe');

@@ -2,7 +2,7 @@
  // Only replace the five measured non-shop shells. The municipal road
  // builder is still the single authority for the surveyed through lanes and pedestrian bridge.
  const wenLots=new Set([
-   'l-44.-387.1p', // Chengdu Library
+   'l-44.-387.1p', // Reading hall
    'l-47.-390.0m','l-46.-392.39', // red tower, then the round-corner hotel
    'l-42.-391.3k', // Guodong
    'l-48.-381.4e'  // telecom service frontage
@@ -38,8 +38,8 @@
    }
  }
  function* library(){
-   place(70,'成都图书馆',-1404,-12358,121,65,0,38,265,1480);
-   mark(49,model.name,'成都图书馆','文翁路98号 · 走过题名石和高柱门廊，进入阅览区',
+   place(70,'高柱书屋',-1404,-12358,121,65,0,38,265,1480);
+   mark(49,model.name,'高柱书屋','走过花池和高柱门廊，进入阅览区',
      7.4,-47.9,.2,[-93.1,39.4,25,-7,12.4,0,48],.11,0,-19,0);
    // The western public square narrows to the south along Wenmiao Back St.
    approach([[-61,-.3],[-48,.2],[-22,0]],4.88,0xc7c4b9,.068);
@@ -66,8 +66,6 @@
      }
    });
    hit(-35.68,-10.1,2.97,9.82,.1,1.76);
-   sign('成都图书馆',-37.29,1.18,-9.65,5.85,.73,0xffdf83,half);
-   sign('CHENGDU  LIBRARY',-37.29,.64,-9.65,5.24,.27,0xf2d894,half);
    section(()=>{
      // Main book stacks and two taller bookends around a recessed entrance.
      block(12.4,0,33.2,30.48,.035,31.47,stucco);
@@ -76,7 +74,6 @@
      block(-11.49,0,14.73,21.69,5.21,21.35,stucco);
      for(const b of [-1,1]){
        const z=b*17.84;
-       // Vertical inscription on the public facade.
        block(-23.03,z,3.87,9.41,0,29.91,0xdfdbcc);
        box(-22.98,z,4.85,10.22,29.86,30.36,0x737166);
        box(-13.05,z,17.74,14.7,30.26,30.79,0x8a8174);
@@ -87,8 +84,6 @@
            trim(-25.041,v,1.35,.94+j*4.14,2.68,0x4d5f67,pane,half)
          }
        }
-       for(const [i,t] of Array.from('成都图书馆').entries())
-         sign(t,-25.07,26.57-i*2.94,z,2.21,2.39,0xb58835,half);
        for(let j=0;j<7;j++)for(let k=0;k<8;k++)
          trim(-1.76+k*3.92,b*15.33,3.21,.97+j*4.2,2.76,0x607881,pane);
        // Open stone portico, recessed glazing and central doors.
@@ -144,7 +139,6 @@
    // Walkable ground floor. Book colours depend only on shelf and row.
    const accent=[0x375a61,0xbf7764,0xc08f5b,0x70858e,0xd6cdbc,0x61733d,0x815053];
    box(-4.37,0,.16,8.87,.22,3.26,0x985e45);
-   sign('成都图书馆',-4.48,2.22,0,4.92,.92,0xf5e6bc,half);
    block(-5.9,0,1.47,7.56,.16,1.18,0xcbb49e);
    for(const b of [-1,1]){
      for(let j=0;j<2;j++){

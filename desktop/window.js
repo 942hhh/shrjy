@@ -98,8 +98,8 @@
     if(key==='reinstall'){
       clear();waiting=false;updateKnown=true;
       const button=selected;
-      show(text('此版本需要重新安装，请在 tfgta.com 下载最新版。单人爽打仍可用。',
-        'Reinstall from tfgta.com to play online. Single player is still available.'),
+      show(text('此版本需要重新安装，请在 tfgta.com 下载最新版。单人街区仍可用。',
+        'Reinstall from tfgta.com to play online. Solo City is still available.'),
         text('重试','Retry'),()=>check(button?.isConnected?button:null));
       offerWebsite();selected=null;return
     }
@@ -113,7 +113,7 @@
         text('立即更新','Update'),()=>check(null));return;
     }
     if(key==='offline'&&!waiting){
-      show(text('当前离线，单人爽打可用。','Offline. Single player is available.'));
+      show(text('当前离线，单人街区可用。','Offline. Solo City is available.'));
       timeout=setTimeout(clear,4500);return;
     }
     if(!waiting)return;

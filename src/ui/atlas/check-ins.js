@@ -49,6 +49,7 @@ const AtlasCheckins=(()=>{
      const book=record();
      if(book.ids.has(p.id))return;
      book.ids.add(p.id);store(book,true);
+     globalThis.parkTap?.unlock('stamp');
      globalThis.ParkStats?.checkin?.(p.id-90000000);
      return (en()?'Checked in · '+p.shortEn:'已打卡 · '+p.short)+'　'+progress(book)
    }

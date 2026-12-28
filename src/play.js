@@ -10,10 +10,8 @@ function onMountainRoad(c){return !!c&&!c.fly&&CDTerrain.mountain(c.x,c.z)&&Long
 const tasks=[
  ['打穿园区外墙','对准左前方 D 区办公楼',()=>houses[0]?.all.some(o=>o.type==='wall'&&o.dead)],
  ['卷起街头碎块','用漩涡击中楼体或路面',()=>stats.swirls>0],
- ['推倒一栋楼','连续破坏同一层的承重结构',()=>stats.toppled>0],
  ['山路初行','踏上龙泉山盘山公路',()=>onMountainRoad(vehicle||player)],
- ['抢车驶过长街','抢一辆有司机的车，行驶 60 米',()=>stats.jacked>0&&stats.meters>=60],
- ['近身击退行人','靠近行人，使用拳击',()=>stats.punch>0],
+ ['借车驶过长街','向司机借车，行驶 60 米',()=>stats.jacked>0&&stats.meters>=60],
  ['搭建临时掩体','在任意表面放置 5 块方块',()=>stats.placed>=5],
  ['送同伴一程','招呼同伴上车，行驶 12 米后下车',()=>stats.rides>0],
  ['远眺龙泉驿','抵达龙泉山 G318 观景台',()=>atLongquanView(vehicle||player)]
@@ -50,12 +48,10 @@ function checkGoals(){
    badgeDone.add(i);score+=1000;sfx('chime');toast('达成 · '+name+'  +1,000');
  });
  let i=tasks.findIndex(a=>!a[2]());
- if(zone==='ridge'&&!badgeDone.has(3))i=3;
- if(atLongquanView(vehicle||player)&&!badgeDone.has(8))i=8;
- if(zone==='tower'&&!badgeDone.has(2))i=2;
- if(vehicle&&!badgeDone.has(4)&&stats.jacked>0)i=4;
- if(!vehicle&&tool===2&&!badgeDone.has(6)&&i!==8)i=6;
- if(!vehicle&&tool===3&&!badgeDone.has(5))i=5;
+ if(zone==='ridge'&&!badgeDone.has(2))i=2;
+ if(atLongquanView(vehicle||player)&&!badgeDone.has(6))i=6;
+ if(vehicle&&!badgeDone.has(3)&&stats.jacked>0)i=3;
+ if(!vehicle&&tool===2&&!badgeDone.has(4)&&i!==6)i=4;
  if(race){
   put('goalIndex','环城挑战  '+(race.index+1)+' / '+route.length);
   put('goalTitle',vehicle?'穿过金色光环':'上车继续挑战');

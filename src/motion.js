@@ -591,7 +591,7 @@ function boardingVerb(c){
  if(c.wyrm)return '骑乘';
  if(c.support===1)return '上艇';
  if(c.support>=2)return '登机';
- if(!c.rig&&c.driver)return MotorNet.curb?.eligible(c)?'坐车':'抢车';
+ if(!c.rig&&c.driver)return MotorNet.curb?.eligible(c)?'坐车':'借车';
  return c.style===15?'骑车':'驾驶'
 }
 function board(target=null){
@@ -629,7 +629,7 @@ function enterRoadVehicle(c,taken,tour=false,showHint=true){
  if(!c.motorId&&!c.motorRemote&&c.style!==15&&c.style!==11&&!c.def.open&&!c.passenger&&buddy&&!buddy.seated&&blip(c,buddy)<8){c.passenger=buddy;buddy.seated=true;buddy.follow=false;buddy=null}
  c.trip=0;c.bot=false;if(c.response){c.response.f.truck=null;c.response=null;c.siren=false}c.lastTaken=sim;c.steer=c.slip=0;c.door=taken?0:1.5;vehicle=c;driveCam=c.a;lookFree=0;c.light=.46;
  player.a=c.a;player.p=-.214;player.fly=false;player.swim=false;restorePerspective(c);stun=0;
- if(!tour){stats.entered++;award(taken?840:250,taken?'夺车成功':'接管驾驶')}
+ if(!tour){stats.entered++;if(!taken)award(250,'接管驾驶')}
  if(taken)globalThis.ParkStats?.hijack(c);
  if(!taken)sfx('door');if(c.style!==15&&c.motorEnergy!==0)sfx('engine');
  Tyres.reset(c,true);
@@ -734,7 +734,7 @@ function bop(target=null,stick=null){
   if(n===buddy){buddy=null;until=0}
   n.follow=false;n.panic=0;n.angry=5.4;say(n,pick(['嘿！','看招！','我可要还手了！']),1.21);n.down=.985;n.vx=sin(a)*6.61;n.vz=cos(a)*6.61;n.vy=3.57;
   n.wait=0;n.look=0;n.wave=0;stats.punch++;
-  sfx('bonk');shaking=.074;ring(V(n.x,n.y+1.29,n.z),1.4,0xffe8ae,.28);award(140,'近身击退');return
+  sfx('bonk');shaking=.074;ring(V(n.x,n.y+1.29,n.z),1.4,0xffe8ae,.28);return
  }
  if(n&&blip(n,player)>=5.96){toast('再靠近一些');return}
  const ray=scanRay(camera.position,camera.getWorldDirection(V()),3.68+(modeCam?camera.position.distanceTo(V(player.x,player.y+1.727,player.z)):0));

@@ -95,7 +95,7 @@ const Takeover=(()=>{
  function begin(c){
    if(job||!c.driver||vehicle||c.dead||c.rig||c.cupBot||!c.driver.seated)return;
    if(player.swim||carWater(c)||abs(player.y-c.y)>1.27||abs(c.vy)>2.5){
-     toast('靠近停稳的车辆再接管');return
+     toast('靠近停稳的车辆再借车');return
    }
    const d=dimensions(c),driver=c.driver;
    const s={c,d,driver,age:0,u:0,actor:player,backing:inputY()<-.48,
@@ -105,6 +105,7 @@ const Takeover=(()=>{
    if(!ready(s)){toast('车门旁没有空位，换个位置试试');return}
    Object.assign(player,{fly:false,swim:false,stool:null,vy:0,vx:0,vz:0,speed:0,ground:true,gait:null});
    clearButtons();job=s;nearCar=c;c.brake=.42;
+   s.line=reaction(c);toast(s.line,2.5);
    if(c.streetId&&c.streetMirror)ZoneNet.event(c.streetId,[2]);
    if(c.autoFlow)c.autoFlow.sense=0;
    syncUI()
@@ -143,52 +144,42 @@ const Takeover=(()=>{
      }
      player.speed=0;player.p=s.startPitch;player.gait=null
    }
-   if(notify){toast('已取消接管');syncUI()}
+   if(notify){toast('已取消借车');syncUI()}
  }
- // A reaction belongs to the driver who actually stepped out. Keep a
+ // Use the same line during the handover and over the departing driver. Keep a
  // separate shuffled pool for each kind of vehicle across handovers.
  const reactions={
    car:[
-     ['糟了，我买盗抢险没哦？','Wait, did I get theft coverage?'],
-     ['遭了，行驶证还在遮阳板上！','My registration’s in the sun visor!'],
-     ['车贷也一起转给你嘛！','Take the car payments too!'],
-     ['我才洗的车，脚垫上垫了纸的！','I just washed it! Mind the floor mats!'],
-     ['喊你挪个车，没喊你挪个家！','I said move it, not move in!'],
-     ['后备箱那锅冒菜，莫打翻了！','Don’t spill the hot pot in the trunk!'],
-     ['我咋个跟我妈说车自己下班了？','How do I tell Mum the car left work early?'],
-     ['慢点嘛！我啷个追得上！','Slow down! I can’t run that fast!'],
-     ['刚刚才加满的！你选得好准哦。','I just filled it up. Perfect timing!'],
-     ['停车券还在我这儿喃！','I’ve still got the parking ticket!']
+     ['开嘛，莫给我刮花了，车贷还完它才算我的。','Go ahead. No scratches. The bank still owns most of it!'],
+     ['拿去嘛，车漆比我工资厚不了好多。','Sure. The paint’s about as thin as my paycheck.'],
+     ['好嘛，轻点开，保险员已经认得我声音了。','Sure. Easy now. My insurer knows my voice.'],
+     ['借你嘛，莫刮花了，我只有一支补漆笔。','Sure. No scratches. I’ve only got one touch-up pen!'],
+     ['开嘛，绕开那根柱子，我俩是老熟人。','Go ahead. Avoid that post. We go way back.']
    ],
    taxi:[
-     ['师傅，你坐后头才对噻！','You’re meant to sit in the back!'],
-     ['我交班还早，你咋就来接班了？','My shift isn’t over yet!'],
-     ['表还在跳哈，我看你跑好远！','Meter’s running! Let’s see how far you get!'],
-     ['跑了半天，我成乘客都不如了！','All day driving and I can’t even get a ride!'],
-     ['空车灯亮的，又不是招司机！','That sign says vacant, not hiring!']
+     ['开嘛，莫刮花了，今天还没挣够补漆钱。','Sure. No scratches. I haven’t earned a paint job yet!'],
+     ['借你嘛，表停了，份子钱还在跑。','Sure. The meter’s off. The lease is still running.'],
+     ['拿去开，保险公司都快给我办年卡了。','Go ahead. My insurer’s offering me a loyalty card.']
    ],
    bus:[
-     ['还没到站呢！','This isn’t my stop!'],
-     ['调度，调度，司机下车了！','Dispatch! The driver’s off the bus!'],
-     ['师傅，下一站你认得到不嘛？','Do you even know the next stop?'],
-     ['等一下，我刷卡上来跟你摆！','Hang on, I’ll tap in and we’ll talk!']
+     ['开嘛，转弯留宽点，车尾也想回家。','Sure. Turn wide. The back half wants to get home too.'],
+     ['交给你了，后视镜按个赔哈。','Your turn. They charge per mirror!'],
+     ['要得，车身长，补漆按米算。','Sure. Long bus. They charge for paint by the metre.']
    ],
    cycle:[
-     ['单车共享，咋个连我这趟都共享？','Share the bike, not my ride!'],
-     ['哎，还在扣我的时间噻！','Hey! My ride timer’s still running!'],
-     ['骑完帮我关个锁哈！','At least lock it when you’re done!'],
-     ['车筐头的早饭给我留下嘛！','Leave me my breakfast from the basket!']
+     ['骑嘛，车筐头那碗面比车贵。','Sure. The noodles in the basket cost more than the bike.'],
+     ['借你嘛，铃铛是全车唯一不响的。','Sure. The bell’s the only part that doesn’t rattle.'],
+     ['拿去骑，锁比车贵，莫把锁弄丢了。','Go ahead. The lock costs more than the bike!']
    ],
    bike:[
-     ['骑慢点，头盔还在我这儿！','Slow down! I’ve got the helmet!'],
-     ['我脚都没沾地，车就换人了！','I barely got my feet down!'],
-     ['你把车骑走，我骑啥子安？','What am I supposed to ride now?'],
-     ['我新换的坐垫，舒服不嘛？','How’s the new seat? Comfy?']
+     ['骑嘛，莫刮花了，油箱上还有分期。','Sure. Easy on the tank. I’m still paying for it.'],
+     ['借你嘛，头盔戴好，发型不在保单里。','Sure. Helmet on. Haircuts aren’t covered.'],
+     ['开嘛，排气管声音大，胆子小。','Go ahead. Loud exhaust, nervous owner.']
    ],
    race:[
-     ['不是说好进站才换人吗？','Driver swaps are in the pits!'],
-     ['我这圈成绩算哪个的？','Who gets my lap time?'],
-     ['你这超车，连车都省了！','Overtaking without a car? Clever!']
+     ['开嘛，莫刮花了，前铲抵我一年工资。','Sure. No scratches. That splitter cost a year’s pay.'],
+     ['换你跑，轮胎按圈算，我按月还。','Your turn. Tyres last laps. Payments last years.'],
+     ['拿去嘛，跑赢了算你的，修车单也是。','Go ahead. The trophy’s yours. So’s the repair bill.']
    ]
  };
  const queues=new Map();
@@ -211,9 +202,9 @@ const Takeover=(()=>{
      Object.assign(n,{x:loc.x,z:loc.z,y:ground(c,out),seated:false})
    }else eject(c,n,d.bike?1:d.side);
    const a=atan2(c.x-n.x,c.z-n.z);
-   Object.assign(n,{a,heading:a+PI,vx:0,vy:0,vz:0,panic:.94,look:1.91,wait:1.1,down:0,
-                   tilt:0,wave:1.43,angry:3.44,stuck:0,speed:0,swim:false,follow:false});
-   say(n,reaction(c),2.21)
+   Object.assign(n,{a,heading:a+PI,vx:0,vy:0,vz:0,panic:0,look:1.91,wait:1.1,down:0,
+                   tilt:0,wave:1.43,angry:0,stuck:0,speed:0,swim:false,follow:false});
+   say(n,s.line,2.5)
  }
  function tick(t){
    const s=job;if(!s)return false;
@@ -297,7 +288,7 @@ const Takeover=(()=>{
    const y=(d.bus?.702:cockpitRise(d))*sin(PI*rise);
    const a=q*(PI-HPI*pivot-PI*ease(u,.388,.673));
    return {x,y,z,a,seat:1-rise,walk:sin(PI*away),phase:away*1.5,duck:sin(PI*rise),
-     surprise:ease(u,.366,.54),lean:0,reach:0,latch:0}
+     wave:ease(u,.408,.615),lean:0,reach:0,latch:0}
  }
  // Two-segment limbs with an explicit bend direction. The hinge and latch
  // move in vehicle space; their hand targets are solved back in the torso frame.
@@ -315,7 +306,7 @@ const Takeover=(()=>{
    const slope=d.bike?.397:.164;
    const duck=p.duck*(d.bus?.13:d.bike?.07:.249);
    const lift=mix(.84,d.sy-.152,p.seat)+.072*p.walk-duck+p.y;
-   const pitch=p.duck*.518+p.lean*.226+p.seat*slope-.122*(p.surprise||0);
+   const pitch=p.duck*.518+p.lean*.226+p.seat*slope;
    trs(basis,c.x,c.y,c.z,1,1,1,-c.a);
    trs(localTorso,p.x,lift,p.z,scale,scale,scale,p.a,pitch,0);
    torso.multiplyMatrices(basis,localTorso);
@@ -325,14 +316,14 @@ const Takeover=(()=>{
    if(!first){
      art.torso(style,torso,torso,0,true);
      if(style.bag&&p.seat<.76)art.backpack(style,torso);
-     head.multiplyMatrices(torso,trs(localFrame,0,.694,0,1,1,1,headTurn,-pitch*.64-.08*(p.surprise||0)));
-     art.head(style,head,sim,{expression:p.surprise>.1?'panic':'',offset:hero?.3:1.7,tucked:!d.bike&&!!(p.seat||p.duck)})
+     head.multiplyMatrices(torso,trs(localFrame,0,.694,0,1,1,1,headTurn,-pitch*.64));
+     art.head(style,head,sim,{expression:'',offset:hero?.3:1.7,tucked:!d.bike&&!!(p.seat||p.duck)})
    }
    for(const q of [-1,1]){
      const shoulder=V(.337*q,.35,0);
-     const greet=(p.surprise||0)*(q===1?1:.61);
+     const greet=q===1?(p.wave||0):0;
      let fist=V(q*(.345+greet*.212),-.185+.805*greet,.112+.132*greet+q*.195*p.walk);
-     if(greet)fist.x+=greet*.088*sin(u*34);
+     if(greet)fist.x+=greet*.092*sin(u*21);
      if(p.seat){
        const wheel=d.bike?V(-q*.305,d.sy+.07,-.43):V(d.sx-q*.168,d.sy+.052,d.sz-.389);
        fist.lerp(wheel.applyMatrix4(inverse),p.seat)
@@ -436,6 +427,6 @@ const Takeover=(()=>{
  // The driver service can pose its own actor without starting a takeover
  // or giving its animation a reference to this module's current job.
  const handoff={dimensions,local,world,pose:(c,d,o,p,u)=>actor({c,d,u},o,p,false)};
- return {active,begin,tick,hold,cancel,draw,leaving,cameraAt,handoff,involves:c=>job?.c===c}
+ return {active,begin,reaction,tick,hold,cancel,draw,leaving,cameraAt,handoff,involves:c=>job?.c===c}
 })();
 

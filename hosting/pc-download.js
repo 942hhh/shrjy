@@ -3,6 +3,8 @@
 const parkWindowsDownload=(()=>{
   const key='tfgta.windows.lastDownload',delay=15000;
   const archive='/TianfuGTA-Windows-x64.zip';
+  // Keep deployed links and cached launchers compatible across the rename.
+  const filename='GuardiansOfTianfu-Windows-x64.zip';
   let last=0,feedback,timer;
   function windows(){
     // Require a positive desktop Windows signal. Touch alone is also
@@ -16,7 +18,7 @@ const parkWindowsDownload=(()=>{
   // open in new tab or the context menu. Without JavaScript the link is inert.
   const allowed=windows(),home=document.querySelector('a.pcDownload');
   if(home&&allowed){
-    home.setAttribute('href',archive);home.setAttribute('download','');home.removeAttribute('role')
+    home.setAttribute('href',archive);home.setAttribute('download',filename);home.removeAttribute('role')
   }
   function note(msg){
     if(!feedback){
@@ -61,5 +63,5 @@ const parkWindowsDownload=(()=>{
   }
   document.addEventListener('click',activate,true);
   document.addEventListener('auxclick',activate,true);
-  return allowed?'href="'+archive+'" download':'href="#pc-download" role="button"'
+  return allowed?'href="'+archive+'" download="'+filename+'"':'href="#pc-download" role="button"'
 })();

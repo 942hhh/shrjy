@@ -67,7 +67,7 @@ const PetCircle=(()=>{
 })();
 const StreetPets=(()=>{
  const running=new Set(),away=new Map();
- const spotKey=(n,o)=>o.orbKey||(n?'lead:'+o.key+':'+(n.index||0):'yard:'+o.key);
+ const spotKey=(n,o)=>o.campusKey||o.orbKey||(n?'lead:'+o.key+':'+(n.index||0):'yard:'+o.key);
  // Keep the original yard/owner reserved even when it streams out.
  // A released animal uses the same identity until it goes home.
  const reserved=new Set(),visits=new Map();
@@ -266,11 +266,42 @@ const StreetPets=(()=>{
  }
  // One small, checked patch at a time. No shared random calls, no new
  // collision ids. The local arc stays inside the sampled dry ground.
+ const campusHomes=typeof wangjiangCats==='function'?wangjiangCats():[];
+ // The tabby and its neighbour share one intact seat on some daytime visits.
+ // Avoid a visible change of cast in the middle of a greeting.
+ function campusOpen(home){
+   const hour=inGameTime();
+   if(hour<6||hour>=21.75)return false;
+   if(!home.bench)return true;
+   return WangjiangLife.seat('e',36,502.06)&&!obAt(home.x,.65,home.z,.24,.77,.04)
+ }
+ function campusYards(p){
+   if(!campusHomes.length||abs(p.y)>3||!WangjiangLife.near(p))return;
+   for(const [i,home] of campusHomes.entries()){
+     const {x,z,key,breed,bench}=home;
+     if(spotDistance(p,home)>38**2||reserved.has(key)||away.has(key)||
+        yards.some(q=>q.campusKey===key||spotDistance(q,home)<3**2)||!campusOpen(home))continue;
+     if(bench&&MarketMoves.clock()%150>=62)continue;
+     const y=bench?home.y:floorAt(x,.36,z,.17);
+     if(!bench&&(!Number.isFinite(y)||abs(y)>.16||obAt(x,y+.074,z,1.36,1,.11)||
+        currentAt(x,z).h>y+.13||groups.some(o=>spotDistance(o,home)<(o.r+1.46)**2)))continue;
+     const a=bench?-.139:i*2.37;
+     yards.push({key:-42000001-i,campusKey:key,bench,arrival:sim,id:PetCircle.rigs[breed],breed,x,y,z,a,t:i*1.7,
+       X:x,Z:z,A:a,speed:0,sit:bench?1:0,cat:true,callAt:sim+1.9,meow:-1,greet:-9})
+   }
+ }
  let revisit=0;
  function settle(p){
    for(const [k,until] of away)if(sim>=until)away.delete(k);
    for(let i=yards.length-1;i>=0;i--){
      const q=yards[i];
+     if(q.campusKey){
+       const home=campusHomes.find(h=>h.key===q.campusKey);
+       if(spotDistance(p,q)>51**2||abs(p.y-q.y)>5||!campusOpen(home)||
+          (q.bench?MarketMoves.clock()%150>=62&&spotDistance(p,q)>13**2:
+            abs(floorAt(q.x,.37,q.z,.15)-q.y)>.13||obAt(q.x,q.y+.06,q.z,1.39,.983,.11)||currentAt(q.x,q.z).h>q.y+.13))remove(q,null,q);
+       continue
+     }
      if(q.orbKey){
        if(spotDistance(p,q)>51**2||abs(p.y-q.y)>5||currentAt(q.x,q.z).h>q.y+.13||
           abs(floorAt(q.x,q.y+.37,q.z,.15)-q.y)>.19||obAt(q.x,q.y+.08,q.z,.43,.96,.11))remove(q,null,q);
@@ -281,6 +312,7 @@ const StreetPets=(()=>{
        groups.some(o=>spotDistance(q,o)<(o.r+1.46)**2))yards.splice(i,1)
    }
    if(visits.size)visitors(p);
+   campusYards(p);
    if(yards.length>=(budget.tier<=1?2:4)||abs(p.y)>3||!groups.length||
      (p.x+165)**2+(p.z-191)**2<48**2)return;
    // A dog or cat will choose a free patch off the lawn or the pavement,
@@ -376,6 +408,10 @@ const StreetPets=(()=>{
  }
  function tick(dt,p){
    if(sim>=revisit){settle(p);revisit=sim+.417}
+   else{
+     const bench=yards.find(q=>q.bench);
+     if(bench&&!WangjiangLife.seat('e',36,502.06))remove(bench,null,bench)
+   }
    const now=MarketMoves.clock();
    for(const o of groups)if(o.walk){
      const allowed=o.petWalk||unit(o.key+401)<=.666;
@@ -401,6 +437,13 @@ const StreetPets=(()=>{
    for(const q of yards){
      if(q.fetch)continue;
      call(q,q.X,q.y,q.Z);
+     if(q.bench){
+       const d=spotDistance(player,q);
+       const wave=clamp(1-abs((now%5.2)-.53)/.53);
+       q.paw=d<16&&!(q.patUntil>sim)?sin(wave*HPI):0;
+       q.A+=ang(q.A,d<4?atan2(player.x-q.X,player.z-q.Z):q.a)*min(1,dt*5);
+       continue
+     }
      if(q.patUntil>sim){
        q.speed=0;q.sit=1;q.A+=ang(q.A,atan2(player.x-q.X,player.z-q.Z))*min(1,dt*8);continue
      }

@@ -37,6 +37,7 @@ const phoneShelf=(()=>{
      shelf[section]=[];
      for(const [id,open,mode] of rows){
        if(!net&&mode===online)continue;
+       if(id==='feedback'&&globalThis.parkTap?.soloOnly)continue;
        shelf[section].push(id);
        launch.set(id,open)
      }

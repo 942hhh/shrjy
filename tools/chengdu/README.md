@@ -7,7 +7,7 @@
 用 Node.js 22 或更新版本在工程目录运行下列命令。解码器读取已随游戏提供的数据。请为输出选择新的文件名。
 
 ```sh
-node tools/chengdu/extract.mjs "dist/守护软件园.html" roads.json
+node tools/chengdu/extract.mjs "dist/守护天府.html" roads.json
 node tools/chengdu/extract.mjs src/chengdu-map/pidu-data.js pidu.json
 node tools/chengdu/extract.mjs src/chengdu-map/qingshui-water.js qingshui.json
 node tools/chengdu/extract.mjs src/chengdu-map/pidu-ground.js pidu-ground.json

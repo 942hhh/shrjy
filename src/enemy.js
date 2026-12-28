@@ -9,13 +9,13 @@ function windUp(n,t){
 }
 // A warning can outlive the panel it hit. Both the bite and the flame
 // recheck the first lot on their original line at the time of impact.
-function creatureCoverStrike(origin,end,expected,power){
-  if(Online.active||!expected?.creatureCover||expected.down)return 0;
+function creatureCoverStrike(origin,end,expected,power,breath=false){
+  if(Online.active||!expected||!breath&&!expected.creatureCover||expected.down)return 0;
   const v=V(end.x,end.y,end.z).sub(origin),d=v.length();
   if(!(d>.04)||SchoolGuard.crossing(origin,end,0,1,null,expected))return 0;
   const hit=scanRay(origin,v.normalize(),d+.18,false);
   if(hit.o?.parcel!==expected)return 0;
-  return RubbleNet.lotHit(expected,hit.p,power)
+  return breath?Emberwing.scorch(origin,hit,power):RubbleNet.lotHit(expected,hit.p,power)
 }
 // Resolve the actual first solid in reach. A wind-up belongs to that
 // member, even if another attacker opens the way before contact.
@@ -119,10 +119,10 @@ function tickHazards(t,c){
   if(d<h.r&&h.n.frozen<=0)hurtHero(h.damage,h.n.x,h.n.z,k);
   if(!air||h.cover){
    const strike=h.kind!=='bite'||!!h.n.quarry?.wall||k!=='web'&&rnd()<.45;
-   if(strike){
+   if(strike&&!h.fireContact){
     const r=h.boss?min(6.34,h.r*.84):h.r*.59;
     if(h.coverLot){
-      guard.enemyBreak+=creatureCoverStrike(h.src,p,h.coverLot,h.boss?7:4)
+      guard.enemyBreak+=creatureCoverStrike(h.src,h.contactPoint||p,h.coverLot,h.boss?7:4,h.kind==='breath')
     }else guard.enemyBreak+=monsterStrike(p,r,h.boss?12:5)
    }
    if(!air)hurtPeople(h.x,h.z,h.r,h.damage);

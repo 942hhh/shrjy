@@ -124,7 +124,10 @@
      function band(left,right,Y,Z,y,tint,finish=0){
        const A=edges[i-1](left),B=edges[i](right),C=edges[i](Z),D=edges[i-1](Y);
        const top=([u,v])=>[u,y,v];
-       quad(top(A),top(B),top(C),top(D),tint,finish)
+       // Both banks use an inland offset. Orient the planted surfaces
+       // upwards on both so the shared grass and tyre index can see them.
+       if(finish===grass&&side===1)quad(top(A),top(D),top(C),top(B),tint,finish);
+       else quad(top(A),top(B),top(C),top(D),tint,finish)
      }
      const upper=p[2],lower=q[2];
      band(-.28,-.28,.57,.57,.104,0xb8aa92);
@@ -135,7 +138,7 @@
      band(1.23,1.23,1.33,1.33,.104,0xe7d6b9);
      if(min(upper,lower)>9){
        band(5.86,5.86,upper,lower,.114,0x689250,grass);
-       band(5.67,5.67,5.85,5.85,.138,edgesColor)
+       band(5.67,5.67,5.85,5.85,.138,edgesColor);
      }
      const N=max(1,round(l/3.36));
      // Both banks cross Anshun on the third span, at different stations
@@ -188,7 +191,19 @@
        const [tx,tz]=f(m,7.18);
        if(k%3===2||j===1)willow(tx,tz,6.7+.94*cos(k+j));
        else shadeTree(tx,tz,7.4+sin(k+j*5)*1.59);
-       if(j%8===5)riverSeat(...f(m,5.24),side>0?a:a+PI);
+       if(j%8===5){
+         const [u,v]=f(m,5.24),yaw=side>0?a:a+PI;
+         riverSeat(u,v,yaw);
+         if(points===westBank&&k>=1&&k<=6){
+           // Leave all interactive chairs free. These planted benches
+           // along the existing railing have never been action anchors.
+           for(const n of [-1,1]){
+             const [x,z]=world(u+n*.512*cos(yaw),v+n*.512*sin(yaw));
+             (model.quayBenches??=[]).push({key:'quay-seat-'+k+'-'+j,bench:k*40+j*2+(n>0?1:0),
+               base:.114,x,z,a:PI-yaw,guest:n})
+           }
+         }
+       }
        fine(()=>{
          for(let n=-2;n<=2;n++)drum(tx+cos(a)*n,tz+sin(a)*n,.11,.73+.24*cos(n*7+j),.85,.617,n%2?0x41633b:0x668343,0,6)
        })

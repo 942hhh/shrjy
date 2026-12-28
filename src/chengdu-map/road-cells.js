@@ -7,9 +7,14 @@ class RoadCells{
    this.limit=3072;this.next=this.limit*2
  }
  add(key,s,inside){
-   const prev=this.heads.get(key)||0;
+   // Store 128 consecutive keys in one signed page. Round down to keep
+   // negative world cells separate, including the -1/0 seam.
+   const block=Math.floor(key/128),index=key&127;
+   let page=this.heads.get(block);
+   if(!page)this.heads.set(block,page=new Int32Array(128));
+   const prev=page[index];
    const id=this.links.add(Math.abs(prev),s);
-   this.heads.set(key,inside||prev<0?-id:id);
+   page[index]=inside||prev<0?-id:id;
    // A junction may have been inspected before the next extension.
    // Keep any attached pier and plot spans, and update existing readers.
    const q=this.live.get(key);
@@ -21,7 +26,7 @@ class RoadCells{
  get(key){
    const known=this.live.get(key);
    if(known)return known;
-   const head=this.heads.get(key);
+   const head=this.heads.get(Math.floor(key/128))?.[key&127];
    if(!head)return;
    const q={ways:vacantCellList,water:vacantCellList,piers:vacantCellList,lots:vacantCellList};
    if(head<0)q.embedded=true;

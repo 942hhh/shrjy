@@ -1,8 +1,8 @@
  let title='',phoneWatch,cancelPhonePress,drawer='',backHome=null,toastClock=0,previousTip=null,parked=null;
  const history=[];
  const closeHint=()=>padActive?'Menu 关闭':touchUI?'向下收起':'P 关闭';
- const phoneHint=()=>padActive?'方向键 ←':touchUI?'右下角手机':'P';
- const openHint=()=>padActive?'按 ← 打开手机':touchUI?'轻点右下角手机':'按 P 掏出手机';
+ const phoneHint=()=>padActive?'方向键 ←':touchUI?(W<=H?'底部手机':'右下角手机'):'P';
+ const openHint=()=>padActive?'按 ← 打开手机':touchUI?(W<=H?'轻点底部手机':'轻点右下角手机'):'按 P 掏出手机';
  const phoneTime=()=>{
    const m=Math.floor(inGameTime()*60+1e-9)%1440;
    return String(floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0')

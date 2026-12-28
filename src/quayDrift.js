@@ -1,4 +1,4 @@
-// A local time trial on a real reach of river. As with other close-up games
+// A local race on a real reach of river. As with other close-up games
 // the street owns the character and connection. Only the racing view moves.
 const QuayDrift=(()=>{
  /* @include gameplay/quay-drift/rules.js */
@@ -18,7 +18,8 @@ const QuayDrift=(()=>{
    const s=game={guard,player,stand,id:Online.me?.id,home:{x:player.x,y:player.y,z:player.z},
      keys:new Set(),fingers:new Map(),locked:false,rules:R.race(c,0),clock:0,
      reduce:window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches,
-     folk:[{type:'citizen',styleId:76786,jobStyle:4},{type:'citizen',styleId:76783,jobStyle:3}]};
+     folk:[['小唐','Tang',76792,2],['小满','Man',76799,1],['罗大爷','Uncle Luo',76786,4],['周嬢嬢','Aunt Zhou',76783,3]]
+       .map(([zh,en,styleId,jobStyle])=>({type:'citizen',styleId,jobStyle,name:say(zh,en)}))};
    bootSound();s.ui=panel(s);s.ui.paint();reflectDirty=true;return true
  }
  function release(){
@@ -47,7 +48,7 @@ const QuayDrift=(()=>{
    const s=game.rules;
    if(racing(s))return;
    release();
-   game.rules=R.race(s.c,(s.index+R.floats.length+delta)%R.floats.length);
+   game.rules=R.race(s.c,R.menu[(R.menu.indexOf(s.index)+R.menu.length+delta)%R.menu.length]);
    game.ui.paint();sfx('click',.26)
  }
  function go(){
@@ -94,10 +95,11 @@ const QuayDrift=(()=>{
      case 'count':tone(332,327,.095,.091);break;
      case 'go':tone(660,678,.314,.142);break;
      case 'wave':sfx('splash',.53);break;
+     case 'splash':sfx('splash',1.09);break;
      case 'swim':sfx('splash',1.36);hiss(375,181,.96,.166);break;
      case 'back':sfx('place',.34);break;
      case 'surf':hiss(822,2760,.39,.117);tone(414,666,.214,.068);break;
-     case 'finish':tone(461,686,.26,.088);BottleFlip.applaud(7);break;
+     case 'finish':globalThis.parkTap?.unlock('drift');tone(461,686,.26,.088);BottleFlip.applaud(7);break;
      case 'timeout':tone(328,169,.46,.097);break
    }
  }

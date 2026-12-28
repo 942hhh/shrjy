@@ -18,12 +18,15 @@ const Angling=(()=>{
   ['车钥匙','按了下寻车，桥墩底下嘀嘀响了两声。',0,0x63d2df,'carKey',
    'Car keys','Two beeps from under the bridge. Found the car.'],
   ['红高跟鞋','这只先走了，另一只还在蹦迪。',0,0xe83956,'heel',
-   'Red heel','This one left early. Its twin is still dancing.']
+   'Red heel','This one left early. Its twin is still dancing.'],
+  ['九眼桥扎啤杯','“哪个说我醉了？\n九眼桥我数了三盘，\n盘盘都是十八个眼眼！”',0,0xf29721,'stein',
+   'Jiuyan beer mug','“Me, drunk? I counted the arches of Nine-Eye Bridge three times. Eighteen every time!”']
  ];
  // Keep the original fourteen entries and their draw order outside the
- // quays. The two extra journal pages first appear with a Jiuyan find.
- const firstFind=14;
- const journalSize=()=>guard.creel.has(firstFind)||guard.creel.has(firstFind+1)?catalog.length:firstFind;
+ // quays. Existing journals keep their page count until the next discovery.
+ const firstFind=14,stein=firstFind+2;
+ const journalSize=()=>guard.creel.has(stein)?catalog.length:
+   guard.creel.has(firstFind)||guard.creel.has(firstFind+1)?stein:firstFind;
  const atQuay=p=>p.x>=950&&p.x<=1390&&p.z>=-11225&&p.z<=-10880;
  const findLabel=()=>globalThis.parkLanguage?.en?'Jiuyan find · Journal only':'九眼桥失物 · 记入图鉴，不占背包';
  function details(id){
@@ -217,7 +220,9 @@ const Angling=(()=>{
   if(p.westView&&!found.has(0))return 0;
   if(atQuay(p)&&found.has(0)&&found.size>1){
    const key=found.has(firstFind),heel=found.has(firstFind+1);
-   if(Math.random()<(key&&heel?1/12:1/4))return firstFind+(key!==heel?+key:floor(Math.random()*2))
+   const draw=Math.random();
+   if(draw>=(found.has(stein)?31/32:7/8))return stein;
+   if(draw<(key&&heel?1/12:1/4))return firstFind+(key!==heel?+key:floor(Math.random()*2))
   }
   let deck=g.fishDeck;
   if(!deck?.length){

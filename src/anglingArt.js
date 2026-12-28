@@ -192,6 +192,40 @@ const AnglingArt=(()=>{
  function lostProperty(key,c,body,a,k,t,age){
   const chrome=0xc1e0e7;
   frame(body.x,body.y,body.z,a,k,.14+.054*sin(3*t),.09*sin(t*2.7)+(key==='heel'?.26:-.22));
+  if(key==='stein'){
+   const band=(y,w,h,color,mat=0)=>bit(0,y,0,w,h,w,color,mat,0,0,0,wheel);
+   // Amber staves set into a thick glass base. A red enamel nine sits
+   // on each face so it stays legible while the line unwinds.
+   band(-.048,.53,.68,c);
+   band(-.428,.592,.082,chrome,5);
+   band(-.374,.565,.043,0xffdf90,5);
+   for(let i=0;i<12;i++){
+    const r=i*TAU/12;
+    bit(.26*sin(r),-.084,.26*cos(r),.046,.56,.023,0xffc247,5,r)
+   }
+   band(.25,.556,.106,0xffca53);
+   band(.311,.574,.047,chrome,5);
+   for(const y of [.2,-.25])bit(.374,y,0,.264,.079,.098,chrome,5);
+   bit(.511,-.025,0,.077,.51,.102,chrome,5);
+   bit(.519,-.011,.054,.036,.342,.012,paper,7);
+   for(const z of [-1,1]){
+    for(const [d,col,dz] of [[.374,0xffe19a,.277],[.319,0xb72c1c,.295]])
+     bit(0,-.03,z*dz,d,.028,d,col,0,0,HPI,0,wheel);
+    const mark=(x,y,w,h)=>bit(x*z,y-.03,z*.317,w,h,.016,paper,7);
+    for(const y of [.102,0])mark(0,y,.12,.029);
+    mark(-.051,.051,.029,.106);
+    mark(.051,0,.03,.209);mark(.013,-.098,.095,.028)
+   }
+   band(.344,.542,.067,paper);
+   for(let i=0;i<9;i++){
+    const r=i*TAU/9,h=.143+.063*cos(4*r);
+    ball(.188*sin(r),.368,.188*cos(r),.186,h,.183,0xfff5d6)
+   }
+   ball(-.034,.409,0,.366,.207,.303,0xfff9e3);
+   for(const [x,y,z,h] of [[-.158,.252,.203,.338],[.049,.294,.256,.162],[.164,.283,-.187,.184]])
+    ball(x,y,z,.089,h,.091,paper);
+   return V(0,.495,0).applyMatrix4(basis)
+  }
   if(key==='carKey'){
    for(let i=0;i<16;i++){
     const q=TAU*i/16;
@@ -304,7 +338,7 @@ const AnglingArt=(()=>{
      const b=body.clone();b.x+=cos(yaw)*.523*k*i;b.z-=sin(yaw)*.523*k*i;b.y+=.277*k;
      beam(b,top,.007,0xffedb8,7)
     }
-   }else if(key==='carKey'||key==='heel'){
+   }else if(key==='carKey'||key==='heel'||key==='stein'){
     top.copy(lostProperty(key,color,body,turn,k*1.261,t,s.phase==='landed'&&s.book==null?s.time:-1))
    }else creature(key,color,body.x,body.y,body.z,turn,k*1.261,t);
    beam(tip,top,.006,0xfff9dc,7);

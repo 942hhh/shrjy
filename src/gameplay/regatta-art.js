@@ -48,7 +48,7 @@ const RegattaArt=(()=>{
      g.textBaseline='middle';g.textAlign='center';
      label(q.practice?'P':'0'+(i+1),65,66,88,ink,119);
      label('JINJIANG',65,122,20,ink,114);
-     const title=q.practice?'Jiuyan practice':['Lotus Bridge','River Weave','Jinshang Sprint'][i];
+     const title=q.practice?'Jiuyan slalom':['Lotus Bridge','River Weave','Jinshang Sprint'][i];
      label(en?'SPEEDBOAT  /  '+title:q.name,450,48,en?48:57,white,592);
      const action=touchUI?(en?'Tap Interact to register':'走近后点互动报名'):
        padActive?(en?'Interact to register':'走近后互动报名'):(en?'Approach to sign up':'走近后按提示报名');

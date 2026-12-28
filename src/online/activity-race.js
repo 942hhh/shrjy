@@ -97,7 +97,7 @@ function field(r,m){
  }
  if(!r.finished&&(r.me.finish!=null||m.over)){
     r.finished=true;
-    if(r.me.finish!=null){r.time=r.me.finish;stats.races++;sfx('chime')}
+    if(r.me.finish!=null){r.time=r.me.finish;stats.races++;sfx('chime');globalThis.parkTap?.race(r.course?.id,r.time)}
     score(r)
  }else if(gate==='cup')updateBoard(r)
 }

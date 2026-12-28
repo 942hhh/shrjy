@@ -94,7 +94,7 @@
    // rescan actors while collecting keys, or switch to a new taxi on press.
    function sceneKeys(add,c,verb){
      if(verb!=='坐车'||vehicle||pending||!passengerCab(c)||!available()||blip(c,player)>6.71)return;
-     add('rob',61,()=>choose(true,c),c,null,'抢车')
+     add('rob',61,()=>choose(true,c),c,null,'借车')
    }
    function leave(c){
      if(!solo||c!==solo.c)return;
@@ -333,7 +333,7 @@
          return key?key+' · ':''
        };
        const ride=button('ride',hint('ride','E','Y')+text('坐车','Ride'));
-       const rob=button('rob',hint('rob','F','L3 + Y')+text('抢车','Take over'));
+       const rob=button('rob',hint('rob','F','L3 + Y')+text('借车','Borrow'));
        tags=touchUI||padActive?rob+ride:ride+rob
      }else{hide();return}
      // Waiting for a destination and a local passenger trip both hide

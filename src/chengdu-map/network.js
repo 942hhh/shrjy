@@ -207,11 +207,21 @@
  // The contact grid, vehicle lanes and map share these long-lived objects.
  // A fitted centre line already contains all four measurements. Derive
  // them from the final endpoints, including clipped and reversed spans.
- class CitySegment{
+ // Most side vectors also follow directly from the adjoining centre lines.
+ // Keep explicit vectors only at fitted edges, tapers and irregular joins.
+ const compactMitres=!!globalThis.parkMemorySaver;
+ let joined=false;
+ function mitreFactor(a,b){return max(.73,1+a.co*b.co+a.si*b.si)}
+ function mitreX(a,b){return -(a.si+b.si)/mitreFactor(a,b)}
+ function mitreZ(a,b){return (a.co+b.co)/mitreFactor(a,b)}
+ function fixedSide(s,key,value){
+   Object.defineProperty(s,key,{value,writable:true,enumerable:true,configurable:true})
+ }
+ class RoadSegment{
    constructor(r,k,a,b,len,inside,co,si,off,half){
      this.r=r;this.k=k;this.a=a;this.b=b;this.len=len;this.inside=inside;
      this.co=co;this.si=si;this.off=off;this.half=half;
-     this.x1=-si;this.z1=co;this.x2=-si;this.z2=co;
+     if(!compactMitres){this.x1=-si;this.z1=co;this.x2=-si;this.z2=co}
      this.prev=null;this.next=null;this.j0=false;this.j1=false;
      this.piers=null;this.netIndex=segments.length
    }
@@ -220,6 +230,17 @@
    get y(){return this.a[2]}
    get dy(){return this.b[2]-this.a[2]}
  }
+ class LightRoadSegment extends RoadSegment{
+   get x1(){return joined&&this.prev?mitreX(this.prev,this):-this.si}
+   get z1(){return joined&&this.prev?mitreZ(this.prev,this):this.co}
+   get x2(){return joined&&this.next?mitreX(this,this.next):-this.si}
+   get z2(){return joined&&this.next?mitreZ(this,this.next):this.co}
+   set x1(v){fixedSide(this,'x1',v)}
+   set z1(v){fixedSide(this,'z1',v)}
+   set x2(v){fixedSide(this,'x2',v)}
+   set z2(v){fixedSide(this,'z2',v)}
+ }
+ const CitySegment=compactMitres?LightRoadSegment:RoadSegment;
  function connect(r,river){
    if(!river&&r.id===43720)r={...r,legacyName:r.name,name:'新兴联络路'};
    if(!river)r=tianfuProfile(r);
@@ -424,11 +445,17 @@
        seal(list.slice(i,j));i=j
      }
    }
+   joined=true;
    for(const s of segments){
      if((++work&4095)===0)yield;
      if(s.next){
-       const b=s.next,f=max(.73,1+s.co*b.co+s.si*b.si);
-       s.x2=b.x1=-(s.si+b.si)/f;s.z2=b.z1=(s.co+b.co)/f
+       // A fitted edge can have been set before the intersection was
+       // resolved. Restore the shared mitre before applying any taper.
+       const b=s.next;
+       if(!compactMitres||b.prev!==s||Object.prototype.hasOwnProperty.call(s,'x2')||Object.prototype.hasOwnProperty.call(b,'x1')){
+         const f=mitreFactor(s,b);
+         s.x2=b.x1=-(s.si+b.si)/f;s.z2=b.z1=(s.co+b.co)/f
+       }
      }
      // Round joins at intermediate crossings on a long unsplit centreline.
      if(s.k>=0&&s.prev?.r===s.r){

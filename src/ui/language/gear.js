@@ -289,7 +289,7 @@ lex(`
 右转|Right
 左转|Left
 飞回战区|Fly back to the zone
-正在接管|Taking over
+正在借车|Borrowing
 点取消可离开|Tap Cancel to exit
 游戏已暂停|Paused
 点击画面继续|Click to resume

@@ -17,9 +17,10 @@ function avoidHUD(state,x,y,w,h,edge,pad){
  // talking. Re-read only when the stack or its position changes.
  const cup=state.pass&&state.heat;
  if(wide&&!cup&&!taxi&&!count&&!sight&&!event&&!shore&&!button&&!hint){state.panels=null;return [x,y]}
+ const follow=W<=H&&touchUI&&!gate&&!seat&&typeof modeCam!=='undefined'&&(ride?!modeCam:!!modeCam);
  const anchor=count?feed.style?.getPropertyValue?.('--tip-y'):'';
  if(!state.panels||state.w0!==W||state.h0!==H||state.seat!==seat||state.ride!==ride||state.touch!==touchUI||state.shore!==shore||sim>state.readBy||
-    state.button!==button||state.hint!==hint||state.taxiMode!==taxi||state.sight!==sight||state.event!==event||
+    state.follow!==follow||state.button!==button||state.hint!==hint||state.taxiMode!==taxi||state.sight!==sight||state.event!==event||
     state.thumb!==thumb||state.tipCount!==count||state.lastTip!==last||state.tipAnchor!==anchor){
    state.button=button;state.hint=hint;state.taxiMode=taxi;
    state.sight=sight;state.thumb=thumb;state.event=event;state.shore=shore;
@@ -29,6 +30,15 @@ function avoidHUD(state,x,y,w,h,edge,pad){
    // A side bubble can be wider than half a tall phone's viewport. Reserve
    // the reticle immediately, including its short visual assist after a shot.
    if(sight)state.panels.push({l:W*.5-w-25,r:W*.5+w+25,t:H*.5-h*.5-27,b:H*.5+h*.5+27,sight:true});
+   // In portrait a side caption often spans more than half the screen.
+   // Keep it clear of the centred subject, including when switching views.
+   state.follow=follow;
+   state.subject=null;
+   if(follow){
+     const width=W*(ride?.21:.13),lift=.04*clamp((760-H)/192);
+     state.subject={l:W*.5-w-width,r:W*.5+w+width,t:H*((ride?.35:.39)-lift)-h/2-7,b:H*(.65-lift)+h/2+7};
+     state.panels.push(state.subject)
+   }
    if(cup)for(const b of CupView.panels())state.panels.push({
      l:b.x-b.width-w,r:b.x+b.width+w,t:b.y-b.h-h/2,b:b.y+h/2,tip:true,tray:true
    });
@@ -73,11 +83,10 @@ function avoidHUD(state,x,y,w,h,edge,pad){
  }
  if(state.x!=null)state.avoidJump=state.panels.some(r=>(r.tip||r.tray)&&state.x>r.l&&state.x<r.r&&state.y>r.t&&state.y<r.b);
  function finish(a,b){
-   if(sight&&state.x!=null){
-     const r=state.panels[0];
-     // Skip interpolation only if it might sweep through the line of fire.
-     if(min(a,state.x)<r.r-2&&max(a,state.x)>r.l+2&&min(b,state.y)<r.b-2&&max(b,state.y)>r.t+2)
-       state.avoidJump=true
+   if((sight||follow)&&state.x!=null){
+     // Never interpolate through the reticle or across the player's face.
+     const crosses=r=>min(a,state.x)<r.r-2&&max(a,state.x)>r.l+2&&min(b,state.y)<r.b-2&&max(b,state.y)>r.t+2;
+     if(sight&&crosses(state.panels[0])||follow&&crosses(state.subject))state.avoidJump=true
    }
    return [a,b]
  }

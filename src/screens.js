@@ -90,7 +90,11 @@ function pauseKeys(e,k){
   else if(!guard.awaitStart)resumeGame();
   return true
  }
- if((k==='Enter'||k==='NumpadEnter')&&pausePage==='main'){bootSound();if(guard.awaitStart&&$('joinOnline'))$('joinOnline').click();else resumeGame()}
+ if((k==='Enter'||k==='NumpadEnter')&&pausePage==='main'){
+   bootSound();
+   if(guard.awaitStart&&Online.hosted)($('joinOnline')||$('playNow'))?.click();
+   else resumeGame()
+ }
  else if(k==='KeyO'){audioToggle();openMenu(pausePage,'sound')}
  else if(Online.arena||guard.awaitStart&&!StreetStart.ready)return true;
  else if(k==='KeyI'||k==='Digit0')openBag();
@@ -147,7 +151,7 @@ $('sheet').addEventListener('click',e=>{
  // The backdrop is an alternate first gesture only. Keep this on click so
  // the initial pointerdown cannot also fire an in-game action.
  if(e.target===e.currentTarget&&e.button===0&&gate==='pause'&&pausePage==='main'&&guard?.awaitStart){
-   if($('joinOnline'))return;
+   if(Online.hosted)return;
    bootSound();sfx('click');resumeGame();return
  }
  const button=e.target.closest('[data-go]');if(!button||button.disabled)return;
@@ -215,6 +219,18 @@ $('sheet').addEventListener('click',e=>{
 });
 bind('camToggle',()=>{cycleCamera();syncGuard()});
 for(const id of ['modeButton','helpGuard'])bind(id,openMenu);
+function portraitActions(open){
+ $('battle').classList.toggle('moreOpen',open);
+ $('portraitMore').setAttribute('aria-expanded',String(open))
+}
+bind('portraitMore',()=>portraitActions(!$('battle').classList.contains('moreOpen')));
+document.addEventListener('pointerdown',e=>{
+ if($('battle').classList.contains('moreOpen')&&!e.target.closest?.('#portraitMore,#rest,#abilityRow,#belt'))portraitActions(false)
+},true);
+document.addEventListener('click',e=>{
+ if($('battle').classList.contains('moreOpen')&&e.target.closest?.('#rest button,#abilityRow button,#belt button'))portraitActions(false)
+});
+addEventListener('resize',()=>portraitActions(false));
 bind('goHome',showHome);bind('mobility',openFleet);
 bind('summon',openFleet);bind('swapBuild',()=>{
  if(touchUI&&guard.slot===1){if(!cool)useAt(W*.5,H*.5,true);return}

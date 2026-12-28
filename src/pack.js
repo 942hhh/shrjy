@@ -130,7 +130,7 @@ const Pack=(()=>{
     if(key==='pact'){
        const can=Firefriend.ready(g);
        return ['pact','烬羽 · 龙盘',can?'∞':'锁','#ffc453',
-          can?(touchUI?'轻点召唤，走近后点骑乘':'点击召唤，走近后按提示骑乘'):txt('单人背包开启全物品后可召唤','Select All items in your solo bag to summon'),
+          can?(touchUI?'轻点召唤，走近后点骑乘':'点击召唤，走近后按提示骑乘'):txt('单人背包开启火力全开后可召唤','Select Sandbox in your solo bag to summon'),
           can?'坐骑':'未解锁',can]
     }
     if(kind==='path'){
@@ -485,7 +485,7 @@ const Pack=(()=>{
     const shop=account?'<span id="packMoney">'+Online.money(account.cash)+'</span><button type="button" id="wearShop">'+txt('装备商店','Gear shop')+' ↗</button>':'';
     const footer=Online.active?shop:shop+
       '<button data-go="bag-site-32"'+(vehicle||playing(g)?' disabled':'')+'>'+txt('滨河空地','Riverbank')+' ↗</button><button data-go="boost">'+
-      (g.rushMode?txt('恢复常规进度','Resume challenge'):txt('开启全物品','All items')+(touchUI||padActive?'':'　F2'))+'</button>';
+      (g.rushMode?txt('恢复常规进度','Exit sandbox'):txt('火力全开','Sandbox')+(touchUI||padActive?'':'　F2'))+'</button>';
     openSheet('pack','<section class="packWindow'+(largePack(g)?' largePack':'')+'" aria-label="'+txt('随身背包','Inventory')+'">'+
       '<header><div class="packMark">'+glyph('bag')+'</div><h2>'+txt('装备与背包','Inventory')+'</h2><span class="packCount" id="packCount" data-label="'+txt(Online.active?'负重':'已用',Online.active?'Load':'Used')+'">'+gauge(g)+'</span><button id="packClose" data-go="resume" aria-label="'+txt('收起背包','Close inventory')+'">'+txt('收起','Close')+(touchUI?'':' <kbd>I</kbd>')+' <span>⌄</span></button></header>'+
       '<div id="packSurface"><div class="wearItems"><div class="packCaption"><b>'+txt('快捷栏','Hotbar')+'</b><span id="packStatus" aria-live="polite">'+note+'</span></div>'+

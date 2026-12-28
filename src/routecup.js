@@ -472,6 +472,7 @@ const RouteCup=(()=>{
    if(r.me.finish!=null){
       r.time=r.me.finish;r.finished=true;RaceProtection.leave(r,true);
       pb.set(r.course.id,min(pb.get(r.course.id)||Infinity,r.time));
+      globalThis.parkTap?.race(r.course.id,r.time);
       stats.races++;award(r.place===1?4300:2300-(r.place-2)*300,r.course.name+'第 '+r.place+' 名');
       sfx('chime');menu()
    }

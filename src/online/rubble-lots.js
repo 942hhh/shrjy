@@ -190,7 +190,8 @@ const Lots=(()=>{
    }finally{seed=saved;owner=old}
    return 0
  }
- function hit(b,p,power,shot=null,ram=false){
+ function hit(b,p,power,shot=null,ram=false,breath=false){
+   if(breath&&(network||shot||ram||typeof Online!=='undefined'&&Online.active))return 0;
    if(!b||b.key==='a15011'||b.down||shot?.claimed||RaceProtection.absorb(p,.1))return 0;
    if(typeof SchoolGuard!=='undefined'&&SchoolGuard.target(b,p))return 0;
    if(ram&&!network&&typeof Online!=='undefined'&&Online.active)return 0;
@@ -214,7 +215,7 @@ const Lots=(()=>{
      shot.claimed=true
    }
    const score=min(v.limit,v.score+(shot?power:clamp(round(power),1,10)));
-   receive(j,{d:[score*v.step+mark],cuts:[[score,round(p.x*50),round(p.y*50),round(p.z*50)]]});return 1
+   receive(j,{d:[score*v.step+mark],cuts:[[score,round(p.x*50),round(p.y*50),round(p.z*50)]]},breath);return 1
  }
  function blast(p,r,force,shot=null){
    if(!CDRoads.active||shot?.claimed)return 0;
@@ -380,7 +381,8 @@ const Lots=(()=>{
      const glass=b.finish===1||!b.skins&&b.office;
      // A light tool only chips masonry. The distinct stepped cavities
      // overlap for adjacent impacts and open passages on heavier hits.
-     const r=(glass?.42:.30)+.205*(h.amount-1);
+     // A tongue of flame breaks a section of roof, not a bullet hole.
+     const r=h.breath?3.1+.22*h.amount:(glass?.42:.30)+.205*(h.amount-1);
      list.push({x:c.x,y:c.y,z:c.z,r})
    }
    return list
@@ -399,18 +401,32 @@ const Lots=(()=>{
      if(v.hits.length&&!b.down)LotCuts.apply(b,t,openings(b,v),emit,j);
      return
    }
-   // The collapse pass takes its own unmodified mesh snapshot once.
-   // Never bake cut vertices into the source used for a later repair.
-   LotCuts.clear(b);
+   if(!b.down){
+     CDRoads.refreshLights?.();
+     v.burning=!network&&v.hits.at(-1)?.breath;
+     if(v.burning&&!v.finished)LotCuts.apply(b,t,openings(b,v),emit,j)
+   }
    b.down=true;
-   if(!v.time)v.time=clamp(.96+sqrt((b.h-(b.datum||0))/13),1.8,4.8);
+   if(!v.time)v.time=v.burning?1.45:clamp(.96+sqrt((b.h-(b.datum||0))/13),1.8,4.8);
    const u=v.finished?1:clamp((clock-v.started)/v.time);
-   transform(b,t,u,Shear.update(v,t,b,u));
+   if(v.burning&&u<1&&b.ruptures?.length){
+     transform(b,t,u);
+     LotCuts.fall(b,(g,span)=>reshape(g,span,b,u,false))
+   }else{
+     clearCuts(b,t,v);
+     transform(b,t,u,Shear.update(v,t,b,u))
+   }
    if(solve)bury(j,b,u);
    if(u<1){spray(j,b,u);return}
    v.finished=true;settling.delete(j)
  }
- function receive(j,m){
+ // Recover the masked span before releasing its patches. The next
+ // snapshot (including a repair mid-fall) must contain the intact wall.
+ function clearCuts(b,t,v){
+   if(v.burning&&b?.ruptures?.length)transform(b,t,0);
+   LotCuts.clear(b)
+ }
+ function receive(j,m,breath=false){
    const v=j.lot||parcel(j),t=at(v.k),b=plot(j,t);
    let fresh=null;
    for(const id of m.d||[]){ 
@@ -419,7 +435,7 @@ const Lots=(()=>{
      const mark=id%v.step,amount=score-v.score;
      const c=m.cuts?.find(q=>q[0]===score);
      const exact=c?.length===4&&c.every(Number.isSafeInteger)?{x:c[1]/50,y:c[2]/50,z:c[3]/50}:null;
-     v.score=score;v.hits.push({mark,amount,at:exact});
+     v.score=score;v.hits.push({mark,amount,at:exact,breath});
      v.scars.set(mark,(v.scars.get(mark)||0)+amount);
      if(!m.initial&&b){
        const p=fresh=exact||point(b,mark);
@@ -467,7 +483,7 @@ const Lots=(()=>{
    if(!set)return;
    for(const j of set){
      const v=j.lot,b=plot(j,t);
-     Shear.release(v);LotCuts.clear(b);if(b)b.collapse=null;
+     Shear.release(v);clearCuts(b,t,v);if(b)b.collapse=null;
      if(v.down){v.finished=true;settling.delete(j)}
      Heap.clear(j);j.queuedInputs=null;v.loads=null;v.stage=v.deposited=v.chips=0
    }
@@ -493,11 +509,11 @@ const Lots=(()=>{
  }
  function restore(j){
    const l=j.lot,k=l.k,t=at(k),b=plot(j,t);
-   Shear.release(l);LotCuts.clear(b);
+   Shear.release(l);clearCuts(b,t,l);
    const message=labels.indexOf(l.notice);
    if(message>=0)labels.splice(message,1);
    CDRoads.vista?.invalidate();
-   if(b){b.down=false;transform(b,t,0);b.collapse=null}
+   if(b){CDRoads.refreshLights?.();b.down=false;transform(b,t,0);b.collapse=null}
    settling.delete(j);
    const set=byTile.get(k);set?.delete(j);
    if(!set?.size)byTile.delete(k)

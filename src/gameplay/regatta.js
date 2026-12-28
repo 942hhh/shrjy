@@ -74,7 +74,7 @@ const Regatta=(()=>{
        '<div class="cupHint">'+say('与 4 名电脑对手同场。正向穿过亮起的两杆，漏门须折返重过，终点旗门也要穿过。','Race 4 rivals. Cross each lit gate forward, including the finish. Turn back for missed gates.')+
        '<br>'+(touchUI?say('转盘转向，按住刹车可倒航，复位回上道门。','Steer with the wheel. Hold brake to reverse. Reset returns to the last gate.'):
        padActive?say('左摇杆转向，扳机前进或倒航。','Steer with the left stick and use the triggers to move.'):'W / S　'+say('前进或倒航','Forward / reverse')+'　A / D　'+say('转向','Steer')+'　R　'+say('复位','Reset'))+
-       '<br>'+(free?say('先直穿九眼桥中孔，出桥后跟着水面箭头转弯。','Go straight through the centre arch, then follow the arrows.'):
+       '<br>'+(free?say('沿箭头左右绕门，回到中线穿过安顺廊桥的主孔。','Weave between the gates and line up for the main arch of Anshun Bridge.'):
          say('出发扣费，退赛不退。','Charged at launch. No refund on withdrawal.')+(wallet<fee?say(' 还差 ',' Short by ')+Online.money(fee-wallet):''))+'</div>'
    }
    const actions=(!r&&(free||wallet>=fee)?button('start',free?say('免费出发','Start practice'):say('报名并出发 ','Enter race ')+Online.money(fee),true):r&&!done?button('resume',say('继续比赛','Resume'),true):'')+
@@ -120,8 +120,12 @@ const Regatta=(()=>{
    // The common pilot reads the first and last four hexadecimal digits.
    // A short ID with a hyphen would be parsed as a negative pace seed.
    const id=((guard.roll+floor(sim*37))>>>0).toString(16).padStart(8,'0');
-   const room={id,laps:1,members:[{style:0,name:'你'}]};
+   const room={id,laps:1,members:[{style:0,name:q.practice?'PP':'你'}]};
    const lineup=[...room.members,...pace.rivals(q,room)];
+   if(q.practice){
+     const locals=en()?['Mr Luo','Auntie Zhou','Xiaoman','Tang']:['罗大爷','周嬢嬢','小满','唐师傅'];
+     locals.forEach((name,i)=>lineup[i+1].name=name)
+   }
    const r=race={cup:true,course:q,row:{name:q.name},stations:q.gates.length,laps:1,lap:1,
      home:[player.x,player.y,player.z,player.a],riders:[],time:0,started:false,countdown:3,best:0,
      place:1,finished:false,flash:0,left:q.limit,limit:q.limit};
@@ -170,6 +174,24 @@ const Regatta=(()=>{
    if(!r.online)p.s=p.progress=pace.progress(q,q.grid[0],c,p.marker,1);
    GrandPrix.syncHero(r);runDebris(t);runEffects(t)
  }
+ // Start the exchange once the player has rounded the buoy and can
+ // see all three arches. Keep the caption anchored to the speaking boat.
+ function anshun(r){
+   if(r.bridgeReply||r.me.offRoute||r.me.marker<2||r.me.s<167||r.me.s>275)return;
+   const reply=!!r.bridgeQuestion;
+   if(reply&&r.time-r.bridgeQuestion<2.21)return;
+   const p=r.riders[reply?2:1],c=p.car;
+   if(!p.ai||p.finish!=null||blip(c,r.car)>43)return;
+   const line=reply?['大爷，这是安顺廊桥！','Mr Luo, this is Anshun Bridge!']:
+     ['九眼桥咋个只有三个眼眼？','Nine Eyes Bridge? I only count three!'];
+   const end=r.time+2.19;
+   const speaker={racingBoat:true,get x(){return c.x},get z(){return c.z},get y(){return c.y+1.8},
+     quayAudible:()=>race===r&&!r.finished&&r.time<end&&!p.out&&blip(c,r.car)<54};
+   if(CityLife.encounter(speaker,line)){
+     if(reply)r.bridgeReply=true;
+     else r.bridgeQuestion=r.time
+   }
+ }
  function tick(r,t){
    now+=t;sim+=t;cool=max(0,cool-t);shaking*=exp(-t*5);
    if(!r.started){
@@ -188,6 +210,7 @@ const Regatta=(()=>{
      if(r.time*1000>=p.pilot.finish&&next===r.stations)p.finish=p.pilot.finish/1000;
    }
    standings(r);
+   if(r.course.practice)anshun(r);
    if(r.me.finish==null&&r.left>0)return;
    r.finished=true;
    if(r.me.finish!=null){

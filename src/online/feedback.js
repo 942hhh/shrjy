@@ -155,7 +155,9 @@ const phoneFeedback=(()=>{
     '<div id="feedbackHint" role="status"></div><button type="button" id="feedbackSend" class="onBtn primary">提交反馈</button>'+
     '</div><div id="feedbackList" role="tabpanel" aria-labelledby="feedbackPast" hidden></div></div>',back);
    if(!el)return;
-   $('feedbackGroup').querySelector('img').src=playerGroupQr;
+   if(globalThis.parkTap||!playerGroupQr){
+     $('feedbackGroup').remove();$('feedbackJoin').remove();if(tab==='group')tab='write'
+   }else $('feedbackGroup').querySelector('img').src=playerGroupQr;
    const tabs=[...el.querySelectorAll('[role=tab]')],picker=$('feedbackPicker');
    function select(active){
      for(const b of tabs){

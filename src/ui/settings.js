@@ -235,7 +235,7 @@ function pauseSettings(inPhone=false,page=''){
    '<div id="pixelReadout" class="lockTip">'+renderReadout()+'</div><div id="pictureSetup" class="lockTip" hidden></div>'+upgrade;
  const rain=pauseOption('rain',BasinRain.title()),sound=pauseOption('sound','声音 · '+(soundOn?'开':'关'),'O');
  const camera=pauseOption('cam','切换视角','X')+pauseOption('aids','驾驶辅助 · '+Tyres.label());
- const boost=Online.hosted&&!Online.active&&!Online.arena?
+ const boost=Online.hosted&&!Online.active&&!Online.arena&&!(guard.awaitStart&&globalThis.parkTap?.soloOnly)?
    '<button type="button" data-go="solo-boost" aria-pressed="'+(guard.awaitStart?soloBoostEnabled():!!guard.rushMode)+'">单人火力全开 · '+((guard.awaitStart?soloBoostEnabled():guard.rushMode)?'开':'关')+'</button>':'';
  const sun='<div class="lockTip">昼夜一轮 10 分钟 · 05:00 日出，21:00 日落</div>'+(Online.active?'':'<div class="sunChoices">'+
    hourNames.map((v,i)=>'<button data-go="sun'+i+'" aria-pressed="'+(i===skyPart())+'">'+v+'</button>').join('')+

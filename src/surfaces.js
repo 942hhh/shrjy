@@ -8,7 +8,7 @@ const districtSigns=[
  ['希顿国际广场','XIDUN PLAZA','#3b4754','#f0d3a0'],
  ['腾讯成都大厦','TENCENT　 /　 CHENGDU','#edf5ff','#225da6'],
  ['皇庭国际中心','ROYAL PALACE','#443f43','#efd096'],
- ['成都轨道','CHENGDU RAIL TRANSIT','#e8f5fb','#2162a0'],
+ ['办公区','OFFICES','#e8f5fb','#2162a0'],
  ['成达大厦','CHENGDA','#0a4957','#fdffed'],
  ['环球中心','GLOBAL CENTER','#173549','#f3deb3'],
  ['SKP','C H E N G D U','#252833','#fcf8ea'],

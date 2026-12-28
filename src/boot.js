@@ -95,7 +95,7 @@
  }
  function labels(){
    document.documentElement.lang=english?'en':'zh-CN';
-   document.title=english?'Tianfu GTA':'天府 GTA';
+   document.title=english?'Guardians of Tianfu':'守护天府';
    document.querySelector('.loadMark b').textContent=document.title;
    document.querySelector('.loadMark em').hidden=english;
    track.setAttribute('aria-label',english?'Game loading progress':'游戏加载进度');
@@ -128,9 +128,13 @@
  // layout dimensions rather than visualViewport (keyboard and pinch zoom).
  const gate=document.getElementById('landscapeGate'),progress=document.getElementById('landscapeProgress');
  if(gate&&window.matchMedia){
-   const narrow=matchMedia('(orientation: portrait), (max-width: 559px)');
+   const portrait=matchMedia('(orientation: portrait)');
+   // The TapTap host is initialised after boot, before the mode choice.
+   // The ordinary web and offline layouts support a 320px portrait width.
+   const tooSmall=()=>portrait.matches?!!window.parkTap||window.innerWidth<320:window.innerWidth<560;
    const back=document.getElementById('landscapeBack'),mode=document.getElementById('landscapeMode');
-   const pointers=new Map();
+   const pointers=new Map(),cancelled=new Set();
+   let upright=portrait.matches,ended=null;
    let required=false,blocked=false,restore=null,waiting=null;
    // The cover, mode picker and its settings can be browsed at any width.
    // Keep the actual selection until rotation. No WebGL or room admission
@@ -140,7 +144,7 @@
    }
    function enter(button,run){
      required=true;
-     if(button&&narrow.matches){
+     if(button&&tooSmall()){
        waiting={button,run,held:true};
        window.parkStep?.('rotateWait')
      }
@@ -157,22 +161,36 @@
      if(held&&!waiting.held)return browse();
      waiting.held=held
    }
-   window.parkViewport={initialPortrait:matchMedia('(orientation: portrait)').matches,get blocked(){return blocked},browse,enter,padBack};
+   window.parkViewport={initialPortrait:upright,get blocked(){return blocked},browse,enter,padBack};
+   function cancelGestures(){
+     for(const [id,contact] of pointers){
+       const {target,pointerType,isPrimary}=contact;
+       target.dispatchEvent(new PointerEvent('pointercancel',{bubbles:true,pointerId:id,pointerType,isPrimary}));
+       if(target.hasPointerCapture?.(id))target.releasePointerCapture(id);
+       cancelled.add(id)
+     }
+     pointers.clear()
+   }
    function update(){
-     const next=required&&narrow.matches;
+     const turned=upright!==portrait.matches;
+     upright=portrait.matches;
+     const next=required&&tooSmall();
      if(next)rotationHint();
-     if(blocked===next)return;
+     if(blocked===next){
+       // Both layouts are playable. End the old gestures without showing
+       // a curtain, replaying a choice or stealing focus from an editor.
+       if(required&&turned&&!blocked){
+         cancelGestures();
+         window.dispatchEvent(new Event('park-viewport'))
+       }
+       return
+     }
      blocked=next;gate.hidden=!blocked;
      back.hidden=mode.hidden=!(blocked&&waiting);
      if(blocked){
        restore=waiting?.button||document.activeElement;
        mode.textContent=waiting?restore.querySelector('span').firstChild.textContent.trim():'';
-       // Cancel in-flight gestures without a tap, shot, drag drop or pinch.
-       for(const [id,target] of pointers){
-         target.dispatchEvent(new PointerEvent('pointercancel',{bubbles:true,pointerId:id}));
-         if(target.hasPointerCapture?.(id))target.releasePointerCapture(id)
-       }
-       pointers.clear();
+       cancelGestures();
        gate.focus({preventScroll:true})
      }else{
        // Do not reopen a soft keyboard or replay a click on rotation.
@@ -188,8 +206,17 @@
      }
    }
    function input(e){
+     // A synthetic pointercancel ends the game's gesture, but the browser
+     // can still deliver the physical release and its compatibility click.
+     if(e.type==='pointerdown'){ended=null;cancelled.delete(e.pointerId)}
+     if(e.type==='pointerup'&&cancelled.delete(e.pointerId)){
+       ended=e.pointerId;e.stopImmediatePropagation();e.preventDefault();return
+     }
+     if(e.type==='click'&&e.detail&&ended!==null&&(e.pointerId==null||e.pointerId===ended)){
+       ended=null;e.stopImmediatePropagation();e.preventDefault();return
+     }
      if(!blocked){
-       if(e.type==='pointerdown')pointers.set(e.pointerId,e.target);
+       if(e.type==='pointerdown')pointers.set(e.pointerId,e);
        if(e.type==='pointerup')pointers.delete(e.pointerId);
        return
      }
@@ -206,10 +233,11 @@
    }
    for(const type of ['keydown','keyup','pointerdown','pointermove','pointerup','mousedown','mouseup','mousemove','click','dblclick',
      'contextmenu','touchstart','touchmove','touchend','wheel','submit'])addEventListener(type,input,{capture:true,passive:false});
-   addEventListener('pointercancel',e=>pointers.delete(e.pointerId),true);
+   addEventListener('gotpointercapture',e=>{if(pointers.has(e.pointerId))pointers.set(e.pointerId,e)},true);
+   addEventListener('pointercancel',e=>{pointers.delete(e.pointerId);cancelled.delete(e.pointerId)},true);
    addEventListener('focusin',e=>{if(blocked&&e.target!==gate&&e.target!==back)gate.focus({preventScroll:true})},true);
-   if(narrow.addEventListener)narrow.addEventListener('change',update);
-   else narrow.addListener(update);
+   if(portrait.addEventListener)portrait.addEventListener('change',update);
+   else portrait.addListener(update);
    addEventListener('resize',update);update()
  }
  // Allow the compositor to present each real stage, including on a file URL.

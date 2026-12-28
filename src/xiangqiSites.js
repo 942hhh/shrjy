@@ -15,7 +15,7 @@ const XiangqiSites=[
  {id:'hongxing',type:'street',name:'红星路二段',en:'Hongxing Road',x:575.62,y:0,z:-12866.5,a:2.632},
  {id:'yahe',type:'street',name:'雅和北一路',en:'Yahe North 1st Road',x:-167.2,y:0,z:2914.4,a:0.018},
  {id:'wuhou',type:'street',name:'武侯祠南门',en:'Wuhou Shrine South Gate',x:-2482.46,y:0,z:-11445.9,a:2.01},
- {id:'chunxi',type:'street',name:'春熙路中山广场',en:'Chunxi Road',x:135.58,y:0,z:-12624.82,a:-0.56},
+ {id:'chunxi',type:'street',name:'春熙路锦花广场',en:'Chunxi Road',x:135.58,y:0,z:-12624.82,a:-0.56},
  {id:'dongjiao',type:'street',name:'东郊记忆南门',en:'Eastern Suburb South Gate',x:4500.36,y:0,z:-13976.38,a:-0.942},
  {id:'longfor',type:'street',name:'龙湖时代天街',en:'Longfor Paradise Walk',x:-14608.72,y:0,z:-23149.16,a:2.477},
  {id:'tiexiang',type:'street',name:'铁像寺水街',en:'Tiexiang Water Street',x:-2486.08,y:0,z:-1918.86,a:-2.88},

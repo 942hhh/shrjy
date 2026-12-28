@@ -42,7 +42,7 @@
      path.f(slab,0,.046,z,.396,.038,4.227,0xdeb259)
    }
    const pt=gp(35,1011,602),angle=-2.341;
-   const b=site('天府软件园 · 国家软件产业基地',...pt,20.4,2.28,3.516,1,angle,'landmark');
+   const b=site('天府软件园 · 园区服务中心',...pt,20.4,2.28,3.516,1,angle,'landmark');
    const w=local(b,0,0),{p,f}=w;
    for(let j=0;j<8;j++){
      let x=(j-3.5)*2.47;

@@ -1,7 +1,7 @@
 // Chengdu club nights. Matchmaking and payouts are authoritative. The
 // existing local table and driving engines own the view and input.
 const ActivityNet=(()=>{
- let clubs=[],rooms=[],prizes=[],entry=20,rental=100,kind='',selected='',style=2,laps=1,free=false;
+ let clubs=[],rooms=[],prizes=[],entry=20,rental=100,kind='',selected='',style=2,laps=1;
  let clockAt=0,activeTable='',locked=false,seenPeers=0;
  const clubPages=new WeakMap();
  const titles={race:'成都车友会',mahjong:'浣溪茶府',landlord:'斗地主'};
@@ -22,7 +22,7 @@ const ActivityNet=(()=>{
  const length=r=>r.km<1?Math.round(r.km*1000)+' m':meter(r.km);
  // Costs of one race settle together, including an optional rental.
  const quote=(amount,total=amount)=>ItemPrice.tag(total,Online.me.cash,()=>Online.money(amount));
- const paid=(fee,started=false)=>fee?'本局预留 '+(started?Online.money(fee):quote(fee))+' · 输赢各封顶 '+Online.money(fee):'练习局 · 不计收支';
+ const tableRule=()=>window.parkLanguage?.en?'Points reset each hand':'只计本局积分';
  const feeLabel=fee=>card(row('报名费 '+quote(entry,fee),'可用余额 <span data-wallet>'+Online.money(Online.me.cash)+'</span>')+
    row(fee>entry?'租车 '+quote(fee-entry,fee)+'/场':'自带车 · 免租','合计 '+quote(fee))+
    '<div class="clubPrizes">'+prizes.map((v,i)=>'<span>'+['冠军','亚军','季军'][i]+' <b>'+Online.money(v)+'</b></span>').join('')+'</div>');
@@ -66,22 +66,22 @@ const ActivityNet=(()=>{
      note('请房主先邀请你。收到邀请后，可以在这里直接加入。'))+mark('back','返回列表');
    if(r.seats){
      const n=TableSeats.count(r),en=window.parkLanguage?.en;
-     return card(row(esc(r.name),n+' / '+r.cap)+note(paid(r.fee,r.playing)+(r.fee?' · 中途离桌不退。':'')))+
+     return card(row(esc(r.name),n+' / '+r.cap)+note(tableRule()))+
        (user?mark('seatRoom',en?'Back to the table':'回牌桌','primary'):
        r.playing||n===r.cap?note(en?'Table full':'席位已满'):r.site?note(en?'Walk up to this table to join':'请到这张牌桌旁入座'):
-       travelNote(r)+mark('join',r.fee?'入座 · 开局预留 '+quote(r.fee):en?'Join for free':'免费入座','primary',Online.me.cash<r.fee||!!vehicle)+
+       travelNote(r)+mark('join',en?'Join table':'入座','primary',!!vehicle)+
        (r.invited?mark('decline','这次不参加'):''))+mark('back','返回列表')
    }
    const pending=r.members.length<r.cap&&r.sent?.length;
    const auto=r.kind==='mahjong',ok=!pending&&r.members.every(v=>v.ready&&!v.away)&&r.members.length>=2;
-   const held=Online.me.cash<r.fee;
-   const memo=note(paid(r.fee,r.playing)+(r.fee?'。中途离桌不退。':''));
+   const held=!auto&&Online.me.cash<r.fee;
+   const memo=auto?note(tableRule()):'';
    let html=roster(r);
    if(!r.playing)html+='<div class="onRow clubWait"><span>'+(r.locked?'好友局':'公开局')+' · '+(user?'等待集合':r.members.length>=r.cap?'席位已满':'可以报名')+'</span><strong data-timer></strong></div>';
    const cost=(held?'<div class="clubWarning">余额差 '+Online.money(r.fee-Online.me.cash)+'，可以先接跑腿单。</div>':'');
    if(!user){
      const admit=!r.playing&&r.members.length<r.cap;
-     return html+memo+(admit?travelNote(r)+cost+mark('join',(auto?'加入牌桌':'报名参赛')+' · '+(r.fee?'开局扣 '+quote(r.fee):'免费练习'),'primary',held||!!vehicle)+
+     return html+memo+(admit?travelNote(r)+cost+mark('join',auto?'加入牌桌':'报名参赛 · '+(r.fee?'开局扣 '+quote(r.fee):'免费练习'),'primary',held||!!vehicle)+
        (r.invited?mark('decline','这次不参加'):''):note(r.playing?'本场已经开始':'席位已满'))+mark('back','返回列表')
    }
    if(r.playing)return html+mark('leave','离开活动');
@@ -95,7 +95,7 @@ const ActivityNet=(()=>{
    if(!host)html+=note('全员准备后，由房主开局。');
    else if(pending)html+=note('已为受邀好友留出时间。不再等了？可在下方撤回邀请。'+(auto?'开局后 AI 才会补齐空位。':''));
    if(host)html+=invites(r);
-   html+=memo+travelNote(r)+note('可以关掉手机继续逛，准备后请保持步行。开局前退出不扣款。');
+   html+=travelNote(r)+note(auto?tableRule():'可以关掉手机继续逛，准备后请保持步行。开局前退出不扣款。');
    if(host&&auto&&user.ready&&r.members.length===1&&!pending)html+=mark('solo','不等了，改与 3 位 AI 开局','',held);
    return html+(host?mark('leave','退出集合'):'')
  }
@@ -113,10 +113,7 @@ const ActivityNet=(()=>{
  }
  function setupPage(){
    if(kind==='mahjong')return card(row('浣溪茶府',(selected+1)+' 号桌')+note('四人换三张，定缺后血战到底。限时操作，超时由电脑代打。'))+
-     '<div class="onGrid">'+mark('fee','预留 '+quote(entry),free?'':'active')+mark('free','免费练习',free?'active':'')+'</div>'+
-     note(paid(free?0:entry)+(free?'':'。开局扣款，结算一并退回余款。中途离桌不退。'))+
-     privacy()+mark('create',(locked?'开好友桌':'开放牌桌')+(free?' · 免费':' · 开局预留 '+quote(entry)),'primary',!free&&Online.me.cash<entry)+
-     (!free&&Online.me.cash<entry?note('余额不足，可选择上方的免费练习。'):'')+mark('back','返回列表');
+     note(tableRule())+privacy()+mark('create',locked?'开好友桌':'开放牌桌','primary')+mark('back','返回列表');
  }
  function timer(){
    const b=document.querySelector('.clubNet [data-timer]'),r=mine()||current();if(!b||!r)return;
@@ -203,7 +200,7 @@ const ActivityNet=(()=>{
        const id=op.slice(6);return send('invite',{room:r.id,id,allow:!r.sent.includes(id)})
      }
      if(op==='seatRoom'&&r?.seats)return TableSeats.sync(r);
-     if(op==='join'&&r)return send('join',{room:r.id,...(r.seats?{seats:true,hand:r.hand,free:!r.fee}:{})});
+     if(op==='join'&&r)return send('join',{room:r.id,...(r.seats?{seats:true,hand:r.hand,free:true}:{})});
      if(op==='decline'&&r){
        if(send('decline',{room:r.id})){selected='';refresh()}
        return
@@ -212,12 +209,11 @@ const ActivityNet=(()=>{
      if((op==='start'||op==='solo')&&r)return send('start',{room:r.id});
      if(op==='leave'&&r)return send('leave',{room:r.id});
      if(op==='create'){
-       if(kind==='mahjong')send('create',{kind,table:selected,free,locked,seats:true});
+       if(kind==='mahjong')send('create',{kind,table:selected,free:true,locked,seats:true});
        return
      }
      if(op==='back')selected='';
      if(op==='all'||op==='pals')locked=op==='pals';
-     if(op==='free'||op==='fee')free=op==='free';
      if(op.startsWith('room')){
        const room=rooms.find(v=>v.id===op.slice(4));
        choose(room?.track??room?.table??'')
@@ -244,7 +240,7 @@ const ActivityNet=(()=>{
  }
  function event(track){open('race',track)}
  function rematch(previous,group){
-   free=!previous.fee;locked=group;
+   locked=group;
    open('mahjong',group?'':previous.table);
    if(group&&!send('rematch',{room:previous.room}))Online.notice('连接还未恢复，请稍后再约。')
  }
@@ -345,7 +341,7 @@ const ActivityNet=(()=>{
    RaceProtection.reset();
    TableSeats.reset();Mahjong.unseat();Landlord.unseat();Dice.unseat();Angling.syncTables();spectators.clear();clearInbox();raceReset();
    if(race?.online)unload();
-   rooms=[];clubs=[];prizes=[];selected=kind=activeTable='';free=locked=false
+   rooms=[];clubs=[];prizes=[];selected=kind=activeTable='';locked=false
  }
  function tick(dt){
    if(!Online.active)return;

@@ -1,5 +1,5 @@
  // The inlaid sun is the centre of the taiji and the sightline through
- // the forecourt to the Science Museum. The +X transit court is lower
+ // the forecourt to the colonnade. The +X transit court is lower
  // than its rim; a second, open-air fountain faces it from the west.
  function sunDisk(x,z,y,r){
    ring(x,z,y,0,r,0x423630,0,72);
@@ -169,7 +169,7 @@
      if(i%12===9)rod(panel(19.591,b,rim),panel(19.591,b,rim+1.076),.066,slate);
      if(i%12===5){
        const d=panel(19.4,t,2.466);
-       sign(['天府广场站','锦城里','茶铺','成都地铁'][Math.floor(i/12)],d[0],d[1],d[2],2.292,.396,cream,t+Math.PI/2)
+       sign(['天府广场站','锦城里','茶铺','地铁入口'][Math.floor(i/12)],d[0],d[1],d[2],2.292,.396,cream,t+Math.PI/2)
      }
    }
    for(let i=0;i<4;i++){
@@ -248,7 +248,7 @@
  }
  function centralSquare(){
    begin('天府广场',104.0633156,30.6598726,284,198,-.025,19,460);
-   mark(0,'天府广场 · 太阳神鸟','天府广场','西池看双龙喷泉，东侧台阶通往下沉广场。沿中轴北望四川科技馆。',6,0,69,[-214,13,123,0,7,-1,52],.056,.129);
+   mark(0,'天府广场 · 太阳神鸟','天府广场','西池看双龙喷泉，东侧台阶通往下沉广场。向北可望见红柱长廊。',6,0,69,[-214,13,123,0,7,-1,52],.056,.129);
    const paving=0xd3cfc3;
    // Single coplanar sheet, including the two interlocking swirls.
    quad([-130,.129,-76],[-130,.129,86],[130,.129,86],[130,.129,-76],paving,14);
@@ -323,8 +323,8 @@
    })
  }
  function scienceHall(){
-   begin('四川科技馆',104.0633057,30.6624898,146,111,-.023,39,580);
-   mark(1,'四川科技馆 · 原四川省展览馆','四川科技馆','天府广场北侧，面向红色柱廊。沿台阶走近正门。',15,0,101,[26,127,25,0,14,42,53],.296,.097);
+   begin('红柱长廊',104.0633057,30.6624898,146,111,-.023,39,580);
+   mark(1,'红柱长廊 · 广场北侧','红柱长廊','天府广场北侧，面向红色柱廊。沿台阶走近正门。',15,0,101,[26,127,25,0,14,42,53],.296,.097);
    block(0,82.8,115,45,-.025,.097,0xd4c5ae,paver);
    Avenue.segment('a15010',()=>{
      block(0,-9,111,81,-.07,24,0xe0c6a3);
@@ -359,8 +359,6 @@
        box(x,52.04,3.68,.38,24.1,29.15,glass,pane);
        if(Math.abs(j)>5)for(let y=2;y<21;y+=5.2)box(x,51.52,3.43,.36,y,y+3.6,glass,pane)
      }
-     sign('四川科技馆',0,34.45,51.74,40,5.68,0xf15639);
-     sign('SICHUAN SCIENCE AND TECHNOLOGY MUSEUM',0,31.51,51.75,42,1.22,0xee6747);
      fine(()=>{
        for(let j=-7;j<=7;j++){
          const x=j*3.71;
@@ -376,26 +374,45 @@
          drum(x,51,2.23,2.42,1.05,1.06,gold,bronze,16);
          drum(x,51,22.04,22.26,1.27,1.28,lamp,light,16)
        }
-       for(let i=-4;i<=4;i++)box(i*4.74,51.29,.084,.104,30.98,36.29,0x504a43);
        for(let z=65;z<=99;z+=8)box(0,z,105,.27,.103,.116,0x7b7467);
        for(let x=-52;x<=52;x+=8)box(x,82,.23,40,.118,.131,0x7b7467)
      });
    });
-   // Plain stone spire on a red plinth.
-   begin('科技馆前庭',104.0633057,30.661272,79,63,-.023,29);
-   block(0,0,70,48,-.07,1.2,0x688347);
+   // Three staggered shade sails share the protected forecourt parcel.
+   begin('花伞庭院',104.0633057,30.661272,79,63,-.023,10);
+   block(0,0,70,48,-.07,.12,0xd4c9b2,paver);
    Avenue.segment('a15011',()=>{
-     block(0,0,62,40,1.2,5.8,0x9b4839);
-     box(0,0,63,41,5.7,5.91,0xa66a53,bronze);
-     block(0,0,9.1,9.1,5.8,13.6,0x8c433d);
-     drum(0,0,13.6,26.4,3.28,1.2,0xfffcf0,0,4,1,true,Math.PI/4);
-     diskHit(0,0,2.7,13.6,26.4);
+     for(const [x,z,r,h,color] of [[-16,5,7.7,5.4,0x48a9aa],[0,0,9,7.8,0xe79b4e],[16,-5,7.7,6.3,0x69b9a2]]){
+       drum(x,z,.12,.55,2.28,2.28,0x745341,0,16);
+       diskHit(x,z,2.28,.12,.55);
+       ring(x,z,.56,.64,2.32,0xdfb77b,0,16);
+       // Use broad octagonal facets so each post belongs to the protected hit mask.
+       drum(x,z,.55,h,.46,.46,0x406775,0,8);
+       diskHit(x,z,.46,.55,h);
+       // The folded rims have a shallow profile and a clear floor below.
+       drum(x,z,h,h+.32,r,r,color,0,24);
+       diskHit(x,z,r,h,h+.32);
+       ring(x,z,h+.34,r-.24,r,cream,0,24);
+       for(let j=0;j<12;j++){
+         const a=j*twice/12;
+         rod([x,h-1.6,z],pt(x,z,r*.83,h,a),.082,cream);
+         const edge=pt(x,z,r*.92,h-.03,a);
+         rod(edge,pt(x,z,r*.92,h-.42,a),.078,lamp,light);
+         if(j%2===0)ring(x,z,h+.335,.58,r-.27,cream,0,2,1,a,a+twice/12)
+       }
+     }
    });
+   for(const s of [-1,1])for(const x of [-23,0,23]){
+     const z=17*s;
+     block(x,z,13.2,3.8,.12,.6,0xc7a88c);
+     block(x,z,12.68,3.34,.6,.96,0x628755,grass);
+     for(let j=-2;j<=2;j++)drum(x+j*2.3,z,.96,1.38,.91,.64,j%2?0xffc26a:0xf28e82,0,8)
+   }
    for(const s of [-1,1])for(let j=-1;j<=1;j++)lampPost(s*37.3,j*16,7.5)
  }
  function cityMuseum(){
-   begin('成都博物馆',104.0611267,30.659669,54,164,-.01,47);
-   mark(2,'成都博物馆 · 天府广场西','成都博物馆','从广场西侧望向折叠铜幕墙与玻璃门厅。',19,123,-11,[119,81,42,0,19,1,54],.22,.129);
+   begin('铜幕展厅',104.0611267,30.659669,54,164,-.01,47);
+   mark(2,'铜幕展厅 · 广场西侧','铜幕展厅','从广场西侧望向折叠铜幕墙与玻璃门厅。',19,123,-11,[119,81,42,0,19,1,54],.22,.129);
    Avenue.segment('a15012',()=>{
      block(-12,0,27,154,0,46.8,0x9d8058);
      block(7,0,13.9,153,0,45.1,0x466276,mirrorGlass);
@@ -421,8 +438,6 @@
        })
      }
      block(22,-43,3.8,39,-.07,2.2,0xb4ac98);
-     sign('成都博物馆',24.02,1.24,-43,14,1.53,0x7f551e,-Math.PI/2);
-     sign('CHENGDU MUSEUM',24.02,1.22,-56,10,.86,0x7f551e,-Math.PI/2);
      for(let j=0;j<6;j++)block(27-j*.96,4,.98,41,0,.175*(j+1),0xaaa292);
      block(17.8,4,7.9,41,0,1.05,stone);
      fine(()=>{

@@ -34,7 +34,9 @@ const LawnSurface=(()=>{
  // A cached blade needs only the changeable layers, not a road or lot scan.
  function valid(x,y,z,r=.28){
    if(CDTerrain.mountain(x,z))return Longquan.lawn(x,z,r)===y&&intact(x,z,y,r);
-   return y===height(x,z)&&intact(x,z,y,r)
+   // Unlike campusGrass, the paving index returns zero for a miss.
+   const planted=y>0&&y===CDPlaces.pavingHeight?.(x,z,true);
+   return (planted||y===height(x,z)||y===CDPlaces.campusGrass?.(x,z,r))&&intact(x,z,y,r)
  }
  function district(x,z,r){
    if(!core(x-r,z-r)||!core(x+r,z+r)||ranStep(x,z)!==0||
@@ -98,6 +100,20 @@ const LawnSurface=(()=>{
      return y!=null&&intact(x,z,y,r)&&!objects(x,y,z,r)?y:null
    }
    if(!Number.isFinite(x)||!Number.isFinite(z)||!(r>=0)||z+r>=seaStart||!CDTerrain.inBounds(x,z,r))return null;
+   // Raised bank lawns overlap the mapped paving and the broad parcel
+   // reservations. Use the visible top face for the entire clump. Keep
+   // it out of the paths, timber decks and water, even at a bend.
+   const bank=CDPlaces.pavingHeight?.(x,z,true);
+   if(bank){
+     for(let i=-1;i<=1;i+=2)for(let j=-1;j<=1;j+=2)
+       if(CDPlaces.pavingHeight(x+i*r,z+j*r,true)!==bank)return null;
+     return CDRoads.lawnClear(x,z,r)&&intact(x,z,bank,r)&&!objects(x,bank,z,r)?bank:null
+   }
+   const grass=CDPlaces.campusGrass?.(x,z,r);
+   if(grass!=null){
+     if(out)out.trim=grass>=.10;
+     return CDRoads.lawnClear(x,z,r)&&intact(x,z,grass,r)&&!objects(x,grass,z,r)?grass:null
+   }
    if(!CDRoads.lawnClear(x,z,r)||!(core(x,z)?district(x,z,r):outer(x,z,r)))return null;
    if(Angling.pondLevel(x,z)>.06||MetroMap.reserved(x,z,r,true)||SportsHalls.near(x,z,r)||StreetPlay.reserved(x,z,r))return null;
    for(const c of courts)if(abs(x-c.x)<(c.vertical?10:16.8)+r&&abs(z-c.z)<(c.vertical?16.8:10)+r)return null;

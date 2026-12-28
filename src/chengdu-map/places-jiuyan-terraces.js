@@ -218,6 +218,7 @@
      model.paved=model.shortPanels=true;
      unit(id,()=>{
        timberDeck(w,d,id);
+       frontLight(0,0,layout<2?4.5:6.7,layout<2?.32:.61);
        const small=layout===4,open=layout<2;
        const n=small?1:layout===3?3:2,v=open||small?0:1.91-d*.5;
        if(!open){

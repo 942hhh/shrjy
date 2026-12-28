@@ -125,7 +125,7 @@ D 区出发|Start in Zone D
 手柄已就绪，按 A 进入街区，Menu 暂停。|Controller ready. A to play, Menu to pause.
 浏览器未锁定鼠标，点击上方按钮重试。|Mouse unlocked. Click above to retry.
 点击框外或按手柄 A 开始，Esc 暂停并释放鼠标。|Click outside or press A to start. Esc pauses and frees the cursor.
-天府 GTA|Tianfu GTA
+守护天府|Guardians of Tianfu
 守护软件园|Defend Software Park
 已暂停|Paused
 不锁定鼠标继续|Play without mouse lock
@@ -142,7 +142,6 @@ D 区出发|Start in Zone D
 街区成就|Achievements
 切换视角|Camera
 返回常规进度|Exit sandbox
-火力全开 · 作弊|Sandbox · Cheats
 移动与互动|Movement & actions
 左手摇杆|Left stick
 轻推慢行，推满全速|Tilt to walk. Push fully to run.
@@ -185,7 +184,7 @@ RT 加速　LT 刹车或倒车　A 手刹　停车 A + LT 瞄准　Y 下车|RT G
 快捷格 / 背包|Hotbar / bag
 震退 / 装填或旋转|Knockback / reload or rotate
 切换伙伴，左键放出|Cycle companions. Left-click to deploy.
-F 上下车或抢车，E 坐出租车。其他互动从 E 起，跳过已占用的键|Press F to get in, get out or take over. Press E to ride a taxi. Other actions start at E and skip occupied keys.
+F 上下车或借车，E 坐出租车。其他互动从 E 起，跳过已占用的键|Press F to get in, get out or borrow a vehicle. Press E to ride a taxi. Other actions start at E and skip occupied keys.
 出行与竞速|Vehicles & racing
 驾驶加速，S 刹车或倒车|Accelerate. S to brake or reverse.
 城市地图 / 计时赛|City map / time trial
@@ -235,7 +234,7 @@ D 区 / 龙泉山 / 外港|Zone D / Longquan Mountain / Harbor
 关闭反馈|Close feedback
 关闭|Close
 游戏版本|Game version
-天府 GTA 三维破坏沙盒|Tianfu GTA · 3D destruction sandbox
+守护天府 三维破坏沙盒|Guardians of Tianfu · 3D destruction sandbox
 切换到第三人称视角|Switch to third person
 切换到第一人称视角|Switch to first person
 传送目的地|Destinations
@@ -284,7 +283,7 @@ E 离开|E to exit
 站台|Platform
 体验|Play
 本来是来软件园打怪的。打完回头一看，站在街对面都能看见自己的工位了。外墙能打穿，楼板会碎，柱子撑不住了，整栋楼都可能塌。|You came to 软件园 to fight monsters. Now you can see your desk from across the street. Walls break apart, floors crack, and when the columns give way, the whole building can come down.
-我们照着地图数据，把成都天府软件园、金融城和环球中心一带搬进了游戏。玩起来有点像把 GTA 和 Minecraft 放进了成都。你可以搭东西，去龙泉山赛车，或者在锦江边钓鱼。要是钓上来一张麻将桌，就地摆好，开打四川麻将。|We used map data to rebuild the area around 天府软件园, 金融城 and 环球中心. Think GTA meets Minecraft in Chengdu. Build something, race down 龙泉山 or go fishing by 锦江. If you reel in a mahjong table, set it down and play a round.
+我们照着地图数据，把成都天府软件园、金融城和环球中心一带搬进了游戏。你可以搭东西，去龙泉山赛车，或者在锦江边钓鱼。要是钓上来一张麻将桌，就地摆好，开打四川麻将。|We used map data to rebuild the area around 天府软件园, 金融城 and 环球中心. Build something, race down 龙泉山 or go fishing by 锦江. If you reel in a mahjong table, set it down and play a round.
 怪兽打完了，办公室也没了。周一照常上班。|Monsters defeated. Office destroyed. See you Monday.
 `);
 

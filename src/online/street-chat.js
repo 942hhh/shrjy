@@ -221,6 +221,8 @@ const streetChat=(()=>{
      const origin=person?.x??innerWidth*.5;
      let x=round(clamp(origin,width+5,innerWidth-width-5));
      let y=pov?max(h+15,round(innerHeight*.25)):person?person.y-person.h-7:0;
+     // In portrait the first person reply sits below the two status rows.
+     if(pov&&touchUI&&W<=H)y=max(y,146+h);
      const free=()=>!placed.some(p=>abs(p.x-x)<p.width+width&&p.y>y-h&&y+5>p.y-p.h);
      // Names only exist inside the camera frustum. Reuse the pedestrian
      // projection, safe areas and arrow when the speaker goes off screen.

@@ -18,7 +18,7 @@ body:has(#sheet.busk:not([hidden])) :is(#hud,#marks,#battle,#onLayer,#grain,#pad
 #buskTag span{display:block;letter-spacing:.13em;font-size:.88em;color:#ffdc96}
 #buskTag b{font-size:1.5em}
 #buskTalk{
- position:absolute;left:5%;bottom:23%;max-width:86%;padding:.64em 1.05em;
+ position:absolute;left:5%;bottom:21%;max-width:86%;font-size:clamp(15px,1.9vw,24px);line-height:1.36;padding:.64em 1.05em;
  color:#351a26;background:#ffdacc;border-radius:1em 1em 1em 0;box-shadow:0 .27em .8em #1716314a
 }
 #buskTalk.bkCheer{color:#0c3230;background:#c6ffe6}

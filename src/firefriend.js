@@ -71,6 +71,7 @@ const Firefriend=(()=>{
    toast(touchUI?'烬羽已回应 · 点骑乘':'烬羽已回应 · 靠近后按提示骑乘',2.81);syncUI()
  }
  function mount(c){
+   globalThis.parkTap?.unlock('dragon');
    c.a=c.initial??c.a;c.initial=null;c.airMix=0;c.body.flight=null;c.riseStart=sim;until=0;guard.rideHold=0;guard.newRide=null;
    driveCam=player.a=c.a;player.p=modeCam?-.199:-.305;guard.reload=0;
    tone(181,64,.63,.107,'triangle');hiss(170,830,.41,.18);

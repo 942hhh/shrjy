@@ -62,7 +62,7 @@ function swimArm(p,q){
 function personMesh(o,hero=false){
  if(hero&&typeof DanceHall!=='undefined'&&DanceHall.hero(o))return;
  if(hero&&CityLife.sugar.focused())return;
- if(hero&&(gate==='bottle'||gate==='cake'||gate==='pebble'||gate==='quayJobs'||gate==='quayDrift'||gate==='busk'))return;
+ if(hero&&(gate==='bottle'||gate==='cake'||gate==='pebble'||gate==='quayJobs'||gate==='quayFun'||gate==='quayDrift'||gate==='busk'))return;
  if(hero&&gate==='deskPC'&&Workday.focused())return;
  if(!hero&&o.down)StreetDamage.dizzy(o);
  if(o.skate&&typeof SkateArt!=='undefined'&&SkateArt.rider(o,hero))return;

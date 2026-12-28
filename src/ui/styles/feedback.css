@@ -22,7 +22,7 @@
 #feedbackApp,#feedbackWrite,#feedbackList{display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(8px,3.4cqw,14px);text-align:left}
 #feedbackApp{font-size:clamp(13px,4.3cqw,16px);line-height:1.45;padding:0 1px 2cqw}
 #feedbackApp [role=tablist],#feedbackTypes{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-#feedbackApp [role=tablist]{grid-template-columns:repeat(3,minmax(0,1fr));background:#071a2f99;border-radius:12px;padding:4px;gap:2px}
+#feedbackApp [role=tablist]{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);background:#071a2f99;border-radius:12px;padding:4px;gap:2px}
 #feedbackGroup{text-align:center;color:#def9ff}
 .playerGroupQr{display:block;box-sizing:border-box;width:min(100%,246px);height:auto;margin:0 auto;padding:3%;background:#191919;border-radius:12px}
 #feedbackGroup .playerGroupQr{margin:2cqw auto 3cqw}

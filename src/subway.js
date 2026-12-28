@@ -175,7 +175,8 @@ const Subway=(()=>{
      // A real walk through an open doorway stays under player control.
      // Keep both horizontal coordinates and the camera exactly where the
      // player's foot crossed the sill. Only the reference frame changes.
-     s.ride=on?tr:null;s.local=s.z-tr.z;s.arriving=s.arrived=false;
+     s.ride=on?tr:null;if(on)globalThis.parkTap?.unlock('metro');
+     s.local=s.z-tr.z;s.arriving=s.arrived=false;
      if(!on){if(Online.active)TransitNet.alight(s.i);s.focus=s.names[s.i+d]?d:-d}
      return
    }
@@ -241,7 +242,8 @@ const Subway=(()=>{
       m.x=mix(b.x,d*(b.on?6.46:3.61),e);m.z=mix(b.z,b.door,soft(u*1.66));
       m.a=b.walking?b.a:b.a+ang(b.a,d*f*HPI)*soft(u*2.5)+ang(d*f*HPI,b.on?(b.door<=0?PI-.094*d:.094*d):-d*HPI)*soft((u-.69)/.31);
       m.p=b.walking?b.p:mix(b.p,-.02,e);m.y=1.65;
-      if(u>=1){m.auto=null;m.ride=b.on?tr:null;m.local=b.door;m.aim=false;m.arriving=false;m.arrived=false;
+      if(u>=1){m.auto=null;m.ride=b.on?tr:null;if(m.ride)globalThis.parkTap?.unlock('metro');
+        m.local=b.door;m.aim=false;m.arriving=false;m.arrived=false;
         if(!m.ride){
            if(Online.active)TransitNet.alight(m.i);
            m.focus=m.names[m.i+d]?d:-d;m.note=m.names[m.i]+(padActive?'站 · B 指向出口':'站 · Q 指向出口')

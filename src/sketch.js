@@ -194,7 +194,7 @@ const Skyline=(()=>{
 // A slow second shadow cascade uses one occluder per block. A full street render
 // is unnecessary at this resolution. Stagger it independently of the local sun map.
 const DistrictLight=(()=>{
- const side=isTouch?1024:2048;
+ const side=retryScene?512:isTouch?1024:2048;
  const wide=new T.WebGLRenderTarget(side,side,{minFilter:T.NearestFilter,magFilter:T.NearestFilter});
  wide.depthTexture=new T.DepthTexture(side,side,T.UnsignedIntType);
  const space=new T.Scene(),lens=new T.OrthographicCamera(-1280,1280,1280,-1280,1,4641);

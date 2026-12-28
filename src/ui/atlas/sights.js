@@ -34,9 +34,9 @@ const AtlasSights=(()=>{
    '面朝西，把湖水放在前景，双塔在天府大道另一侧。','Face west across the lake. The twin towers stand beyond Tianfu Avenue.',
    ['湖畔双塔','双子塔湖景','交子公园东岸','金融城湖边','湖对面','Twin Towers lake']);
  spot(5,square,[0,65,.175],[0,-110,9,66],
-   '天府广场 · 双龙与科技馆','Tianfu Square · Golden dragons','天府广场','Tianfu Square',
-   '沿中轴北望四川科技馆，让两条金龙分列画面两边。','Look north and frame the science museum between the two golden dragons.',
-   ['科技馆','天府广场中轴','太阳神鸟','Sun Bird']);
+   '天府广场 · 双龙与长廊','Tianfu Square · Golden dragons','天府广场','Tianfu Square',
+   '向北看红柱长廊，让两条金龙分列画面两边。','Look north and frame the red colonnade between the two golden dragons.',
+   ['双龙喷泉','天府广场中轴','太阳神鸟','Sun Bird']);
  spot(6,wen,[41.3,108.55],[41.3,88.9,5.6,63],
    '石室中学 · 文庙前街校门','Shishi High School · Wenmiao gate','石室中学校门','Shishi gate',
    '隔街看两棵树之间的朱红校门，找找文翁石室的金字匾。','Look across the street for the red gate and its gold lettering between the trees.',

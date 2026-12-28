@@ -263,12 +263,16 @@ function conversation(p){
    return
  }
  if(answer&&sim>=answer.at){
-   const {mate,pair,k,until}=answer;answer=null;
-   if(StreetTalk.canReply(until)&&able(mate)&&spotDistance(p,mate)<23**2&&visibleFrom(p,mate)){
-     speak(mate,pair,k,until?2:1,true);return
+   const {mate,pair,k,until,wangjiang}=answer;answer=null;
+   if((!wangjiang||WangjiangLife.here(mate))&&StreetTalk.canReply(until)&&able(mate)&&spotDistance(p,mate)<23**2&&visibleFrom(p,mate)){
+     if(speak(mate,pair,k,until?2:1,true)&&wangjiang)voice.wangjiang=true;
+     return
    }
  }
  if(TrikeCall.busy||TrikeCall.tryStart(p)||sim<nextLine||playing(guard))return;
+ // The street ticks before its first draw. Allow a nearby bench's cat
+ // and companion to arrive together before starting unrelated small talk.
+ if(typeof PetCircle!=='undefined'&&PetCircle.yards.some(q=>q.bench&&sim-q.arrival<.25&&spotDistance(q,p)<12**2))return;
  nextLine=sim+.72;
  const radius=vehicle?min(48,24+abs(vehicle.sp)*.68):26.5;
  const list=neighbors(p,radius);
@@ -362,6 +366,16 @@ function pin(el,n,state,time=sim){
      if(inset)y=H*(gate==='angling'?.19:.35);
    }else{edge=y<top?'top':'bottom';y=y<top?top:low}
  }
+ // Let a short cry follow its speaker down. Keep a longer line clear
+ // of the bike, with the pointer tracking the head as it tumbles.
+ if(state.spill&&vehicle&&W>H&&edge!=='bottom'){
+   if(!edge){
+     state.spillSide??=dx<0?-1:1;
+     const reach=max(0,w-15);
+     x=clamp(W*(.5+.23*state.spillSide),x-reach,x+reach)
+   }
+   y=min(y,H*(state.n.onBikeHit ? .62 : .41))
+ }
  // The catch card switches from the left side to the top on tall screens.
  // Measure its actual translated bottom, including wrapped reward lines.
  if(gate==='angling'){
@@ -374,9 +388,16 @@ function pin(el,n,state,time=sim){
      }else if(hits||edge==='left'||edge==='right')y=min(.19*H,box.top-h*.5-9)
    }
  }
- if(!inset&&!compact&&x<min(200,W*.22)+w&&y<min(220,H*.43))y=min(220,H*.43)+h*.48;
+ // While riding, the map is below the speaker on desktop. Use its live
+ // rectangle in avoidHUD so the top-left fallback cannot cover the rider.
+ if(!inset&&!compact&&!n.stool?.p?.quayRide&&x<min(200,W*.22)+w&&y<min(220,H*.43))y=min(220,H*.43)+h*.48;
  y=clamp(y,min(top,low),max(top,low));x=clamp(x,minX,maxX);
- if(!edge&&abs(x-W*.5)<w+18&&abs(y-H*.5)<h*.65+11)y=H*.5-h*.63-23;
+ // As the bow rises, keep the speaker above the driver's plate. Crossing
+ // the centre of the view must not flip the bubble from below to above it.
+ if(n.racingBoat&&!edge)y=max(top,min(y,H*.35));
+ // A seated toy has no crosshair. Lifting its line to avoid one would
+ // put it over the rider's face every time the seat rocks forward.
+ if(!edge&&!n.rideToy&&abs(x-W*.5)<w+18&&abs(y-H*.5)<h*.65+11)y=H*.5-h*.63-23;
  if(!inset)[x,y]=avoidHUD(state,x,y,w,h,edge,margin);
  const snap=state.x==null||state.avoidJump&&!inset||state.edge!==edge&&abs(x-state.x)>W*.7;
  const weight=snap?1:clamp(1-exp(-max(.002,sim-(state.last??sim))*27),.27,1);
@@ -407,10 +428,10 @@ function anchor(el,n,end=now){
 }
 function paint(){
  TrikeCall.advance();TaxiTalk.advance();paintCooking();
- // Keep the vendor's one startled reply on the actual tumbling body.
+ // Keep the diner's one startled reply on the actual tumbling body.
  const spill=voice?.spill&&voice.n.quaySpill?.();
  const departing=voice?.departure&&voice.n.gathering?.gone&&!voice.n.dead&&!voice.n.streetDown&&!voice.n.down&&!voice.n.captured;
- if(!voice||!alive()||sim>=voice.end||voice.pass&&(vehicle!==voice.pass||race!==voice.heat||race?.finished||!cars.includes(voice.n))||
+ if(!voice||!alive()||sim>=voice.end||voice.wangjiang&&!WangjiangLife.here(voice.n)||voice.pass&&(vehicle!==voice.pass||race!==voice.heat||race?.finished||!cars.includes(voice.n))||
     !(voice.cab?cabVisible(voice.cab,voice.n)&&cars.includes(voice.cab):departing||spill||able(voice.n))||viewer||director||mutedUI||
     voice.round!==rounds[gate]||gate&&!(voice.priority===4&&(gate==='angling'||gate==='bottle'))||Subway.active()||
     !gate&&paused||(voice.k==='play'&&voice.n.quayAudible?!voice.n.quayAudible():
@@ -423,7 +444,7 @@ function paint(){
  if(voice.vw==null){caption.textContent=voice.text;voices.dataset.tone=voice.tone}
  voices.hidden=false;pin(voices,spill||voice.n,voice);
  const elapsed=sim-voice.at,remaining=voice.end-sim;
- voices.style.opacity=String(clamp(min((elapsed+.075)*7,remaining*4.7)))
+ voices.style.opacity=String(clamp(min(voice.spill?1:(elapsed+.075)*7,remaining*4.7)))
 }
 function resetDialogue(){
  legacy=null;PassTalk.reset();

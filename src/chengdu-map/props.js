@@ -76,13 +76,20 @@ const CityProps=(()=>{
    const leaf=body(x,y,z,2*r,h,2*r,c);
    leaf.shape=shape;leaf.offset=offset;return leaf
  }
- function tag(g,first,kind,x,y,z,w,h,c,over=null,link=null){
-   const length=(g.index||g.i).length-first;
-   if(!length)return;
+ function address(kind,x,y,z){
    const i=floor(x/12),j=floor(z/12),k='v'+i+'.'+j;
    // Three class bits, 11 vertical bits and 7 bits per local axis. Keep
    // neighbouring lamps and props on different levels independently addressable.
    const uid=((kinds.indexOf(kind)*2048+clamp(round(y*10)+384,0,2047))*128+floor((x-i*12)*10))*128+floor((z-j*12)*10);
+   return {k,uid}
+ }
+ function at(kind,x,y,z){
+   const {k,uid}=address(kind,x,y,z);return find(k,uid)
+ }
+ function tag(g,first,kind,x,y,z,w,h,c,over=null,link=null){
+   const length=(g.index||g.i).length-first;
+   if(!length)return;
+   const {k,uid}=address(kind,x,y,z);
    const plant=kind==='tree'||kind==='hedge',stone=kind==='pillar';
    const type=plant||stone||kind==='sign'?kind:'pole';
    const o=Object.assign(Object.create(proto),{cityProp:true,k,uid,x,y:y+h*.5,z,w,d:w,h,color:c,
@@ -187,5 +194,5 @@ const CityProps=(()=>{
  }
  function reset(){for(const o of live.values())if(o.dead)hide(o,false)}
  function find(k,id){return live.get(k+'#'+id)}
- return {body,crown,tag,rail,railAt,railParts:s=>streamedContacts?rails.get(s):undefined,hide,mount,retire,remap,reset,find,limbs,get lampEpoch(){return lampEpoch}}
+ return {body,crown,tag,rail,railAt,railParts:s=>streamedContacts?rails.get(s):undefined,hide,mount,retire,remap,reset,find,at,limbs,get lampEpoch(){return lampEpoch}}
 })();

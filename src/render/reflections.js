@@ -109,12 +109,11 @@ uniform float mirrorOn,mirrorLevel;
 uniform vec3 mirrorOrigin;
 uniform mat4 mirrorM;
 uniform sampler2D reflMap;
-vec3 sceneReflection(vec3 p,vec2 slope,vec3 skyColour,float blur){
- if(mirrorOn<=0. || p.y>=cameraPosition.y)return skyColour;
- vec3 eyeRay=p-cameraPosition;
+vec3 eyeReflection(vec3 eyeRay,vec2 slope,vec3 skyColour,float blur){
+ if(mirrorOn<=0. || eyeRay.y>=0.)return skyColour;
  vec3 d=vec3(-eyeRay.y*slope.x,-dot(eyeRay.xz,slope),-eyeRay.y*slope.y);
- vec3 relative=p-mirrorOrigin;
- relative.y=2.*mirrorLevel-p.y-mirrorOrigin.y;
+ vec3 relative=eyeRay+(cameraPosition-mirrorOrigin);
+ relative.y=(mirrorLevel-cameraPosition.y)+(mirrorLevel-mirrorOrigin.y)-eyeRay.y;
  vec4 clip=mirrorM*vec4(relative+d,1.);
  if(clip.w<=.01)return skyColour;
  vec2 uv=clip.xy/clip.w*.5+.5;
@@ -125,4 +124,7 @@ vec3 sceneReflection(vec3 p,vec2 slope,vec3 skyColour,float blur){
  // extra filter width to preserve the outline of the opposite shore.
  float level=blur*.51;
  return mix(skyColour,textureLod(reflMap,uv,level).rgb,weight);
+}
+vec3 sceneReflection(vec3 p,vec2 slope,vec3 skyColour,float blur){
+ return eyeReflection(p-cameraPosition,slope,skyColour,blur);
 }`;

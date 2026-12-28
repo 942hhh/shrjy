@@ -2,6 +2,9 @@
 // and car models are shared with Online. Nothing here can mint a room car.
 const Solo=(()=>{
  const washes=new Map();
+ // A sandbox visit has a separate driver. Keep the regular garage with
+ // its original owner while the other driver is using the street.
+ const garages=new WeakMap();
  // Street kits stay on the actual vehicle, separate from both the local
  // garage and every other car of this style. Do not retain despawned cars.
  let temporary=new WeakMap();
@@ -19,7 +22,9 @@ const Solo=(()=>{
      c.color=prior.data.baseColor;c.tuneRevision=0;Tyres.mount(c,null)
    }
    temporary=new WeakMap();
-   clearDriver();washes.clear();customer=active=owned=trip=quoted=visit=null;
+   clearDriver();
+   if(owned){save(owned);retire()}
+   washes.clear();customer=active=trip=quoted=visit=null;
    ready=false;pending=rideInfo=null;catalog.clear();sites=[];garage={};clearDashboard()
  }
  function prepare(){
@@ -36,7 +41,8 @@ const Solo=(()=>{
        return s
      });
      WorkshopFront.configure(sites);
-     garage={};skipFee=book.skipFee;ready=true
+     garage=garages.get(user)||{};garages.set(user,garage);
+     skipFee=book.skipFee;ready=true
    }
    current();return true
  }
@@ -127,6 +133,7 @@ const Solo=(()=>{
    retire();
    const data={...garage[style],style,id:'solo-'+(++serial),owner:customer.id,people:[]};
    const c=addCar(q.x,q.z,q.a,data.color,style,false,false);
+   if(customer.rushMode)c.invOrigin='cheat';
    c.y=q.y||0;c.motorEnergy=data.fuel;c.motorElectric=spec.power==='ev';
    c.tuneRevision=data.revision||0;c.lastTaken=sim;
    if(saved?.mods)Tyres.mount(c,saved.mods);

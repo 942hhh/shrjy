@@ -2,7 +2,7 @@
 // waiting room (or create an admission ticket) until a mode is chosen.
 async function accountMenu(){
  const sheet=$('sheet');
- if(!hosted||!sheet.querySelector('.modeSelect'))return;
+ if(!hosted||globalThis.parkTap?.soloOnly||!sheet.querySelector('.modeSelect'))return;
  const host=document.createElement('div');
  host.id='streetAccount';host.hidden=true;sheet.append(host);
  const data=await window.parkOnline.request('recall',{profile:'read'});

@@ -2,14 +2,14 @@
 // Exact UI strings outside the city lexicon. Do not let short gear or rank
 // names replace parts of place names, mini-game dialogue or a player name.
 const matchLabels=new Map(`
-单人爽打|Solo Rampage
+单人街区|Solo City
 Online|Online
 下载 PC（Win）版|Download for PC (Win)
-单人火力全开 · 开|Solo boost · On
-单人火力全开 · 关|Solo boost · Off
-按 A 进入联机，按 ↓ 选择单人爽打。|A for online play · ↓ for Solo Rampage
-单人爽打无需登录，推荐横屏游玩。|Solo Rampage needs no sign-in. Landscape works best.
-按 Enter 进入联机，按 ↓ 选择单人爽打。|Enter for online play · ↓ for Solo Rampage
+单人火力全开 · 开|Sandbox · On
+单人火力全开 · 关|Sandbox · Off
+按 A 进入联机，按 ↓ 选择单人街区。|A for online play · ↓ for Solo City
+单人街区无需登录，推荐横屏游玩。|Solo City needs no sign-in. Landscape works best.
+按 Enter 进入联机，按 ↓ 选择单人街区。|Enter for online play · ↓ for Solo City
 进入蓉城|Joining Chengdu
 正在连接…|Connecting…
 正在读取本机登录…|Checking saved sign-in…
@@ -59,9 +59,10 @@ Online|Online
 熊猫饲养员|Panda Keeper
 正在排队进入|You're in line.
 轮到你时会自动继续，等候期间无需发短信。请留在此页，返回将退出队列。|Stay on this page. Sign-in will continue automatically when it's your turn. No SMS needed while waiting. Going back leaves the queue.
-离开队列，进入单人爽打|Leave queue for Solo Rampage
+离开队列，进入单人街区|Leave queue for Solo City
 返回模式选择？|Return to mode selection?
-本局单人爽打的场景变化和装备将重置，Online 存档会保留。|This resets the current solo world and gear. Your online save is kept.
+本局单人街区的场景变化和装备将重置，Online 存档会保留。|This resets the current solo world and gear. Your online save is kept.
+本局的余额、装备和场景变化将重置。|This resets your money, gear and changes to the city.
 按加入顺序放行|First come, first served
 你是下一位|You are next
 连接失败，请稍后再试|Connection failed. Try again later.

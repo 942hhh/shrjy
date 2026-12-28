@@ -140,7 +140,7 @@ const CDTerrain=(()=>{
          float sh=1.;
          float reach=247.+min(915.,max(0.,cameraPosition.y)*2.4);
          if(d<reach)sh=mix(shadow(p,n),1.,smoothstep(reach*.61,reach,d));
-         vec3 lamps=cityLight(p);
+         vec3 lamps=cityLight(p)+streetPool(p,d,false);
          float swath=noise(p.xz*.0036+vec2(.2,.73));
          float code=p.y<-.005?.125:groundCode(p.xz);
          float falloff=.017+min(.09,span*.023);

@@ -41,7 +41,7 @@ window.parkOnline=Object.freeze({
  soloBoost(enabled){
    try{
      const key='shrjy.solo.boost';
-     if(enabled===undefined)return localStorage.getItem(key)!=='0';
+     if(enabled===undefined)return localStorage.getItem(key)==='1';
      localStorage.setItem(key,enabled?'1':'0')
    }catch{/* Storage blocked. The game keeps the current tab's choice. */}
  },

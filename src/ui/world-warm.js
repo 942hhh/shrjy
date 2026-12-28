@@ -56,10 +56,15 @@ async function settleGraphics(ms){
 async function shrinkRoadMap(tex){
  const small=document.createElement('canvas');
  small.width=roadTexture.width/2;small.height=roadTexture.height/2;
- const g=small.getContext('2d',{alpha:false});
- if(!g)return false;
- await StreetStart.slice(PebbleSpots.bake());
- g.drawImage(roadTexture,0,0,small.width,small.height);
+ try{
+   const g=small.getContext('2d',{alpha:false});
+   if(!g){small.width=0;return false}
+   await StreetStart.slice(PebbleSpots.bake());
+   g.drawImage(roadTexture,0,0,small.width,small.height)
+ }catch{
+   // Keep the original for banded upload and a fresh mask read.
+   small.width=0;return false
+ }
  tex.image=small;tex.needsUpdate=true;
  roadTexture.width=0;
  return true

@@ -6,7 +6,7 @@ function castRoom(s){
  s.req=++castRequest;s.waiting=true;s.deadline=performance.now()+8500;
  s.inputs='';s.accum=0;
  // Older clients have no meshes or journal entries for quayside finds.
- if(!Online.send({t:'field.cast',req:s.req,x,y,z,quay:atQuay(s.target)?1:undefined}))fail(s,'正在重连，请重新抛竿')
+ if(!Online.send({t:'field.cast',req:s.req,x,y,z,quay:atQuay(s.target)?1:undefined,stein:atQuay(s.target)?1:undefined}))fail(s,'正在重连，请重新抛竿')
 }
 function fail(s,text){
  s.waiting=s.settling=s.awarded=false;s.phase='lost';s.time=0;

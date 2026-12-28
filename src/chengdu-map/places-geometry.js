@@ -19,7 +19,7 @@
  function arrays(){
    return scratch.pop()||{v:new Column(Float64Array),c:new Column(Uint8Array),uv:new Column(Uint8Array),i:new Column(Uint32Array)}
  }
- function seal(buf){
+ function seal(buf,standalone=true){
    if(!(buf.v instanceof Column))return buf;
    // Match BufferGeometry.setIndex, including the primitive-restart
    // sentinel. Every vertex is referenced by its triangle or quad.
@@ -27,17 +27,26 @@
    const packed={v:buf.v.pack(Float32Array),c:buf.c.pack(Uint8Array),uv:buf.uv.pack(Uint8Array),i:buf.i.pack(index),props:buf.props};
    if(!material){
      buf.v.length=buf.c.length=buf.uv.length=buf.i.length=0;
-     buf.props=null;scratch.push(buf)
+     // One large campus can grow the scratch columns to tens of MiB.
+     // Keep the common sizes reusable without pinning that outlier.
+     buf.props=null;
+     if(!recordDetails||!phoneView()||buf.v.data.byteLength<=4194304)scratch.push(buf)
    }
-   return packed
+   // A grove is already complete here. The site's own surfaces still
+   // supply coordinates to the paving index below.
+   return standalone&&recordDetails&&phoneView()?SurfacePages.prepare(packed):packed
  }
  function sealSite(){
    if(model){
-     model.base=seal(model.base);
+     model.base=seal(model.base,false);
      // Trunks, lamps and other destructible contacts must join the original
      // grid in the original order, even if they live on a close-up layer.
      if(model.detail.plan&&model.detail.props)expandDetail(model.detail);
-     model.detail=seal(model.detail);pavingHeight.index(model)
+     model.detail=seal(model.detail,false);pavingHeight.index(model);
+     if(recordDetails&&phoneView()){
+       model.base=SurfacePages.prepare(model.base,model);
+       model.detail=SurfacePages.prepare(model.detail)
+     }
    }
  }
  function begin(name,lon,lat,w,d,angle,h,near=510,far=2800){
@@ -65,9 +74,9 @@
    return geo
  }
  function attach(buf,name){
-   if(!buf.i.length)return null;
+   if(!buf.geometry&&!buf.i.length)return null;
    buf=seal(buf);
-   const mesh=new T.Mesh(buf.plan?undefined:geometry(buf),material);mesh.name='成都 · '+name;mesh.visible=false;
+   const mesh=new T.Mesh(buf.plan?undefined:buf.geometry||geometry(buf),material);mesh.name='成都 · '+name;mesh.visible=false;
    mesh.matrixAutoUpdate=false;
    if(buf.props)CityProps.mount(buf,mesh);
    // WebGLRenderer.compile visits even hidden meshes. A pending close-up

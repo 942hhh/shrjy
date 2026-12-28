@@ -196,6 +196,9 @@ lex(`
 掏出手机|Phone
 轻点掏出手机|Tap for phone
 轻点右下角手机|Tap the phone at bottom right
+轻点底部手机|Tap the phone at the bottom
+底部手机|Phone at the bottom
+更多操作|More actions
 右下角手机|Phone at bottom right
 方向键 ←|D-pad ←
 Menu 关闭|Menu to close
@@ -218,7 +221,10 @@ P 关闭|P to close
 可标记路线或先看打车报价|Set a route or get a taxi quote
 重新连接|Reconnecting
 联机游玩，一起赛车、对战|Race and battle together online
-旅游打卡专用，无限弹药破坏，随意传送|Sightsee · Infinite ammo · Teleport freely
+跑单赚钱，背包可选火力全开|Earn cash · Sandbox in Bag
+火力全开，背包可恢复常规进度|Sandbox on · Exit from Bag
+跑单赚钱，购买装备，探索成都|Earn cash · Buy gear · Explore
+全装备、无限弹药，随意传送|All gear · Infinite ammo · Teleport
 战场单排（还没打磨）|Solo battle (work in progress)
 工位里的 Claude Code 暂不可用。|Claude Code is locked on this work PC.
 它先下班了。|It clocked out early.
@@ -847,10 +853,10 @@ lex(`
 驾驶席|Driver's seat
 你站在司机门边|You're by the driver's door
 坐车将按订单送你前往|Board as a passenger to reach
-抢车将取消本次行程，不扣车费。|Taking over cancels this trip at no charge.
+借车将取消本次行程，不扣车费。|Borrowing cancels this trip at no charge.
 坐车|Ride
 点坐车|Tap Ride
-点抢车|Tap Take over
+点借车|Tap Borrow
 点驾驶|Tap Drive
 点骑车|Tap Ride
 车已到，乘客侧坐车|Taxi here. Ride on the passenger side

@@ -17,7 +17,7 @@ function potPanel(s){
   group('potDressing',lang('调油碟','Dipping sauce'),options.slice(2))+
   '<div id="potCard" hidden></div>'+
   '<footer><div id="potMeter"><div id="potScale"><span>'+lang('生','Raw')+'</span><b>'+lang('嫩','Tender')+'</b><span>'+lang('老','Tough')+'</span><i></i></div>'+
-  '<div id="potClue"></div></div>'+actionBtn('potMore','uiAlt')+actionBtn('potAction','uiAction')+'</footer></section>');
+  '<div id="potClue"></div></div>'+actionBtn('potAction','uiAction')+actionBtn('potMore','uiAlt')+'</footer></section>');
  const panel=$('potStage'),action=$('potAction'),more=$('potMore'),clue=$('potClue'),pauseBtn=$('potPause'),exitBtn=$('potExit');
  const marks=[...$('potMarks').children],grade=$('potGrade'),talk=$('potTalk'),count=$('potN'),meter=$('potScale'),needle=meter.lastElementChild;
  const food=$('potFood'),score=$('potPoints'),tray=$('potTray'),dressing=$('potDressing'),card=$('potCard');

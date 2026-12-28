@@ -12,7 +12,14 @@ body:has(#sheet.hotpot:not([hidden])) :is(#hud,#marks,#battle,#onLayer,#onToasts
  position:absolute;display:flex;align-items:center;gap:.5em;left:max(var(--gap),env(safe-area-inset-left));right:max(var(--gap),env(safe-area-inset-right))
 }
 #potStage header{top:max(var(--gap),env(safe-area-inset-top))}
-#potStage footer{bottom:max(var(--gap),env(safe-area-inset-bottom));justify-content:center;align-items:stretch}
+/* Keep the meter and thumb target anchored when the optional action appears. */
+#potStage footer{
+ --main:7.4em;--extra:5.5em;
+ bottom:max(var(--gap),env(safe-area-inset-bottom));display:grid;align-items:stretch;justify-content:center;
+ grid-template-columns:minmax(0,24em) min(24%,var(--main)) min(20%,var(--extra));
+ padding-left:clamp(0px,100vw - 48em,var(--extra) + .5em)
+}
+:root:lang(en) #potStage footer{--main:10.6em;--extra:8.8em}
 #potStage button{min-height:44px;font:inherit;white-space:nowrap;width:auto;padding:.55em .9em;cursor:pointer;flex:0 0 auto}
 #potStage button:active{transform:translateY(2px)}
 #potStage .potCount,#potStage aside,#potMeter{
@@ -75,18 +82,18 @@ body:has(#sheet.hotpot:not([hidden])) :is(#hud,#marks,#battle,#onLayer,#onToasts
 #potCard>div{display:grid;grid-template-columns:auto 1fr auto;gap:.86em;border-top:1px dashed #ffcf7859;padding-top:.5em;align-items:center}
 #potCard>div span{font-size:.92em}
 #potCard>div b:last-child{color:var(--pot-mint)}
-#potStage:is([data-state="pause"],[data-state="done"]) #potMeter{flex-basis:auto;align-content:center}
+#potStage:is([data-state="pause"],[data-state="done"]) #potMeter{align-content:center}
 #potStage:is([data-state="pause"],[data-state="done"]) #potClue{color:#ffe2c2}
 
-#potMeter{flex:0 1 24em;min-width:0;text-align:center;display:grid;gap:.52em}
+#potMeter{min-width:0;text-align:center;display:grid;gap:.52em;align-content:center}
 #potScale{display:grid;background:#844035;border-radius:6px;position:relative;font-size:.86em;line-height:1.65}
 #potScale b{background:var(--pot-mint);color:#13322c}
 #potScale i{position:absolute;width:4px;height:135%;top:-17.5%;transform:translateX(-50%);background:#fff;border-radius:3px;box-shadow:0 1px 3px #1e0f0c}
 #potScale i:before{content:"";position:absolute;left:50%;transform:translateX(-50%);border:6px solid transparent;border-top-color:#fff}
-#potClue{font-size:.87em}
-#potStage #potAction,#potStage #potMore{min-width:6.6em;display:flex;align-items:center;justify-content:center;gap:.53em;font-size:1.12em}
+#potClue{font-size:.87em;line-height:1.2}
+#potStage #potAction,#potStage #potMore{min-width:0;display:flex;align-items:center;justify-content:center;gap:.38em;font-size:1.12em;white-space:normal;padding-inline:.42em;transform:none}
 #potStage #potAction:disabled{opacity:1;color:#e0cfb2;background:#432721;box-shadow:none}
-#potStage #potMore{min-width:5em;font-size:1em}
+#potStage #potMore{font-size:1em}
 #potStage #potAction kbd{background:#fff3c06e}
 #potStage #potAction:disabled kbd{display:none!important}
 @media(max-height:485px),(max-width:900px){
@@ -96,7 +103,6 @@ body:has(#sheet.hotpot:not([hidden])) :is(#hud,#marks,#battle,#onLayer,#onToasts
  #potStage aside{max-width:42%;padding:.36em .6em}
  #potStage #potMeter{padding:.5em .64em;gap:.25em}
  #potStage button{padding:.54em .68em}
- #potStage #potAction{min-width:5em}
  #potTalk{font-size:.88em}
  #potStage .potSide{width:clamp(116px,20vw,147px);font-size:13px;gap:4px;padding:5px;border-radius:11px}
  #potStage .potSide button{padding:.42em;gap:.32em}
@@ -109,7 +115,7 @@ body:has(#sheet.hotpot:not([hidden])) :is(#hud,#marks,#battle,#onLayer,#onToasts
  #potStage .potSide button:before{display:none}
  #potStage .potSide button{font-size:1em}
  #potStage #potPause,#potStage #potExit{font-size:13px}
- #potStage #potAction,#potStage #potMore{font-size:14px;min-width:0;gap:.33em}
+ #potStage #potAction,#potStage #potMore{font-size:14px;gap:.33em}
  #potStage aside{max-width:43%}
  #potStage .potCount{padding:.48em .54em}
 }
@@ -121,6 +127,7 @@ body:has(#sheet.hotpot:not([hidden])) :is(#hud,#marks,#battle,#onLayer,#onToasts
  #potStage .potSide{font-size:12px;width:110px}
  #potStage aside{max-width:43%;padding:.32em .5em}
  #potStage #potClue{font-size:12px}
+ #potClue{min-height:2.4em}
 }
 @media(max-height:355px){
  #potStage{--gap:6px}
@@ -137,5 +144,6 @@ body:has(#sheet.hotpot:not([hidden])) :is(#hud,#marks,#battle,#onLayer,#onToasts
  #potStage header{justify-content:flex-end}
  #potStage aside{left:var(--gap);max-width:61%;transform:none}
  #potStage .potSide{width:100px}
- #potStage #potAction,#potStage #potMore{white-space:normal;max-width:23%;padding:.5em}
+ :root:lang(en) #potClue{min-height:3.6em}
+ #potStage #potAction,#potStage #potMore{padding:.35em;flex-wrap:wrap}
 }

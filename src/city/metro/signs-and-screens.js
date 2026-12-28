@@ -28,17 +28,19 @@
       const key=names.join('|')+':'+i+':'+exit;if(key===memo)return;memo=key;
       let {rect,dot,text}=board('station',wh);
       rect(0,146,1024,46,bl);rect(0,0,20,138,bl);
-      text(name,512,76,96,dk,888);text('CHENGDU METRO    /    LINE  1',512,169,29,wh);
+      text(name,512,76,96,dk,888);text('1 号线    /    LINE 1',512,169,29,wh);
       ({rect,dot,text}=board('name',bl));rect(0,0,256,16,sky);dot(128,96,65,wh);text('1',128,94,105,bl);
       const chars=[...name],size=Math.min(108,455/chars.length);
       chars.forEach((c,j)=>text(c,128,426+(j-(chars.length-1)/2)*size*1.11,size,wh,214));
-      rect(30,677,196,3,sky);text('成都地铁',128,716,35,wh,202);
+      rect(30,677,196,3,sky);text('LINE 1',128,716,35,wh,202);
       ({rect,dot,text}=board('exit',dk));rect(0,0,1024,10,yl);
       text('↑',93,99,144,yl);text('出 口',331,90,100,yl,285);text('EXIT',598,95,59,yl);rect(736,35,3,117,'#536573');text(exit?exit+'口':'A   B',886,95,68,wh,243);
       ({rect,dot,text}=board('welcome',dk));rect(0,0,1024,11,sky);dot(99,99,71,bl);text('1',99,94,109);
-      text(name,563,79,83,wh,690);text('CHENGDU METRO    •    LINE 1',563,150,32,'#c9f5ff',640);text('↓',949,86,101,yl,100);
+      text(name,563,79,83,wh,690);text('地铁入口    •    METRO ENTRANCE',563,150,32,'#c9f5ff',640);text('↓',949,86,101,yl,100);
       ({rect,dot,text}=board('note','#f1eabf'));text('请留意站台空隙   MIND THE GAP',256,49,41,dk,496);
-      ({rect,dot,text}=board('tag',bl));text('成都地铁',192,62,66);text('CHENGDU METRO',192,133,32);
+      ({rect,dot,text}=board('tag',bl));rect(74,52,236,12,wh);
+      for(const x of [74,192,310]){dot(x,58,26,wh);dot(x,58,14,x===192?yl:bl)}
+      text('1 号线   LINE 1',192,132,43);
       for(let dir of sides){
         const term=String(dir>0?names.at(-1):names[0]),next=names[i+dir];
         ({rect,dot,text}=board('go'+dir,dk));
@@ -64,7 +66,7 @@
         for(let x=0;x<=768;x+=24)g.lineTo(x,267+j*55+Math.sin(x*.023+j)*26+Math.cos(x*.014-j)*34);
         g.lineTo(768,512);g.fill()}
       for(let j=0;j<27;j++){let h=22+(j*47)%89;art.rect(j*30,512-h,23,h,'#0c345c');for(let k=0;k<h-6;k+=17)art.rect(j*30+4,512-h+k+4,12,4,'#ffdb87')}
-      art.text('雪 山 下 的 公 园 城 市',45,64,45,wh,665,'left');art.text('CHENGDU    /    01',45,123,27,'#a4e5fc',340,'left')
+      art.text('晴 天 去 看 雪 山',45,64,45,wh,665,'left');art.text('SNOW PEAKS    /    01',45,123,27,'#a4e5fc',340,'left')
    }
    const states={};
    function screens(s){
@@ -75,7 +77,7 @@
        states[dir]=memo+status;
        const terminal=(dir===1?s.names?.at(-1):s.names?.[0])||'1 号线',next=s.names?.[s.i+dir];
        const {g,dot,text,rect}=board('monitor'+dir,'#071724');
-       rect(0,0,768,64,'#003d73');text('成都地铁    CHENGDU METRO',22,33,29,wh,490,'left');
+       rect(0,0,768,64,'#003d73');text('到站信息    TRAIN STATUS',22,33,29,wh,490,'left');
        text('LINE  1',736,33,26,'#8fe5ff',199,'right');
        dot(85,156,55,bl);text('1',85,151,84);text('往 '+terminal,172,154,64,wh,557,'left');
        rect(35,235,698,3,'#507485');

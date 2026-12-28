@@ -80,13 +80,13 @@ const Online=(()=>{
      root.innerHTML='<div id="onNames"></div><button type="button" id="onMobile" hidden aria-label="打开手机"></button><div id="onLink" hidden></div>';
      root.append(GameTips.feed());document.body.append(root);
      $('onMobile').onclick=()=>home();
+     $('onWalletHud').onclick=()=>{if(me)wallet();else if(soloUser())localWallet()};
      addEventListener('resize',cityMail.align);
      document.addEventListener('visibilitychange',cityMail.pause);
      addEventListener('keydown',captureKey,true)
    }
    if(hosted){
      streetChat.init();
-     $('onWalletHud').onclick=()=>wallet();
      $('streetTask').onclick=()=>{const p=FieldNet.goal();if(p?.task==='driver')openAtlas(MotorNet.driver.route.d.id);else if(p?.indoor)notice(p.label);else if(p?.task)locate(p,p.label)};
      for(const key of ['keydown','pointerdown','pointermove','wheel','touchstart'])addEventListener(key,e=>{if((me||locker)&&e.isTrusted&&!e.repeat)input=true},{capture:true,passive:true});
      document.addEventListener('visibilitychange',()=>{if(cityLink&&document.hidden)position(true);presence()},true);

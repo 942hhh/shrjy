@@ -20,9 +20,10 @@
          r.B.a?.getY(r.k),r.B.a?.getZ(r.k),r.B.a?.getW(r.k))
    }
  }
- function pocket(list){
+ function pocket(list,owner){
    const lo=[1e5,1e5,1e5],hi=[-1e5,-1e5,-1e5];
-   for(const r of list){
+   for(let j=0,n=owner?rowCount(owner):list.length;j<n;j++){
+      const r=owner?readDraw(owner,j):list[j];
       const e=originalElements(r);
       for(let i=0;i<3;i++){
          const d=.5*(abs(e[i])+abs(e[i+4])+abs(e[i+8]));

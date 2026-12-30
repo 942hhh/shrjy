@@ -69,7 +69,7 @@
    return '<section class="onPhone'+(main?' ds-desktop':'')+'" role="dialog" aria-label="'+esc(title)+'">'+
     (main?'<div class="ds-wallpaper" aria-hidden="true">'+wallpaper+'</div>':'')+deviceBar()+
     '<header'+(main?' hidden':'')+'><button type="button" id="onHome" aria-label="返回">'+pauseIcon('back')+'</button><strong>'+esc(title)+'</strong><button type="button" id="onHang" aria-label="关闭手机">×</button></header><div id="onContent">'+body+'</div>'+
-    '<footer'+(main?' hidden':'')+'><span>成都</span><span><span id="onPing">'+(me?round(ping)+' ms':window.parkLanguage.en?'Solo':'单人')+'</span>　<span id="onCloseHint">'+closeHint()+'</span></span></footer>'+
+    '<footer'+(main?' hidden':'')+'><span>成都</span><span><span id="onPing">'+(me?round(ping)+' ms':'单人')+'</span>　<span id="onCloseHint">'+closeHint()+'</span></span></footer>'+
     '<button class="ios-homebar" type="button" aria-label="'+(main?'收起手机':'手机桌面')+'"></button><div id="onAlert" role="status" hidden></div></section>'+
     '<div class="ios-dismiss">'+hint+'</div>'
  }
@@ -130,7 +130,10 @@
    return cancel
  }
  function phone(page,body,back=null){
-   if(!me&&!soloUser())return;
+   // Only Settings exists on the launch screen. There is no street
+   // account, mailbox or player inventory until a mode is chosen.
+   const launch=guard?.awaitStart&&hosted&&page==='游戏设置';
+   if(!launch&&!me&&!soloUser())return;
    cityMail.hide();
    const opening=gate!=='phone';
    if(opening)parked={viewport:innerWidth,rect:$('onMobile').getBoundingClientRect()};
@@ -144,8 +147,13 @@
    openSheet('phone',phoneMarkup(title,main,body));
    const panel=$('onContent').parentElement;
    $('onHome').onclick=()=>backHome?backHome():home();$('onHang').onclick=close;
-   panel.querySelector('.ios-homebar').onclick=main?close:home;
-   $('onNotch').onclick=()=>messages();
+   const bar=panel.querySelector('.ios-homebar');
+   bar.onclick=main||launch?close:home;
+   if(launch){
+     bar.setAttribute('aria-label',UI.text('返回模式选择'));
+     $('onNotch').disabled=true;
+     $('onNotch').setAttribute('aria-hidden','true')
+   }else $('onNotch').onclick=()=>messages();
    if(!phoneWatch){
      phoneWatch=new MutationObserver(phoneNotice);
      phoneWatch.observe($('onLink'),{attributes:true,attributeFilter:['hidden'],childList:true});
@@ -165,7 +173,12 @@
  }
  function close(){
    if(gate!=='phone')return;
-   phoneLeaving();liftPhone($('onContent')?.parentElement,true);
+   phoneLeaving();
+   if(guard?.awaitStart){
+     title=drawer='';backHome=null;
+     return openMenu('main','page-settings')
+   }
+   liftPhone($('onContent')?.parentElement,true);
    title=drawer='';backHome=null;pauseParent='';hudPause=false;resumeGame();presence()
  }
  function homeMarkup(u){

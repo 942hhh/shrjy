@@ -32,10 +32,11 @@ function southGate(x,z){
      const edge=z+s*.328,Y=top(u);
      box(x+u,edge,1.64,.062,Y-1.01,Y-.42,0x343130);
      box(x+u,edge,1.81,.29,Y-1.1,Y-1.02,stonework);
-     if(!i){
-       sign('南 大 门',x,Y-2.26,edge+s*.045,2.23,.69,cream,s>0?0:PI);
-       sign('东 郊 记 忆',x,Y-1.57,edge+s*.045,1.88,.48,cream,s>0?0:PI)
-     }
+     const w=i?2.36:3.21,base=Y-2.76;
+     const F=facade(x+u,edge,0,0,s>0?0:2);
+     F.piece(0,.118,w,.13,base,Y-1.314,0x982924);
+     F.line(0,.195,w,base,.089,0xffb348,light);
+     discPrint(F,0,.211,base+.761,.497,0xfac476,0xa83d26)
    }
  }
  rod([x-28,top(-28)+.11,z],[x+28,top(28)+.11,z],.31,iron)
@@ -160,7 +161,7 @@ function* boilerLane(){
    for(const s of [-1,1])block(x,z+s*3.42,.39,.49,.08,5.89,iron);
    block(x,z,.32,7.38,2.57,5.72,rust,masonry);
    const F=facade(x,z,.32,7.38,3);
-   F.name('27 号楼',0,.038,4.17,5.93,1.39,lemon);
+   stencil(F,0,.038,4.17,5.93,1.39,lemon,2);
    F.line(0,.041,7.08,2.82,.09,warm,light)
  });
  yield;
@@ -174,7 +175,7 @@ function* boilerLane(){
    diskHit(x,z,2.51,10.33,16.83);
    box(x,z,.436,.436,6.25,9.56,iron);
    box(x,z+3.3,4.16,.21,4.16,5.69,iron);
-   sign('光 影 街',x,4.92,z+3.436,3.42,.978,cream)
+   stencil(facade(x,z+3.436,0,0,0),0,0,4.92,3.42,.978,cream,3)
  });
  pipeRack(15309,1,77.5,65,half,7.86,[-30,-4.4,15,24.5]);
  pipeRack(44,-69,118,114,0,6.45,[-51,-33,-16,1,18,35,52]);

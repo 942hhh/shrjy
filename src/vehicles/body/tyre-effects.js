@@ -86,7 +86,7 @@ const stamps=(()=>{
     const side=(-sx*dx+sz*dz)/r,seen=clamp((side-.067)*1.42);
     if(seen<.018&&!roof)return;
     const h=id===16?.618:1+(id===8||id===14?.38:id===13?.23:0);
-    trs(K,c.x,c.y+(c.heave||0),c.z,1,1,1,-(c.a||0),c.pitch||0,c.roll||0);
+    trs(K,c.x,(id===47?Tyres.bodyY(c)+pavingLift(c):c.y)+(c.heave||0),c.z,1,1,1,-(c.a||0),c.pitch||0,c.roll||0);
     for(const j of both){
        const state=lampPower(c,hp,j,false);
        if(state<=0&&!roof)continue;
@@ -137,7 +137,11 @@ const stamps=(()=>{
        let x=j*f.track*.5;
        if(bike){if(j>0)break;x=0}
        const w=small*clamp((f.tyre||.238)*3.15,.74,1.287);
-       for(let end of both)put(x,f.axle*.5*end,w,small*f.r*3.04,0x050916,0,.55*fade);
+       if(id===47){
+          // One wider contact footprint spans each pair of rear tyres.
+          put(x,f.axle*.5,w,f.r*3.04,0x050916,0,.55*fade);
+          put(j*.77,-f.axle*.5,w+.204,f.r*3.04,0x050916,0,.55*fade)
+       }else for(let end of both)put(x,f.axle*.5*end,w,small*f.r*3.04,0x050916,0,.55*fade);
        // The stamp's second coordinate is forward, opposite to body Z.
        if(id===39)put(x,-1.36,w,f.r*3.04,0x050916,0,.55*fade);
        if(!ours)continue;

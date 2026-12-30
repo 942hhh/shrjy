@@ -58,10 +58,11 @@
  }
  // No WebGL context, network admission or world exists at this point.
  // Keep this picker keyboard and controller accessible without the game loop.
- let choice='',nextMode,constructing=false,baseReady=false,resolveWorld,scheduledAt=0,padSlot=-1;
+ let choice='',nextMode,constructing=false,baseReady=false,everReady=false,resolveWorld,scheduledAt=0,padSlot=-1;
  let built=new Promise(done=>resolveWorld=done);
  function cover(view){
   const splash=$('splash');
+  if(splash.dataset.stage==='error'&&window.parkStartIssue?.code==='context-lost')return;
   splash.hidden=view==='street'||view==='options';splash.dataset.stage=view;
   document.body.classList.toggle('inTransit',view==='options');
   document.body.classList.toggle('streetLoading',view==='loading')
@@ -106,44 +107,25 @@
    function move(delta){
     const list=buttons();list[(Math.max(0,list.indexOf(document.activeElement))+delta+list.length)%list.length].focus()
    }
-   // Graphics budgets are fixed once pick() resolves, including when
-   // opening the full controls. Let phones choose before allocating WebGL.
-   let inSettings=false;
-   function showSettings(open){
-    inSettings=open;
-    const panel=el.querySelector('.pausePanel');
-    panel.innerHTML=open?'<div class="modeSelect launchSettings"><header class="modeHeading"><span>守护天府</span><h2 id="pauseTitle">游戏设置</h2></header>'+
-     '<div class="launchQuality"><button type="button" class="uiAlt" data-go="lite" aria-pressed="'+window.parkMemorySaver+'"><span>轻量模式</span><b>'+(window.parkMemorySaver?'开':'关')+'</b></button>'+
-     '<p role="status">降低画面清晰度，减少内存占用。本次启动生效。</p></div>'+
-     '<button class="uiAlt" type="button" data-go="more-settings">更多游戏设置</button>'+
-     '<button class="uiAlt" type="button" data-go="page-main">返回模式选择</button>'+
-     document.querySelector('#splash [data-language]').outerHTML+'</div>':picker();
-    if(window.parkLanguage.en)UI.refresh(panel);
-    panel.querySelector(open?'[data-go=lite]':'[data-go=page-settings]').focus({preventScroll:true});
-    markPad(padSlot)
-   }
    function choose(e){
     const b=e.target.closest('[data-go]');if(!b||!el.contains(b)||choice)return;
     e.preventDefault();
     if(b.dataset.go==='credits')return showCredits(b);
-    if(b.dataset.go==='page-settings'&&window.parkMobileDevice)return showSettings(true);
-    if(inSettings){
-     if(b.dataset.go==='page-main')return showSettings(false);
-     if(b.dataset.go==='more-settings')return finish('page-settings');
-     if(b.dataset.go==='lite'){
-      window.parkMemorySaver=!window.parkMemorySaver;
-      if(window.parkMemorySaver)window.parkStep?.('liteManual');
-      b.setAttribute('aria-pressed',window.parkMemorySaver);
-      b.querySelector('b').textContent=window.parkMemorySaver?'开':'关';
-      UI.write(b.nextElementSibling,window.parkMemorySaver?'已开启。本次进入游戏时降低画质，减少内存占用。':'已关闭。本次进入游戏时按设备性能调整画质。');
-      if(window.parkLanguage.en)UI.refresh(b)
-     }
-     return
-    }
     if(b.classList.contains('modeEntry'))chooseMode(b,()=>finish(b.dataset.go),true);
     else finish(b.dataset.go)
    }
+   // A matching native GPU exit can reopen the same solo loading cover
+   // once. Do not replay a button click, account action or mode selection.
+   if(!soloOnly&&window.parkPicture?.recovered)window.parkDesktop?.onSoloGraphicsReady?.(accept=>{
+    const button=$('playNow');
+    if(choice||el.hidden||!button||document.activeElement!==firstMode())return;
+    const enter=()=>{
+     if(!choice&&!el.hidden&&button.isConnected){accept();finish('resume')}
+    };
+    if(window.parkViewport)window.parkViewport.enter(button,enter);else enter()
+   });
    function finish(mode){
+    window.parkDesktop?.onSoloGraphicsReady?.(null);
     choice=mode;
     el.removeEventListener('click',choose);removeEventListener('keydown',keyboard);removeEventListener('pointerdown',point,true);cancelAnimationFrame(frame);
     el.hidden=true;el.replaceChildren();el.onpointerdown=null;
@@ -152,7 +134,6 @@
    function keyboard(e){
     point();
     if(e.target.tagName==='INPUT'||e.target.closest('#streetAccount,a[href]'))return;
-    if(inSettings&&e.code==='Escape'){e.preventDefault();showSettings(false);return}
     if(['ArrowDown','ArrowUp'].includes(e.code)){e.preventDefault();move(e.code==='ArrowDown'?1:-1)}
     if(e.code==='Enter'&&e.target.tagName!=='BUTTON'){e.preventDefault();firstMode()?.click()}
    }
@@ -171,7 +152,7 @@
      const p=pads[i],press=k=>p.buttons[k]?.pressed;
      const dir=press(12)||press(14)||press(4)||p.axes[1]<-.6||p.axes[0]<-.6?-1:
       press(13)||press(15)||press(5)||p.axes[1]>.6||p.axes[0]>.6?1:0;
-     const panel=globalThis.parkTap&&$('tapGamePanel'),credits=$('modeCredits'),act=press(0)||press(9),back=press(1)&&(inSettings||credits||panel);
+     const panel=globalThis.parkTap&&$('tapGamePanel'),credits=$('modeCredits'),act=press(0)||press(9),back=press(1)&&(credits||panel);
      if(panel){
        const choices=[...panel.querySelectorAll('button')],k=choices.indexOf(document.activeElement);
        if(!held&&back)panel.close();
@@ -183,7 +164,6 @@
       if(!held&&(back||act))credits.close();
       held=!!(act||dir||back);frame=requestAnimationFrame(pad);return
      }
-     if(!held&&back)showSettings(false);
      if(!held&&dir)move(dir);
      if(i!==padSlot||!held&&dir)markPad(i);
      if(!held&&!back&&act&&el.contains(document.activeElement))document.activeElement.click();
@@ -300,7 +280,7 @@
    if(p>=92)return checkpoint(7);
    if(p>=91)return checkpoint(6)
  }
- function builtCity(){baseReady=true;checkpoint(passes.length);constructing=false;for(const k of activeEvents)removeEventListener(k,activeInput,true);resolveWorld()}
+ function builtCity(){everReady=baseReady=true;checkpoint(passes.length);constructing=false;for(const k of activeEvents)removeEventListener(k,activeInput,true);resolveWorld()}
  // A fresh promise is required for each reconstruction. A fast second
  // login may already have a welcome while the previous city is retiring.
  function rebuild(){
@@ -317,4 +297,5 @@
   })
  }
  const api={get soloPreset(){return soloPreset},waitForLogin,allowBuild,inputPending,checkpoint,cityPass,entryProgress,onNetwork,report,get spawn(){return spawn},pick,takePad,picker,showCredits,chooseMode,accountMenu,esc,names,colors,skins,avatar,cover,game,start,settings,yieldToUI,settle,slice,rebuild,get built(){return built},builtCity,
+  get initialSolo(){return hosted&&!soloOnly&&!everReady&&constructing&&choice==='resume'},
   begin(){constructing=true;if(hosted)for(const k of activeEvents)addEventListener(k,activeInput,{passive:true,capture:true})},get loading(){return constructing},get ready(){return baseReady},get mode(){return choice},get pending(){return !!nextMode}}

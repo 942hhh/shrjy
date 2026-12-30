@@ -43,12 +43,13 @@ function* centralWalk(){
  }
  bench(153,195,half);
  walk(114,14,114,235,3.28);
- for(const z of [48,94,136,172,233]){
-   ribbon(66,z,165,z+.27,2.73,0xa3947c);
+ const routes=[48,94,136,172,233];
+ ribbonJunction([
+   ...[66.4,164].map(x=>[x,13,x,235,2.78,0xbdac96]),
+   ...routes.map(z=>[66,z,165,z+.27,2.73,0xa3947c])
+ ]);
+ for(const z of routes){
    bikes(89,z===172?170:z+1.97,0,5,z===136?0xdf9146:0x26798c)
- }
- for(const x of [66.4,164]){
-   ribbon(x,13,x,235,2.78,0xbdac96)
  }
  for(const z of [17,72,112,194]){
    shrubs(83,z,101,z,7,.85);

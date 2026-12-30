@@ -26,6 +26,7 @@ function atlasFare(chart,en,hiring,guideTo){
      const r=el.getBoundingClientRect();
      return [r.left-base.left-5,r.top-base.top-5,r.right-base.left+5,r.bottom-base.top+5]
    });
+   for(const [l,t,width,height] of view.edges||[])boxes.push([l-4,t-4,l+width+4,t+height+4]);
    for(const tip of document.querySelectorAll('#onToasts>div')){
      const r=tip.getBoundingClientRect();
      if(r.width&&r.height)boxes.push([r.left-base.left-4,r.top-base.top-4,r.right-base.left+4,r.bottom-base.top+4])
@@ -43,9 +44,14 @@ function atlasFare(chart,en,hiring,guideTo){
    }
    tryBox(u-width/2,v-height-25);tryBox(u-width/2,v+25);
    tryBox(u+23,v-height/2);tryBox(u-width-23,v-height/2);
-   if(!best)for(let i=0;i<boxes.length;i++){
-     const [l,t,r,b]=boxes[i];
-     for(const a of [u-width/2,l-width,r,6,w-width-6])for(const y of [t-height,b,v+24,v-24-height])tryBox(a,y)
+   if(!best){
+     // The notch can constrain x while a completely different control
+     // constrains y. Try their intersections only on a crowded chart.
+     const xs=[u-width/2,u+24,u-width-24,6,w-width-6],ys=[v-height/2,v+24,v-24-height,6,h-height-6];
+     for(const [l,t,r,b] of boxes){
+       xs.push(floor(l-width),ceil(r));ys.push(floor(t-height),ceil(b))
+     }
+     for(const a of xs)for(const y of ys)tryBox(a,y)
    }
    if(!best)return hide();
    const {left,top,dx,dy,gap}=best;

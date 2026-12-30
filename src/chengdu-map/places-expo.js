@@ -47,7 +47,7 @@
      }
      for(const j of [0,44])quad(roof(j,0),roof(j,1),roof(j,1,-4.7),roof(j,0,-1.1),metal);
      hit(-17,0,98,441,24.5,29.42);
-     screen('天府国际会议中心',-51.62,18.78,0,35,3.37,half,0x543a2c,0xffdfa0);
+     screen('~rings',-51.62,18.78,0,35,3.37,half,0x543a2c,0xffdfa0);
      fine(()=>{
        for(let j=-17;j<=17;j++){
          const z=j*11.17+5.57;
@@ -112,9 +112,11 @@
    for(let i=0;i<4;i++)hall(-268+143*i,277,142,192,0,24.5+i*1.21);
    // Xiamen Road is below the site. Take the street-level plaza all
    // the way to the west kerb and to the two nearby station entrances.
-   approach([[-410,120],[-365,120],[-311,120]],23,0xc6c4ba,.064);
+   const link=[[-410,120],[-365,120],[-311,120]];
+   surfaceRibbon(link,23,0xc6c4ba,.064);
+   reserveApproach(link,23);
    for(const k of [-1,1]){
-     ribbonWalk([[-399,120+k*31],[-370,120+k*28],[-329,120+k*27],[-309,120+k*27]],6,0xe4d6b9,.066);
+     surfaceRibbon([[-399,120+k*31],[-370,120+k*28],[-329,120+k*27],[-309,120+k*27]],6,0xe4d6b9,.066);
      for(let j=0;j<5;j++){
        const x=-390+j*16,z=120+k*19;
        lampPost(x,z,6.8);
@@ -136,23 +138,25 @@
        const ay=atan2(B[2]-A[2],B[0]-A[0]);
        hit((A[0]+B[0])/2,(A[2]+B[2])/2,hypot(A[0]-B[0],A[2]-B[2])+.3,2.1,0,min(A[1],B[1]),ay)
      }
-     screen('中国西部国际博览城',127.7,24.6,116,54,5.4,half,0x1f5483,cream);
+     screen('~prism',127.7,24.6,116,54,5.4,half,0x1f5483,cream);
    });
    for(let j=0;j<3;j++){
      const z=94+j*27;
-     walk(-130,z,365,23,0xc6c4ba);
+     tilePlaza([[-130,z,365,23,0xc6c4ba]]);
      for(let k=0;k<6;k++)lampPost(-279+k*47,z+11.6,6.7)
    }
    hedgeLine(-306,-92,-306,69,13,8.3);
    hedgeLine(-274,51,-162,51,9,7.5);
    // The public forecourt widens at the centre. A row of masts,
    // twin reflecting basins and several aisles lead to the glass throat.
-   ribbonWalk([[-329,-144],[-242,-64],[-145,44],[-97,77],[-30,107],[118,119]],28,0xc6c1b4);
-   ribbonWalk([[-329,166],[-224,166],[-56,166],[40,153],[117,119]],25,0xc6c2b3);
-   ribbonWalk([[-265,-93],[-260,-52],[-244,-17],[-199,24],[-133,41],[-84,71]],5.5,0xc5ad8a);
+   ribbonCrossings([
+     [[[-329,-144],[-242,-64],[-145,44],[-97,77],[-30,107],[118,119]],28,0xc6c1b4],
+     [[[-329,166],[-224,166],[-56,166],[40,153],[117,119]],25,0xc6c2b3],
+     [[[-265,-93],[-260,-52],[-244,-17],[-199,24],[-133,41],[-84,71]],5.5,0xc5ad8a]
+   ]);
    for(let j=0;j<3;j++){
      const x=-210+j*87;
-     ribbonWalk([[x,165],[x,33],[x-34,12]],4.7,0xc8b598,.079)
+     surfaceRibbon([[x,165],[x,33],[x-34,12]],4.7,0xc8b598,.079)
    }
    for(let j=0;j<12;j++){
      const x=-270+20*j;
@@ -160,7 +164,9 @@
      box(x+1.45,72,3,.11,10.1,13.2,[0x275b92,0xd56e32,0xe3ab31,0x3a9982][j%4],light);
      if(j%2)lampPost(x,176,7)
    }
+   const plazaStart=target.i.length;
    ring(-250,-13,.081,0,51,0xc6bdac,paver,40,.98);
+   pavingHeight.remember(model,target,plazaStart);
    for(const [x,z,r] of [[-250,-13,25.2],[-94,48,19.3]]){
      ring(x,z,.136,.06,r+2,0xdfdbca,paver,30);
      ring(x,z,.153,.02,r,0x4498a8,water,30);

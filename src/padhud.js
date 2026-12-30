@@ -27,11 +27,16 @@ const PadHud=(()=>{
  };
  function menuHint(){
    const mode=gate==='pause'?gate+pausePage:gate==='auth'&&$('onGo')?'welcome':gate||'panel';
-   const compact=innerWidth<=760,cacheKey=mode+compact;
+   const compact=innerWidth<=760,en=mode==='map'&&window.parkLanguage.en;
+   const fare=mode==='map'&&atlasView?.fare,travel=fare&&$('travelBtn')&&!$('travelBtn').hidden;
+   const ride=fare?.shown&&$('atlasFare')?.dataset.ride;
+   const cacheKey=mode+compact+en+!!fare+!!travel+ride;
    if(cacheKey===lastMenu&&!ribbon.hidden)return;
    lastMenu=cacheKey;
-   const str=mode==='map'&&atlasView?.fare&&$('travelBtn')&&!$('travelBtn').hidden?
-       (window.parkLanguage.en?'↑ ↓ Place　A Travel　R3 Ride　X Pin　Y View　B Back':'↑ ↓ 地点　A 传送　R3 叫车　X 标记　Y 预览　B 返回'):
+   const action=ride==='navigation'?(en?'Route':'导航'):ride==='change'?(en?'Change':'改终点'):ride==='valet'?(en?'Driver':'代驾'):(en?'Ride':'叫车');
+   const str=travel?(en?'↑ ↓ Place　A Travel　R3 '+action+'　X Pin　Y View　B Back':'↑ ↓ 地点　A 传送　R3 '+action+'　X 标记　Y 预览　B 返回'):
+       fare?(en?'↑ ↓ Place　← → Filter　LT / RT Zoom　A '+action+'　X Pin　Y View　B Back':'↑ ↓ 地点　← → 分类　LT / RT 缩放　A '+action+'　X 标记　Y 预览　B 返回'):
+       en?'↑ ↓ Place　← → Filter　LT / RT Zoom　A Travel　X Pin　Y View　B Back':
        mode==='welcome'?'方向键 选择　A 确认进入　B 返回':
        compact&&mode==='mahjong'?'A 选牌　X 推荐　Y 换或出　RT 过　B 退出':
        compact&&mode==='landlord'?'A 选牌　X 提示　Y 出牌　RT 过　B 退出':
@@ -108,7 +113,10 @@ const PadHud=(()=>{
    $('atlasQuick').title=on?'城市地图 View':'城市地图 M';
    $('helpGuard').title=on?'暂停 Menu':'暂停 H';
    if(gate==='pack')pressText($('packStatus'),on?'A 使用　X 交换　Y 操作　B 返回':touchUI?'轻点使用，按住拖动换位':'点击使用，拖动换位');
-   if(gate==='map')pressText($('mapFine'),on?'虚线为最后一段步行':touchUI?'点选地标  ·  虚线为最后一段步行':'方向键切换  ·  M 返回  ·  虚线为最后一段步行');
+   if(gate==='map'){
+     pressText($('mapFine'),on?'虚线为最后一段步行':touchUI?'点选地标  ·  虚线为最后一段步行':'方向键切换  ·  M 返回  ·  虚线为最后一段步行');
+     atlasView?.draw()
+   }
    if($('metroExit'))pressText($('metroExit'),on?'B　出站 ↑':'Q　出站 ↑');
    syncLook();cup()
  }

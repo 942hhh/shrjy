@@ -82,6 +82,7 @@ const Pack=(()=>{
  const selected=g=>AutoEquip.held(g)||(g.slot===4?activeOrb(g):g.slot===5&&g.planPick?'plan-'+g.planPick:g.slot===0?'path-'+g.path:g.slot===8?'car-'+g.stockPick:g.slot===7?'car-4':'slot-'+g.slot);
  function heldStatus(g,id){
     const item=details(g,id);
+    if(id==='plunger-0')return [item[0],item[1],'∞',item[3],txt('挥打','Swing')];
     if(id==='skewer-0'||id.startsWith('tofu-'))return [...item.slice(0,4),txt('吃掉','Eat')];
     const action=id.startsWith('reserve-')?txt('查看','Inspect'):id==='slot-6'||id==='wear-med'||id==='meal-0'?txt('使用','Use'):txt('穿戴','Wear');
     return [item[0],item[1],item[2],item[3],action]
@@ -89,6 +90,7 @@ const Pack=(()=>{
  function useCarried(g,id){
     if(!g.packCells.includes(id))return;
     if(id==='skewer-0')return Skewer.swing(g);
+    if(id==='plunger-0')return Plunger.swing(g);
     if(id.startsWith('reserve-')){
        openBag();showInfo(g,g.packCells.indexOf(id));return
     }
@@ -97,6 +99,7 @@ const Pack=(()=>{
  function shortcut(g,id,verb){
     refresh(g);
     if(id==='skewer-0'&&AutoEquip.held(g)===id)return Skewer.controls(g);
+    if(id==='plunger-0'&&AutoEquip.held(g)===id)return Plunger.controls();
     const i=g.packCells.indexOf(id);
     if(AutoEquip.held(g)===id){
        const action=heldStatus(g,id)[4];
@@ -121,6 +124,7 @@ const Pack=(()=>{
  function describeItem(g,key){
     if(!key)return null;
     if(key==='skewer-0')return Skewer.detail(g);
+    if(key==='plunger-0')return Plunger.detail(g);
     if(key.startsWith('tofu-'))return Tofu.detail(g,key.slice(5));
     if(key===skateKey)return ['skate',txt('滑板','Skateboard'),g.rushMode?'∞':Number(hasSkate(g)),'#d4dbe4',
        txt('在前方空地放下，走近滑板即可互动','Place on clear ground ahead. Walk up to interact.'),
@@ -204,6 +208,7 @@ const Pack=(()=>{
     }
     if(id&&AutoEquip.held(g)!==id)AutoEquip.cancel();
     if(id==='skewer-0')return Skewer.hold(g);
+    if(id==='plunger-0')return Plunger.hold(g);
     if(id?.startsWith('tofu-')){
        Tofu.eat(g,id.slice(5));
        if(!Online.active&&gate==='pack')redraw(g);

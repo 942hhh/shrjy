@@ -55,7 +55,8 @@ const cityMail=(()=>{
    garden:1671,cheer:1647,gym:1646,screen:1680,sphere:1675,panda:[1730,1731,1732],
    uestc:[1682,1683],scu:[1684,1685,1686],shift:'parking',subway:'metro',service:'shop',trip:'race',wash:'wash',shore:'fish'};
  let account=null,owner=null,last=null,until=null,popup=null;
- const group={id:'group'};
+ const group={id:'group'},invite={id:'feedbackInvite'};
+ let inviteEnd=0;
  const groupAvailable=()=>!globalThis.parkTap&&typeof playerGroupQr==='string'&&!!playerGroupQr;
  let groupWait=3000,groupEnd=0;
  const waiting=[],receipts=new Set();
@@ -101,7 +102,7 @@ const cityMail=(()=>{
  }
  function reset(){
    hide();waiting.length=0;receipts.clear();account=owner=last=until=null;
-   groupWait=3000;groupEnd=0;
+   groupWait=3000;groupEnd=0;inviteEnd=0;
    quoted=quoteEnd=0;recruitIn=null;priorJob=-1
  }
  const entries=()=>me?life:soloUser();
@@ -126,9 +127,22 @@ const cityMail=(()=>{
  function count(){
    const v=entries();
    let total=groupAvailable()&&me&&v.groupInvite&&v.groupInvite!=='read'?1:0;
+   if(me&&v?.feedbackInvite&&v.feedbackInvite!=='read')total++;
    if(!v?.post)return total;
    for(const p of v.post)if(letters[p.i]&&visibleLetter(letters[p.i])&&!seen(p.i,v))total++;
    return total
+ }
+ function clearInvite(){
+   inviteEnd=0;
+   const i=waiting.indexOf(invite);
+   if(i!==-1)waiting.splice(i,1);
+   if(popup?.m===invite)hide()
+ }
+ function readInvite(){
+   clearInvite();
+   if(life.feedbackInvite!=='read'&&send({t:'life.feedbackInvite',key:life.key,status:'read'})){
+     life.feedbackInvite='read';updateLip(true)
+   }
  }
  function clearGroup(){
    const i=waiting.indexOf(group);
@@ -268,7 +282,7 @@ const cityMail=(()=>{
  function summary(m){
    const copy=mailPreview(m);
    const chars=Array.from(copy),cap=window.parkLanguage.en?58:26;
-   if(m===siegeLetter||m===group)return copy;
+   if(m===siegeLetter||m===group||m===invite)return copy;
    const brief=chars.slice(0,cap).join('').replace(/[，。、,. !！?？；\s]+$/u,'');
    return brief+'…'
  }
@@ -293,6 +307,7 @@ const cityMail=(()=>{
    if(m===siegeLetter&&m.shownAt==null){m.shownAt=performance.now();chime()}
    const el=document.createElement('section');
    const en=window.parkLanguage.en;
+   if(m===invite)el.setAttribute('data-feedback','');
    if(m===siegeLetter)el.setAttribute('data-siege','');
    el.id='streetMessage';el.setAttribute('role','status');
    el.innerHTML='<button type="button" class="sms-open"><span class="sms-title"><b>'+(en?'New message':'您有新短信')+'</b><small class="sms-release" translate="no"></small></span><span class="sms-text" translate="no">'+esc(summary(m))+'</span></button>'+
@@ -360,6 +375,7 @@ const cityMail=(()=>{
    if(v!==account){reset();account=v}
    const live=playingMail(now),span=last==null?0:now-last;
    last=live?now:null;
+   if(inviteEnd&&now>=inviteEnd)clearInvite();
    if(groupEnd&&now>=groupEnd){clearGroup();groupEnd=0}
    if(siegeLetter?.alert&&now-siegeLetter.shownAt>=9500)siegeLetter.alert=false;
    if(popup){
@@ -372,6 +388,14 @@ const cityMail=(()=>{
        const node=popup.el.querySelector('.sms-text'),value=summary(siegeLetter);
        if(node.textContent!==value){node.textContent=value;align()}
      }
+   }
+   // Nearby activity banners may stay up indefinitely. Temporarily move
+   // one aside, preserving its queue position and unread state.
+   if(live&&v.feedbackInvite==='new'&&!siegeLetter?.alert&&!siegeLetter?.fighting&&
+      (!popup||letters.includes(popup.m))&&!popup?.el.matches?.(':active')&&
+      send({t:'life.feedbackInvite',key:v.key,status:'shown'})){
+     hide();v.feedbackInvite='shown';inviteEnd=now+8000;
+     waiting.unshift(invite);chime()
    }
    showBubble()
    if(!live||until==null||span<=0||span>2000)return;
@@ -403,5 +427,6 @@ const cityMail=(()=>{
    phoneToast(window.parkLanguage.en?'This venue is unavailable.':'这个地点暂时去不了。')
  }
  return {reset,tick,restore,taxiQuote,receive,receipt,clearReceipt,delivered,seen,mark,count,dismiss,hide,pause,align,map,
+   get invite(){return me&&life.feedbackInvite},readInvite,
    get group(){return groupAvailable()&&me&&life.groupInvite},readGroup}
 })();

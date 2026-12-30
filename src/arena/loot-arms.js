@@ -54,14 +54,23 @@ const smallItems={
 // Wearable street pickups use the ground model in the same two-hand grip.
 const streetGrip=[.49,.211,.12];
 const gripStyle=id=>smallItems[id]||(id?.startsWith('street/')?streetGrip:null);
+const cupItem=item=>item?.id==='street/plunger'||item?.id==='plunger';
+function cupStroke(item,hero,o){
+ const street=item.id==='street/plunger';
+ const t=street?(hero?sim-(guard.plungerSwing??-10):o.strike>0?(.333-o.strike)*1.6:2):striking(item,hero,o);
+ return Plunger.stroke(t,hero&&(street?guard.plungerImpact:guard?.arenaPlungerImpact))
+}
 function firstSupply(item,ink,size){
- if(item.id==='street/skewer'){
-   const u=jab(sim-(guard.skewerSwing??-10)),s=.93*size;
+ const cup=cupItem(item);
+ if(cup||item.id==='street/skewer'){
+   const [u,press]=cup?cupStroke(item,true):[jab(sim-(guard.skewerSwing??-10)),0],s=(cup?.83:.93)*size;
    const y=-.24+.122*u+.006*sin(player.step)*clamp(player.speed*.14);
-   trs(grip,(.245-.154*u)*size,y,-.526-.22*u,s,s,s,-.05,-.22-1.12*u,.18+.18*u);
-   shapeAt(grip,item,ink);
+   const tuck=cup?clamp(hcam.aspect/.737,.58,1):1;
+   if(cup)trs(grip,(.258-.191*u)*size*tuck,y+.037*u,-.535-.265*u-.039*press,s,s,s,-.11+.17*u,-.59-.85*u,.112+.068*u);
+   else trs(grip,(.245-.154*u)*size,y,-.526-.22*u,s,s,s,-.05,-.22-1.12*u,.18+.18*u);
+   shapeAt(grip,item,ink,press);
    const palm=V(0,.071,0).applyMatrix4(grip);
-   const wrist=V(.344*size,-.39,-.18),joint=wrist.clone().lerp(palm,.57);
+   const wrist=V(.344*size*tuck,-.39,-.18),joint=wrist.clone().lerp(palm,.57);
    beam(wrist,joint,.127*size,player.palette||gold,0,ink);
    beam(joint,palm,.113*size,coal,0,ink);
    glove(trs(rig,palm.x,palm.y,palm.z,s,s,s,.43,.12,-.27),1,player.palette||gold,ink);
@@ -84,12 +93,15 @@ function firstSupply(item,ink,size){
  }
 }
 function shortPose(o,hero,body,item){
- if(item?.id==='street/skewer'){
-   const u=hero?jab(sim-(guard.skewerSwing??-10)):o.strike>0?jab(.333-o.strike):0;
+ const cup=cupItem(item);
+ if(cup||item?.id==='street/skewer'){
+   const [u,press]=cup?cupStroke(item,hero,o):[hero?jab(sim-(guard.skewerSwing??-10)):o.strike>0?jab(.333-o.strike):0,0];
    const stride=.14*sin(o.step||0)*clamp((o.speed||0)*.17);
-   trs(pivot,-.335+.194*u,.18+.17*u,.37+.312*u,1,1,1,.06,.145+1.33*u,-.19);
-   grip.multiplyMatrices(body,pivot);shapeAt(grip,item);
-   const style=People.of(o,hero,{},false),lod=People.detail(o,hero);
+   if(cup)trs(pivot,-.34+.174*u,.131+.221*u,.372+.261*u+.064*press,1,1,1,.09,.396+1.09*u,-.144);
+   else trs(pivot,-.335+.194*u,.18+.17*u,.37+.312*u,1,1,1,.06,.145+1.33*u,-.19);
+   const lod=People.detail(o,hero);
+   grip.multiplyMatrices(body,pivot);shapeAt(grip,item,null,press,lod>0);
+   const style=People.of(o,hero,{},false);
    for(const side of [-1,1]){
      const shoulder=V(side*.349,.34,0).applyMatrix4(body);
      const elbow=(side<0?V(-.389+.126*u,.057+.18*u,.115+.206*u):V(.375,.04,stride*.58)).applyMatrix4(body);

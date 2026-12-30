@@ -61,7 +61,9 @@
          const dx=t.x-x,dz=t.z-z,d=dx*dx+dz*dz;
          // Keep the coarse road and tower in the drawing list until
          // the whole replacement mesh is visible, even on a cold jump.
-         if(d>(r*tileSpan)**2||d<1290**2&&(!globalThis.parkDistricts||t.level||d<520**2))continue;
+         // A mobile setting can retire a detailed tile without any camera
+         // movement. Keep its fallback ready, but never draw both at once.
+         if(d>(r*tileSpan)**2||d<1290**2&&(d<520**2||!view&&(!globalThis.parkDistricts||t.level)))continue;
          const rank=d+(dx*m[8]+dz*m[10])*2240;
          active.push({t,d,rank});
          if(cache.get(t)?.coarse&&globalThis.parkDistricts?.loaded(t.i,t.j))waiting.push({t,rank});

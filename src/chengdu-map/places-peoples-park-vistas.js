@@ -126,8 +126,7 @@
  }
  function teaHouse(){
    const x=36,z=6;
-   walk(36,9,32,31,0xbdb4a3);
-   walk(55,18,20,15,0xb7ad9b);
+   tilePlaza([[55,18,20,15,0xb7ad9b],[36,9,32,31,0xbdb4a3]]);
    section(()=>{
      // Open four-bay tea court. Centre aisle continues to the boathouse.
      for(const s of [-1,1]){
@@ -318,7 +317,7 @@
      const a=(i-1.5)*PI/20,b=a+PI/20;
      function arc(t,z){return [p+1.37*cos(t),1.54+1.37*sin(t),z]}
      rod(arc(a,59.31),arc(b,59.31),.118,roofTile);
-     if(i>1&&i<22)for(const z of [58.73,59.27]){
+     if(i>1&&i<21)for(const z of [58.73,59.27]){
        const u=arc(a,z),v=arc(b,z);
        quad(u,[u[0],3.27,z],[v[0],3.27,z],v,0xe2d9be)
      }

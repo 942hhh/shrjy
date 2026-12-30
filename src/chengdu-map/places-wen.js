@@ -1,6 +1,6 @@
  // Wenweng Road. Preserve original road IDs and pedestrian access.
- // Only replace the five measured non-shop shells. The municipal road
- // builder is still the single authority for the surveyed through lanes and pedestrian bridge.
+ // Replace only the five measured shells without shops. The road builder
+ // still supplies the through lanes and pedestrian bridge.
  const wenLots=new Set([
    'l-44.-387.1p', // Reading hall
    'l-47.-390.0m','l-46.-392.39', // red tower, then the round-corner hotel

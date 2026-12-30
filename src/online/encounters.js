@@ -21,7 +21,7 @@ const FieldNet=(()=>{
    AutoEquip.cancel();
    if(guard)delete guard.streetAK;
    BossAtlas.reset();Hunt.reset();units=[];drops=[];sites=[];fallen=[];bag={};guns={};routes=[];homes=[];hospitals=[];vests=[];shopPage='loadout';askItem=null;
-   serial=lastTip=lastImpact=localShot=0;restPoint=false;queued.clear();clips.clear();asked.clear();receipts.clear()
+   serial=lastTip=lastImpact=localShot=nightTip=0;restPoint=false;queued.clear();clips.clear();asked.clear();receipts.clear()
  }
  function join(){
    reset();bag={ammo:{pulse:20},home:null,kills:0,parcels:0};
@@ -31,6 +31,7 @@ const FieldNet=(()=>{
    g.kit={rev:0,items:{},wear:{}};g.reserveAmmo={};g.unlocked={pulse:1};g.orbMode=g.orbFound=false;g.packNews=false;
    g.packCells[0]='slot-4';g.packCells[1]='path-pulse';g.restoreBelt=true;g.packOrder++;
    delete g.pendingGain;delete g.savedBelt;delete g.nextPick;delete g.specialStamp;
+   delete g.plunger;delete g.plungerRev;delete g.plungerRequest;delete g.plungerSwing;delete g.nextPlunger;
    g.packNoticed=new Set(g.packCells.filter(Boolean));syncUI()
  }
  function select(k,automatic=false){
@@ -152,10 +153,11 @@ const FieldNet=(()=>{
    el.scrollTop=y
  }
  const Hunt=createHunt(()=>units,send);
+ let nightTip=0;
  function sync(m){
    Hunt.update(m.targets,m.targetsHi);
    const old=new Map(units.map(n=>[n.id,n]));
-   units=m.units.map(([id,kind,x,y,z,a,hp,hit,owner,epoch,number,stop,meta])=>{
+   units=m.units.map(([id,kind,x,y,z,a,hp,hit,owner,epoch,number,stop,meta,night,windAt])=>{
      const fly=kind==='moth',height=fauna[kind][3];
      let ground=floorAt(x,y+.4,z,.34);
      if(!Number.isFinite(ground)||abs(ground-y)>4)ground=y;
@@ -165,6 +167,13 @@ const FieldNet=(()=>{
      const predict=owner===n.owner&&epoch===n.epoch&&n.number>number&&performance.now()-n.decision<450&&
        !stop&&hypot(x-n.tx,z-n.tz)<3;
      Object.assign(n,{hp,owner,epoch,stop});
+     if(night){
+       n.night=night;
+       if(windAt!==n.windAt){
+         n.windAt=windAt;
+         n.windTotal=max(.1,(windAt-Online.serverNow)/1000)
+       }
+     }
      if(!predict)Object.assign(n,{number,ground:y,tx:x,ty:dest,tz:z,ta:a});
      if(meta)BossView.sync(n,meta);
      return n
@@ -303,6 +312,17 @@ const FieldNet=(()=>{
       n.a+=ang(n.a,n.ta)*f;
       n.walk+=min(t*8,d*f*3)+t*(n.kind==='moth'?3.4:.24);
       n.spawn=max(0,n.spawn-t);n.hurt=max(0,n.hurt-t);
+      if(n.night){
+       // Keep a small orange cue until the next movement confirms the
+       // swing or the street's 350 ms input allowance has run out.
+       const left=n.windAt-Online.serverNow;
+       n.wind=n.windAt&&left> -350?min(n.windTotal,max(.04,left/1000)):0;
+        if(!gate&&Online.connected&&!Online.me.ride&&g.hp>0&&Online.serverNow>=nightTip&&
+           hypot(n.x-player.x,n.z-player.z)<34&&abs(n.ground-player.y)<5&&!(bag.shieldUntil>Online.serverNow)){
+          nightTip=Online.serverNow+140000;
+          Online.notice(window.parkLanguage?.en?'Night hunters · Dodge the orange flash or get in a vehicle':'夜行异兽出没 · 亮橙光时躲开，也可以上车避险')
+        }
+      }
       if(n.bounty)BossView.animate(n,t,d*f)
    }
    if(gate||!Online.connected||!g.hp)return;
@@ -587,12 +607,13 @@ const FieldNet=(()=>{
  // Four bits identify the weapon, seven carry pitch, and two carry the
  // melee/swim poses. Other people need no per-limb network updates.
  function pose(){
-   const held=!player.swim&&typeof Skewer!=='undefined'&&Skewer.held(guard)?15:
+   const held=!player.swim&&typeof Plunger!=='undefined'&&Plunger.held(guard)?14:
+     !player.swim&&typeof Skewer!=='undefined'&&Skewer.held(guard)?15:
      guard.slot===0&&tool===0&&!AutoEquip.held(guard)?1+poseGuns.indexOf(guard.path):0;
    const pitch=typeof BodyFacing!=='undefined'?BodyFacing.pitch(player):player.p;
    return held|(clamp(round(pitch*40+63),0,127)<<4)|(player.strike>.15||punchTime>.24?2048:0)|(player.swim?4096:0)
  }
- function weapon(bits){return (bits&15)===15?undefined:poseGuns[(bits&15)-1]}
+ function weapon(bits){return (bits&15)>=14?undefined:poseGuns[(bits&15)-1]}
  function meal(id,toppings){
    if(Online.arena||!Online.active||!Number.isInteger(bag.order))return false;
    if(send('buy',{kind:'meal',id,order:bag.order,...(toppings&&{toppings})}))return true;

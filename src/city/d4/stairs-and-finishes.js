@@ -90,10 +90,11 @@
        const stops=side===1?[[X,2],[X-3.35,3],[X+3.35,4]]:[[X,bank]];
        for(const [x,id] of stops){
          const z=22.145*side,d=local(b,x,z,front),w=side===1?3.35:4.326;
-         const spine=d.p(owner,'core',0,y+H*.5,-1.741,w-.008,H,2.901,0x46464b);
+         const head=H-(l===4?.15:0);
+         const spine=d.p(owner,'core',0,y+head*.5,-1.741,w-.008,head,2.901,0x46464b);
          for(const k of [-1,1]){
            const u=k*(w/2+1.213)/2;
-           const stile=d.p(owner,'wallInner',u,y+H*.5,-.133,w/2-1.213,H,.419,0xdbd6ca);
+           const stile=d.p(owner,'wallInner',u,y+head*.5,-.133,w/2-1.213,head,.419,0xdbd6ca);
            d.f(stile,k*(w/2-.036),y+1.934,.096,.033,3.849,.028,iron);
            d.f(stile,k*1.267,y+1.419,.106,.035,2.81,.041,white,7)
          }

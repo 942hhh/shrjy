@@ -28,7 +28,7 @@ function recycleWood(){
  const prune=arr=>{let n=0;for(let o of arr)if(!torn.has(o))arr[n++]=o;arr.length=n};
  const touched=new Set();
  for(let b of torn)for(let x=floor((b.x-.5)*.25);x<=floor((b.x+.5)*.25);x++)for(let z=floor((b.z-.5)*.25);z<=floor((b.z+.5)*.25);z++)touched.add(cellID(x,z));
- for(let k of touched)if(grid.has(k)){let arr=grid.get(k);prune(arr);if(!arr.length)grid.delete(k)}
+ for(let k of touched)if(grid.has(k)){let arr=grid.get(k);prune(arr);if(!arr.length)grid.delete(k);else grid.restore?.(k,arr)}
  prune(parts);prune(blocks);stat.changed=true
 }
 function makeBlock(hit,remove=false){

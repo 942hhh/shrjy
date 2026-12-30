@@ -35,8 +35,8 @@ const CeilingLight=(()=>{
      const m=trs(M(),x,y,z,w,h,d,a);
      o.draw.push({B:socket,k:m.clone(),m,c,t})
    };
-   if(o.type!=='floor'||o.dead||o.h>.82||min(o.w,o.d)<2.98||!o.draw.length)return;
-   const r=o.draw[0],m=originalElements(r),Y=o.y-.5*o.h;
+   if(o.type!=='floor'||o.dead||o.h>.82||min(o.w,o.d)<2.98||!rowCount(o))return;
+   const r=readDraw(o,0),m=originalElements(r),Y=o.y-.5*o.h;
    if(r.B!==stat||abs(m[1])+abs(m[4])+abs(m[6])+abs(m[9])>.008||abs(m[13]-o.y)>.21)return;
    if(court?Y< -4.5||Y> -3.04:Y<2.82||Y>456)return;
    let w=hypot(m[0],m[2]),d=hypot(m[8],m[10]);

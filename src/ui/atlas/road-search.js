@@ -8,8 +8,23 @@ const StreetFinder=(()=>{
  const aliases=new Map([['香奈',1803],['香奈广场',1803],['ogc',1804],['ogc国际',1804],['ogc国际中心',1804]]);
  for(const key of ['四中','4中','第四中学','石室中学','文翁校区','四中石室校区','shishi'])aliases.set(key,1647);
  for(const key of ['十四中','14中','14中学','第十四中学','蜀华校区','蜀华小区'])aliases.set(key,1646);
+ for(const key of ['七中','7中','第七中学','七中林荫','林荫校区','linyin'])aliases.set(key,81000240);
+ for(const key of ['天府七中','天府7中','天府第七中学'])aliases.set(key,81000245);
+ for(const key of ['玉林中学','成都玉林中学','玉林中学芳草','芳草校区','yulinhighschool','yulinfangcao'])aliases.set(key,81000300);
+ for(const key of ['玉林校区','玉林中学玉林','玉林东路11号','yulinhighschoolyulin'])aliases.set(key,81000301);
+ for(const key of ['紫荆校区','玉林中学紫荆','yulinzijing'])aliases.set(key,81000302);
+ for(const key of ['玉林东路','yulineastroad'])aliases.set(key,81000303);
+ for(const key of ['实业街','中同仁路','同仁居','shiyestreet','middletongrenroad'])aliases.set(key,81000251);
  // Distinguish the mall, the opposite corner screen and the street itself.
  for(const [id,words] of [
+   [1610,['in99','银泰in99','成都银泰中心in99','银泰中心','Chengdu Yintai Centre']],
+   [1612,['银杏廊园','Ginkgo Courtyard']],
+   [1614,['凯德天府','CapitaMall Tianfu']],
+   [1621,['来福士','成都来福士','Raffles City Chengdu','Raffles City']],
+   [1654,['苏宁广场','Chengdu Suning Plaza']],
+   [1661,['湾悦城','Chengdu Wanyue City']],
+   [1615,['火车南站','成都火车南站','成都南站','Chengdu South Railway Station']],
+   [1694,['火车北站','成都火车北站','成都站','Chengdu Railway Station']],
    [1961,['贺记','贺记蛋烘糕','贺记蛋烘糕理想大厦店','文庙西街1号','heji']],
    [1962,['时代学生','文具店','学生时代文具','文庙前街92号附1号','studentstationery']],
    [1963,['沙县全味小吃','沙县小吃','shaxian']],
@@ -20,7 +35,7 @@ const StreetFinder=(()=>{
    [1674,['春熙路','春熙路步行街','锦花广场','锦花灯','Jinhua Plaza']],[1675,['王府井','总府路','王府井百货','王府井大圆球']],
    [1676,['茂业','茂业百货']],[1677,['群光','群光广场']],[1678,['香槟广场']],[1679,['银石广场']],
    [1680,['盈嘉大厦','太古里大屏','裸眼3d','裸眼3d大屏']],[1681,['大慈寺']]
- ])for(const key of words)aliases.set(key,id);
+ ])for(const key of words)aliases.set(clean(key).replace(/^成都市?/,''),id);
  // Native names, short campus names and English map searches share one pin.
  for(const [id,words] of [
    [1682,['电子科技大学','电子科大','成电','成电清水河','成电新校区','电子科大新校区','电子科大清水河','电子科技大学清水河校区','清水河校区','UESTC Qingshuihe','Xiyuan Avenue']],
@@ -115,6 +130,7 @@ const StreetFinder=(()=>{
  alternate.set(1668,['彩虹桥','文翁路彩虹桥','锦江彩虹桥','通祠路彩虹桥','南河桥']);
  alternate.set(1669,['文翁路天桥','文翁路人行天桥','图书馆天桥','金盾路天桥']);
  const roadsByName=new Map([
+   ['beixingavenue','北星大道'],['beixingdadao','北星大道'],['chengdeavenue','成德大道'],
    ['g4215','蓉遵高速'],['成自泸','蓉遵高速'],['成自泸高速','蓉遵高速'],['成仁高速','蓉遵高速'],
    ['g76','厦蓉高速'],['成渝高速','厦蓉高速'],['g319','成简快速通道'],['成龙简快速路','成简快速通道'],
    ['g5','京昆高速'],['g318','沪聂线'],['天府国际机场高速','天府机场高速'],['筑蓉高速','天府机场高速'],['s3','天府机场高速'],

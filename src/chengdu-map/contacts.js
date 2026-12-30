@@ -6,7 +6,7 @@
    // A campus crossing does not require a neighbouring street tile.
    const campus=CDData.campusTop?.(x,z,limit);
    if(campus!=null)return campus;
-   const q=fine.get(cell(x,z));if(!q)return null;
+   const q=fine.get(cell(x,z));if(!q)return brt.floorAt(x,z,limit);
    let best=null,edge=1e7;
    for(const s of q.ways){
      if(s.y<=0&&s.dy<=0||!nearCurve(s,x,z,.04))continue;
@@ -14,6 +14,8 @@
      if(y<=0||y>limit+.004||end>min(s.half,2.2)||earth.cut(x,z,y))continue;
      if(best===null||(abs(best-y)>1.8?y>best:end<edge-.015||end<edge+.015&&y>best)){best=y;edge=end}
    }
+   const boarding=brt.floorAt(x,z,limit);
+   if(boarding!=null&&(best==null||best<boarding))return boarding;
    return best
  }
  function water(x,z){
@@ -50,7 +52,11 @@
      const top=CDData.campusTop?.(x,z,y+rise);
      if(top!=null)return top
    }
-   const q=fine.get(cell(x,z));if(!q)return null;
+   const q=fine.get(cell(x,z));
+   if(!q){
+     const walk=wheel?null:brt.floorAt(x,z,y+rise);
+     return walk!=null&&walk>=y-1.5?walk:null
+   }
    let best=null,score=1e5;
    for(const s of q.ways){
      const u=along(s,x,z),end=max(-u,u-s.len,0);
@@ -74,6 +80,14 @@
      const rank=wheel?diff*2.21+.34*lateral+end*.6:
        diff*.28+lateral+end*.26+max(0,diff-.365)*15;
      if(rank<score){score=rank;best=yy}
+   }
+   // The station lip sits above the painted road shoulder. Keep tires
+   // on the deck while allowing a step up onto the boarding platform.
+   if(!wheel&&z< -8100&&z> -17400){
+     const boarding=brt.floorAt(x,z,y+rise);
+     // A lower overlapping carriageway is a distinct support until
+     // the caller can step onto this side of the sloping platform.
+     if(boarding!=null&&boarding>=y-1.5&&(best==null||best<boarding&&boarding<=y+.42))return boarding
    }
    return best
  }
@@ -121,7 +135,13 @@
    for(let a=floor((x-r)/step);a<=floor((x+r)/step);a++)
      for(let b=floor((z-r)/step);b<=floor((z+r)/step);b++){
        const q=fine.get(id(a,b));if(!q)continue;
-       for(const s of q.ways)if(nearCurve(s,x,z,r+footWidth(s)))return false;
+       for(const s of q.ways){
+         if(nearCurve(s,x,z,r+footWidth(s)))return false;
+         if(s.k===4&&tianfuHead(s)&&across(s,x,z)>0){
+           const t=north-z;
+           if(t>=0&&t<=131&&nearCurve(s,x,z,r+tianfuApron(t)+.21))return false
+         }
+       }
        for(const s of q.water)if(nearCurve(s,x,z,r+2.1))return false
      }
    return true
@@ -133,7 +153,9 @@
    if(!q)return walk;
    for(const s of q.ways){
      if(!nearCurve(s,x,z,s.walkWidth??1.92)||abs(y-height(s,x,z))>=1.58)continue;
-     if(s.r.kind==='pedestrian'){
+     // Pavers sit on the actual support plane, with no elevated asphalt.
+     // Let the transverse street take priority at the mouth of the lane.
+     if(s.r.kind==='pedestrian'||CDTerrain.gardenWay(s)){
        if(nearCurve(s,x,z,.04))walk='stone';
      }else if(nearCurve(s,x,z,.04))return 'asphalt';
      else if(courtLane(s,x,z,.05))return 'asphalt';
@@ -187,6 +209,8 @@
      if(!embedded(x,z))return false
    }
    if(earth.blocked(x,y,z,r,h,step))return true;
+   const gateRail=brt.fenceHit(x,y,z,r,h,step,contact===2);
+   if(gateRail)return gateRail;
    ensureLots(x,z);
    const q=fine.get(cell(x,z));if(!q)return false;
    for(const p of q.piers)if(y+h>-.05&&y+step<p.h&&(x-p.x)**2+(z-p.z)**2<(p.w+r)**2&&!p.prop?.dead)return contact&&p.prop||true;
@@ -249,6 +273,10 @@
      if(earth.active){
        const a=earth.ray(id(i,j),o,d,limit);
        if(a){hit=a;limit=a.d}
+     }
+     if(j<=-126&&j>=-272){
+       const stop=brt.rayAt(id(i,j),o,d,limit);
+       if(stop){hit=stop;limit=stop.d}
      }
      if(q){
        for(const s of q.ways){

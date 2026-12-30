@@ -60,7 +60,7 @@ const plumes=lightBatch(new T.CylinderGeometry(1.06,1,1,24,1,true),150,true);
 const props=new Set(['bench','pingpong','arcade','mahjong','treadmill','chair','laptop','trunk','branch','plank']);
 const longTools=new Set(['katana','branch','plank','trunk']);
 const sizeOf={bench:1.21,chair:.56,arcade:.74,mahjong:1.03,pingpong:1.68,treadmill:1.3,laptop:.5,
- katana:.92,branch:.89,plank:.78,trunk:.93,med:.47,orb:.44,fish:.55,helmet:.5,bag:.54,vest:.53,
+ katana:.92,branch:.89,plank:.78,trunk:.93,plunger:.56,med:.47,orb:.44,fish:.55,helmet:.5,bag:.54,vest:.53,
  light:.42,heavy:.46,shells:.42,cell:.4,rocket:.51,pulse:.45,rapid:.78,bolt:.87,rail:.72};
 function light(x,y,z,r,tier,d,phase=0,weak=false){
  const alpha=clamp(((weak?32:145)-d)/(weak?8:36))*(weak?.48:.96);
@@ -88,9 +88,10 @@ function furnitureSpot(p,d,tier=1){
 // Dimensions below are metres. All silhouettes have the same local origin
 // at ground level. The same shape is used for the hand, peers and drops.
 const ivory=0xe8edf0,steel=0x566677,coal=0x1a2835,dark=0x101824,wood=0x985937,oak=0xc08343,gold=0xffb43b;
-function shape(id,tier,f){
+function shape(id,tier,f,press=0,coarse=false){
  const c=colour(tier);
  if(id==='street/skewer')return Skewer.shape(f);
+ if(id==='street/plunger'||id==='plunger')return Plunger.shape(f,press,coarse);
  // The pocket version keeps the green felt, legs and tile faces in the
  // same two-hand grip as street supplies, without resizing arena furniture.
  if(id==='street/table')return shape('mahjong',tier,(x,y,z,w,h,d,...rest)=>
@@ -279,5 +280,5 @@ function reward(x,y,z,id,tier=ItemGrade.of(id),phase=0,flying=false,simple=false
  }
  const angle=props.has(id)?phase*1.14:sim*.72+phase;
  trs(art,x,y+.047,z,1,1,1,angle);
- shape(id,tier,(...args)=>model(art,...args))
+ shape(id,tier,(...args)=>model(art,...args),0,d>22)
 }

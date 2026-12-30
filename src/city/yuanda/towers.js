@@ -57,11 +57,12 @@
     // Three freestanding shop galleries framing the external retail lane.
     function market(x,z,w,d,rot,name,north,east){
       const c=start(name,x,z,w,d,20.89,3,rot),h=20.89/3;
+      c.shopDoors=[...(east?[1]:[]),...(north?[2]:[])];
       for(let i=0;i<4;i++){
-        const f=plane(c,i),m=ceil(f.len/8.786),W0=f.len/m,main=i===2&&north||i===1&&east;
+        const f=plane(c,i),m=ceil(f.len/8.786),W0=f.len/m,main=c.shopDoors.includes(i);
         for(let j=0;j<m;j++){
           const u=(j+.5-m*.5)*W0,k=3*i+j;
-          shop(f,0,u,W0,h,k,0,-.213,main?0:1);
+          shop(f,0,u,W0,h,k,0,-.213,main?0:1,main&&abs(u)<W0*.5+.001?i:null);
           const q=shell(f,1,'wall',u,1.5*h,-.257,W0+.012,h,.51,391,1,3,0xe1dbc9);
           f.trim(q,u,h+.327,-.012,W0+.019,.665,2.017,iron,4);
           strip(q,f,u,h+.081,1.018,W0+.035,.138,.158,warm,7);

@@ -57,6 +57,7 @@ const RoadReal=(()=>{
  /* @include city/roads/lane-markings.js */
 
  /* @include city/roads/crossings-and-stops.js */
+ /* @include chengdu-map/speed-axis.js */
  /* @include city/roads/layout.js */
  /* @include city/roads/street-furniture.js */
  function dress(){for(const _ of dressSteps()){}}

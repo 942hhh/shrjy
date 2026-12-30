@@ -54,7 +54,7 @@ function roomForBuild(n,batch=stat){
   }
   // Never replace indirect render buffers. They remain paged by distance.
   const storage=batch.frames?null:grow(batch.storage,16),paint=grow(batch.paint,3);
-  const a=new T.InstancedBufferAttribute(grow(batch.a.array,4),4);
+  const a=batch.a.grow?batch.a.grow(next):new T.InstancedBufferAttribute(grow(batch.a.array,4),4);
   Object.assign(batch,{storage,paint,a,map:grow(batch.map,1,-1),plot:grow(batch.plot,1),culled:grow(batch.culled,1),epoch:grow(batch.epoch,1),gids:grow(batch.gids,1),cap:next,changed:true});return true
 }
 // Return only fully collapsed player lots. Intact partial floors retain their exact instance IDs.
@@ -74,7 +74,7 @@ function freeParkSpace(){
  }
  for(const a of [playerSites,houses,parcels,indoorList])prune(a,b=>gone.has(b));
  prune(parts,own);prune(placards,q=>own(q[0]));prune(waterSteps,q=>own(q.o));
- for(const [key,a] of grid.editable?.()??grid){prune(a,own);if(!a.length)grid.delete(key)}
+ for(const [key,a] of grid.editable?.()??grid){prune(a,own);if(!a.length)grid.delete(key);else grid.restore?.(key,a)}
  if(typeof parkLifts!=='undefined'){
    prune(parkLifts,own);
    for(const [key,a] of parkLiftCells){prune(a,own);if(!a.length)parkLiftCells.delete(key)}

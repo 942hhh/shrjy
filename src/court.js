@@ -408,7 +408,7 @@ function handBall(){
  glowHand.intensity=0;hard.instanceMatrix.needsUpdate=true;if(hard.instanceColor)hard.instanceColor.needsUpdate=true;
  renderer.clearDepth();renderer.render(hands,hcam)
 }
-// These two pitches use the same ball physics rotated 90 degrees. Posts and grounds are part of the destructible scene.
+// All pitch directions and lengths come from their own goal contacts.
 const fieldPlay=[],ballMaterial=new T.ShaderMaterial({
  vertexShader:'varying vec3 N;varying vec3 local;void main(){local=position;N=normalMatrix*normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
  fragmentShader:`varying vec3 N;varying vec3 local;
@@ -421,7 +421,12 @@ const fieldPlay=[],ballMaterial=new T.ShaderMaterial({
  gl_FragColor=vec4(mix(vec3(.99,.995,.939),vec3(.097,.153,.233),mark)*light,1.);
  }`
 });
-const fieldMeshes=Array.from({length:7},()=>{let m=new T.Mesh(new T.SphereGeometry(.151,20,14),ballMaterial);m.visible=false;scene.add(m);return m});
+function pitchMesh(geometry){
+ const m=new T.Mesh(geometry,ballMaterial);
+ m.visible=false;scene.add(m);return m
+}
+// Street football also shares this geometry before the courts are hung.
+const fieldMeshes=[pitchMesh(new T.SphereGeometry(.151,20,14))];
 function startPitchPlay(){
  fieldPlay.length=0;
  const add=(ends,horiz,w,tag,turf=0)=>{
@@ -434,7 +439,13 @@ function startPitchPlay(){
  if(guiGoalEnds.length===2)add(guiGoalEnds,true,21.5,'桂溪运动场');
  // Append after all original IDs so shared football addresses stay stable.
  if(typeof CDPlaces!=='undefined')for(const s of CDPlaces.sites)for(const [i,p] of (s.uestc?.pitches||[]).entries())
-   add(p.ends,false,p.width,'清水河 · '+(i+1)+'号足球场',i<2?.145:.09)
+   add(p.ends,false,p.width,'清水河 · '+(i+1)+'号足球场',i<2?.145:.09);
+ // Field 7 follows all four Qingshuihe pitches even if the site order changes.
+ if(typeof CDPlaces!=='undefined')for(const s of CDPlaces.sites){
+   const p=s.ja?.football;
+   if(p)add(p.ends,false,p.width,p.tag,p.turf)
+ }
+ while(fieldMeshes.length<fieldPlay.length)fieldMeshes.push(pitchMesh(fieldMeshes[0].geometry))
 }
 function nearPitchBall(){
  if(!guard||guard.ended||shootout||player.fly||player.stool||player.swim||vehicle||race)return;
@@ -502,7 +513,10 @@ function scoreStreetPitch(p,b,ox,oz){
          b.vy+=1.932;sfx('bonk',.656);toast('门框！补一脚',1.66);
          b.x=ox;b.z=oz;
       }else{
-         const d=round(hypot(b.ox-b.x,b.oz-b.z));p.dist=max(p.dist,d);p.scored++;b.reset=1.643;
+         // Measure distance at the goal line, even if this frame ends inside the net.
+         const t=-before/(forward-before);
+         const d=round(hypot(b.ox-mix(ox,b.x,t),b.oz-mix(oz,b.z,t)));
+         p.dist=max(p.dist,d);p.scored++;b.reset=1.643;
          if(guard){
             guard.goals=(guard.goals||0)+1;guard.carGoals=(guard.carGoals||0)+(b.car?1:0);guard.longGoal=max(guard.longGoal||0,d);
             sfx('chime',.91);award(b.car?526:217,'球场 · 射门');

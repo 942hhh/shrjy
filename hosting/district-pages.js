@@ -4,11 +4,11 @@ function createDistrictPages(span,manifest,distant=''){
  const width=448*span,lookup=new Map(),inUse=new Set(),warm=new Set(),wanted=new Map();
  const storage='shrjy-districts-v1',link=navigator.connection||navigator.webkitConnection;
  const mobile=!!window.parkMobileDevice;
- const appleLite=mobile&&!!window.parkAppleMobile&&!!window.parkMemorySaver;
- const limit=(appleLite?1:mobile?4:9)*1024*1024;
+ const memory=Number(navigator.deviceMemory)||0;
+ const compact=()=>mobile&&(!!window.parkMemorySaver||memory>0&&memory<=4||tracking?.horizon<=2150);
  const rows=manifest.map(([i,j,sha,size,count])=>{
    const p={i,j,x:(i+.5)*width,z:(j+.5)*width,sha,size,count,path:'/city-'+sha.slice(0,16)+'.js',
-     used:0,priority:Infinity,retryAt:0,attempts:0,loads:0,rows:null,job:null};
+     used:0,priority:Infinity,retryAt:0,urgentAt:0,attempts:0,loads:0,rows:null,job:null};
    lookup.set(i*2048+j,p);
    return p
  });
@@ -45,12 +45,13 @@ function createDistrictPages(span,manifest,distant=''){
  };
  let revision=0,bytes=0,downloads=0,misses=0,hits=0,rejected=0,discarded=0;
  let timer=0,next=Infinity,lastSweep=0,last=null,interest=0,speed=0,inflight=0,closed=false;
- let tracking,critical=[],travel=[],preview=[],validUntil=0,previewUntil=0,observer=null;
+ let backgroundRetry=0;
+ let tracking,critical=[],travel=[],preview=[],validUntil=0,previewUntil=0,observer=null,reach=0;
  const constrained=()=>link?.saveData||/^(slow-)?2g$/.test(link?.effectiveType)||
     link?.effectiveType==='3g'||link?.downlink>0&&link.downlink<1.6||speed>0&&speed<145;
- // On small Apple devices a fast connection can decode several districts
+ // On a small device a fast connection can decode several districts
  // during the first shadow draw. Keep the same safety ring and pin targets.
- const lanes=()=>appleLite||constrained()?2:mobile?3:4;
+ const lanes=()=>compact()||constrained()?2:mobile?3:4;
  const network=()=>navigator.onLine!==false;
  function nearby(x,z,r,fn){
    for(let i=Math.floor((x-r)/width);i<=Math.floor((x+r)/width);i++)
@@ -61,6 +62,7 @@ function createDistrictPages(span,manifest,distant=''){
      }
  }
  function trim(){
+   const limit=(compact()?1:mobile?3:9)*1024*1024;
    if(bytes<=limit)return;
    // Active mesh owners and the destination remain pinned through a handoff.
    const cold=[...warm].filter(p=>!wanted.has(p)&&!inUse.has(p)).sort((a,b)=>a.used-b.used);
@@ -111,21 +113,33 @@ function createDistrictPages(span,manifest,distant=''){
       values.some(x=>typeof x!=='string'||!x.length||x.length%4))throw Error('district shape');
    return {values,data}
  }
- async function request(p,signal){
+ async function request(p,job){
+   const signal=job.ctl.signal;
    let saved;
    try{saved=await (await cache())?.match(p.path)}catch{}
+   if(signal.aborted)throw Error('cancelled');
    if(saved){
-     try{const {values}=await decode(p,saved);hits++;return values}
-     catch{rejected++;try{await (await cache())?.delete(p.path)}catch{}}
+     try{
+       const {values}=await decode(p,saved);
+       if(signal.aborted)throw Error('cancelled');
+       hits++;return values
+     }catch(e){
+       if(signal.aborted)throw e;
+       rejected++;try{await (await cache())?.delete(p.path)}catch{}
+     }
    }
    for(let pass=0;pass<2;pass++){
      if(signal.aborted)throw Error('cancelled');
-     const start=performance.now();
+     // The destination may have changed while CacheStorage was opening.
+     // Charge the priority actually sent, including an integrity reload.
+     const start=performance.now(),urgent=p.priority<20000;
+     if(urgent)job.urgent=true;
      const result=await fetch(p.path,{mode:'same-origin',credentials:'omit',redirect:'error',
-       cache:pass||p.attempts?'reload':'force-cache',signal,priority:p.priority<20000?'high':'low'});
+       cache:pass||p.attempts?'reload':'force-cache',signal,priority:urgent?'high':'low'});
      if(!result.ok)throw Error('district unavailable');
      try{
        const {values,data}=await decode(p,result);
+       if(signal.aborted)throw Error('cancelled');
        downloads+=p.size;
        const elapsed=performance.now()-start;
        if(elapsed>40&&p.size>20000)speed=speed?speed*.7+.3*p.size/elapsed:p.size/elapsed;
@@ -138,18 +152,22 @@ function createDistrictPages(span,manifest,distant=''){
    }
  }
  function launch(p){
-   const ctl=new AbortController(),job=p.job={ctl,stale:false};
+   const ctl=new AbortController(),job=p.job={ctl,stale:false,urgent:false};
    const timeout=setTimeout(()=>ctl.abort(),constrained()?18000:10000);
    inUse.add(p);inflight++;p.loads++;
-   request(p,ctl.signal).then(values=>{
+   request(p,job).then(values=>{
      if(job.stale)return;
-     p.rows=values;p.used=performance.now();p.attempts=0;p.retryAt=0;
+     p.rows=values;p.used=performance.now();p.attempts=p.retryAt=p.urgentAt=0;
      warm.add(p);bytes+=p.size;revision++;
      if(preview.includes(p)&&observer)try{observer()}catch{}
    }).catch(()=>{
      if(job.stale)return;
      misses++;p.attempts++;
-     p.retryAt=performance.now()+(network()?Math.min(8000,420*2**Math.min(p.attempts-1,5)):6000)
+     const now=performance.now(),delay=network()?420*2**Math.min(p.attempts-1,7):6000;
+     p.retryAt=now+Math.min(job.urgent?8000:30000,delay);
+     // Give the first actual approach a fast attempt. Once it fails, keep
+     // its deadline through map pans, target switches and distant retries.
+     if(job.urgent||p.urgentAt)p.urgentAt=now+Math.min(8000,delay)
    }).finally(()=>{
      clearTimeout(timeout);inflight--;p.job=null;inUse.delete(p);trim();pump()
    })
@@ -163,10 +181,11 @@ function createDistrictPages(span,manifest,distant=''){
    const queue=[];
    for(const [p,priority] of wanted){
      if(p.rows||p.job)continue;
-     if(p.retryAt>now){next=Math.min(next,p.retryAt);continue}
-     // Pause speculative work after a failure. The next position change
-     // or network recovery reconsiders it. Critical data always retries.
-     if(p.attempts>=2&&priority>=20000)continue;
+     // Map previews are short lived. A visible skyline, on the other hand,
+     // must recover even while the player stands still and stays online.
+     if(p.attempts>=2&&priority>=40000)continue;
+     const due=priority<20000?p.urgentAt:p.retryAt;
+     if(due>now){next=Math.min(next,due);continue}
      queue.push(p)
    }
    queue.sort((a,b)=>a.priority-b.priority);
@@ -174,6 +193,10 @@ function createDistrictPages(span,manifest,distant=''){
    for(const p of queue){
      if(inflight>=capacity)break;
      if(!network()&&p.priority>=20000)continue;
+     if(p.priority>=20000&&p.attempts>=2){
+       if(backgroundRetry>now){next=Math.min(next,backgroundRetry);continue}
+       backgroundRetry=now+1200
+     }
      launch(p)
    }
    if(next<Infinity)timer=setTimeout(pump,Math.max(16,next-now+2))
@@ -182,7 +205,7 @@ function createDistrictPages(span,manifest,distant=''){
    const now=performance.now();
    if(now>=validUntil)travel=[];
    if(now>=previewUntil){preview=[];observer=null}
-   wanted.clear();critical=[];
+   wanted.clear();critical=[];reach=0;
    function add(p,rank){
      if(wanted.has(p)&&p.priority<=rank)return;
      p.priority=rank;wanted.set(p,rank)
@@ -194,14 +217,15 @@ function createDistrictPages(span,manifest,distant=''){
      // keep the safety ring and the route, deferring distant neighbourhoods.
      const slow=constrained(),speed=Math.hypot(vx,vz),t=Math.min(slow?16:9,3600/Math.max(1,speed));
      if(speed>3)nearby(x+vx*t,z+vz*t,margin+560,(p,d)=>add(p,20000+d));
-     nearby(x,z,Math.max(margin+620,slow||appleLite?2150:horizon),(p,d)=>add(p,30000+d))
+     reach=Math.max(margin+620,slow||compact()?Math.min(2150,horizon):horizon);
+     nearby(x,z,reach,(p,d)=>add(p,30000+d))
    }
    for(const p of travel)add(p,10000);
    for(const p of preview)add(p,40000);
    for(const p of inUse)if(!wanted.has(p)){
      p.job.stale=true;p.job.ctl.abort()
    }
-   if([...wanted].some(([p,k])=>k<20000&&!p.rows&&!p.job)){
+   if([...wanted].some(([p,k])=>k<20000&&!p.rows&&!p.job&&p.urgentAt<=now)){
      for(const p of inUse)if(p.priority>=20000&&inflight>=lanes()){
        p.job.stale=true;p.job.ctl.abort();break
      }
@@ -218,9 +242,11 @@ function createDistrictPages(span,manifest,distant=''){
    // Includes the owner of a wall extending diagonally through a corner.
    const margin=mobile?1240:1360;
    horizon=Math.min(horizon,mobile?5376:8064);
-   if(!t||Math.abs(x-t.x)+Math.abs(z-t.z)>48||horizon!==t.horizon||
+   const light=!!window.parkMemorySaver;
+   if(!t||Math.abs(x-t.x)+Math.abs(z-t.z)>48||horizon!==t.horizon||t.light!==light||
+      travel.length&&now>=validUntil||preview.length&&now>=previewUntil||
       now-interest>900&&(Math.abs(vx-t.vx)+Math.abs(vz-t.vz)>6||t.slow!==constrained())){
-     tracking={x,z,horizon,margin,vx,vz,slow:constrained()};interest=now;rebuild()
+     tracking={x,z,horizon,margin,vx,vz,light,slow:constrained()};interest=now;rebuild()
    }
    return report(critical)
  }
@@ -240,7 +266,7 @@ function createDistrictPages(span,manifest,distant=''){
    preview=next;rebuild()
  }
  function retry(){
-   for(const p of wanted.keys()){p.retryAt=p.attempts=0}
+   for(const p of wanted.keys()){p.retryAt=p.urgentAt=p.attempts=0}
    pump()
  }
  // Stop only an uncommitted trip. The current player's ring stays warm.
@@ -254,5 +280,5 @@ function createDistrictPages(span,manifest,distant=''){
  link?.addEventListener?.('change',rebuild);
  return {get,loaded,skyline,focus,target,map,retry,cancel,reset,get revision(){return revision},
    stats:()=>({requested:rows.reduce((n,p)=>n+p.loads,0),cached:hits,resident:warm.size,bytes,downloads,misses,
-     rejected,discarded,inflight,revision,regions:rows.length,slow:!!constrained(),...report(critical)})}
+     rejected,discarded,inflight,revision,regions:rows.length,horizon:reach,slow:!!constrained(),...report(critical)})}
 }

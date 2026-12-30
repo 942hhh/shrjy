@@ -9,10 +9,10 @@ const tuning=[
  [ 3340000,2,3270,1.14,1.72,1.53,181,117, 22,62,550,148,645],
  [ 4200000,2,4460,1.22,2.20,1.96,220,142, 28,74,645,179,743]
 ];
-// Smooth frames do not indicate how much memory WebKit can still commit.
-// Read the launch choice once, after the player can opt out of light mode.
-const conserveGraphics=!!window.parkMemorySaver;
-const graphicsCeiling=conserveGraphics?(window.parkAppleMobile?0:1):6;
+// Re-evaluate live render targets without rebuilding the world or the save.
+let conserveGraphics=!!window.parkMemorySaver;
+const lightLimit=()=>conserveGraphics?(window.parkAppleMobile?0:1):6;
+let graphicsCeiling=lightLimit();
 var budget={
  tier:-1,setting:0,reason:'开始采样',fps:0,p90:0,cost:0,n:0,total:0,skip:1.45,stable:0,slow:0,delay:0,dips:0,
  samples:new Float32Array(540),costs:new Float32Array(540),mem:null,heap:null,limit:graphicsCeiling,debug:false,osm:1,walkN:0,carN:0,
@@ -29,7 +29,7 @@ function budgetTitle(){
 }
 function renderMode(){return ['自动','原生','流畅'][budget.resolution]}
 function renderPixelRatio(withoutLimit=false){
- const q=budget,dpr=devicePixelRatio||1,small=memClass&&memClass<=2;
+ const q=budget,dpr=devicePixelRatio||1,small=memClass&&memClass<=2&&!(isTouch&&q.resolution===1);
  // Separate physical display limits from the cost of this particular scene.
  // A desktop 1440p view fits the normal budget at 1:1, including browser zoom.
  const safety=withoutLimit?Infinity:min(conserveGraphics?sqrt((window.parkRecoveryMode?360000:window.parkRetryScene?460000:840000)/(W*H)):Infinity,renderLimits[0]/W,renderLimits[1]/H,
@@ -64,7 +64,9 @@ function updateAntiAlias(fps,p90,cost,stalls,dt,steady){
  else if(level&&(q.aaSlow>=2||!steady&&fps<44))level=aaLevels[aaLevels.indexOf(level)-1];
  else if(q.aaDelay<=0&&q.aaGood>=(level?5:2)){
    const up=aaLevels[aaLevels.indexOf(level)+1];
-   if(up&&q.limit>=(up===4?3:2))level=up
+   // Avoid an unrequested 4x allocation on mobile. Manual 4x still uses
+   // the full WebGL sample count if both attachments support it.
+   if(up&&(!isTouch||up<=2)&&q.limit>=(up===4?3:2))level=up
  }
  if(level===q.adaptiveAA)return;
  // Measure before raising scene detail again. Back off for longer after
@@ -73,16 +75,59 @@ function updateAntiAlias(fps,p90,cost,stalls,dt,steady){
  q.adaptiveAA=level;q.aaGood=q.aaSlow=q.stable=0;q.skip=.36
 }
 const graphicsArchive=window.parkOnline?.archive;
+const picturePolicy=window.parkPicture;
+const preferredPicture=picturePolicy?.saved;
+if(preferredPicture&&(!conserveGraphics||window.parkMobileDevice||picturePolicy.nativeGuard)){
+ budget.setting=preferredPicture.setting;
+ budget.resolution=preferredPicture.resolution;
+ if(aaLevels.includes(preferredPicture.aa))budget.aa=preferredPicture.aa
+}
+// Write before any GPU allocation. A failed allocation may terminate the
+// web view before the next frame or a deferred storage write can run.
+function savePicture(){
+ const {setting,resolution,aa}=budget;
+ picturePolicy?.save({light:conserveGraphics,setting,resolution,aa})
+}
+function setLightPolicy(enabled){
+ conserveGraphics=window.parkMemorySaver=enabled;
+ window.parkRetryScene=enabled&&!!window.parkAppleMobile;
+ window.parkRecoveryMode=false;
+ graphicsCeiling=lightLimit();
+ if(typeof applySceneLight==='function')applySceneLight();
+ if(enabled)window.parkStep?.('liteManual')
+}
+function applyPicture(){
+ const q=budget;
+ // An explicit picture change also dismisses a temporary Windows cap.
+ if(conserveGraphics&&picturePolicy?.nativeGuard)setLightPolicy(false);
+ savePicture();
+ q.limit=memoryCeiling();
+ q.n=q.total=q.pixelStep=q.pixelSlow=q.pixelGood=q.pixelDelay=q.nativeGood=0;
+ q.aaSlow=q.aaGood=q.aaDelay=0;
+ const target=q.setting?detailTargets[q.setting]:clamp(q.tier,2,4);
+ adjustBudget(min(q.limit,target),q.setting?'手动':'重新采样',true)
+}
+function menuLight(){
+ const q=budget;
+ changedAA=true;
+ setLightPolicy(!conserveGraphics);
+ // On phones the switch is the explicit exit from lightweight mode.
+ // Keep requested choices while the safety cap limits the actual result.
+ if(!window.parkMobileDevice&&!picturePolicy?.nativeGuard){q.setting=q.resolution=0;q.aa=-1}
+ q.adaptiveAA=0;
+ applyPicture()
+}
 let changedAA=false;
-graphicsArchive?.read('antialias').then(value=>{
+if(!preferredPicture&&!conserveGraphics&&!window.parkMobileDevice)graphicsArchive?.read('antialias').then(value=>{
  if(!changedAA&&aaLevels.includes(value)){budget.aa=value;pauseFrameDirty=true}
 }).catch(()=>{});
 function menuAntiAlias(){
  const q=budget,choices=[-1,...aaLevels];
  q.aa=choices[(choices.indexOf(q.aa)+1)%choices.length];
- q.aaSlow=q.aaGood=q.aaDelay=q.n=q.total=0;
  changedAA=true;pauseFrameDirty=true;
- graphicsArchive?.write('antialias',q.aa).catch(()=>{})
+ if(q.aa>0&&conserveGraphics&&!window.parkMobileDevice)setLightPolicy(false);
+ applyPicture();
+ if(!picturePolicy)graphicsArchive?.write('antialias',q.aa).catch(()=>{})
 }
 const detailTargets=[0,1,3,6];
 // Keep the requested policy separate from the physical result. In particular
@@ -94,7 +139,7 @@ function pictureReading(){
    quality:{choice:q.setting?budgetTitle():'自动',actual:(q.tier+1)+'/7',limited:q.tier<detailTargets[q.setting]},
    renderScale:{choice:renderMode(),actual:round(100*canvas.width/(W*(devicePixelRatio||1)))+'%',limited:capped},
    antiAlias:{choice:q.aa<0?'自动':aa(q.aa),actual:aa(level),limited:q.aa>level},
-   light:conserveGraphics,canSwitch:conserveGraphics&&!!window.parkMobileDevice&&!!window.parkOnline
+   light:conserveGraphics,recovered:!!picturePolicy?.recovered
  }
 }
 function renderReadout(){
@@ -106,8 +151,8 @@ function renderReadout(){
 function menuRenderScale(){
  const q=budget;
  q.resolution=(q.resolution+1)%3;
- q.n=q.total=q.pixelStep=q.pixelSlow=q.pixelGood=q.pixelDelay=q.nativeGood=0;
- q.skip=.45;resize(true);reportLoad()
+ if(q.resolution===1&&conserveGraphics&&!window.parkMobileDevice)setLightPolicy(false);
+ applyPicture()
 }
 function updateRenderScale(fps,p90,cost,dt,steady){
  const q=budget;
@@ -186,20 +231,27 @@ function adjustBudget(i,reason='性能稳定',first=false){
 }
 function menuBudget(){
  const q=budget;
- q.setting=(q.setting+1)%4;q.n=q.total=0;
- // Menus suspend the samples. Do not briefly allocate an unsafe preset
- // while waiting for the next window after the player closes the menu.
- q.limit=min(q.limit,memoryCeiling());
- adjustBudget(min(q.limit,q.setting?detailTargets[q.setting]:clamp(q.tier,2,4)),q.setting?'手动':'重新采样',true)
+ q.setting=(q.setting+1)%4;
+ if(q.setting>=2&&conserveGraphics&&!window.parkMobileDevice)setLightPolicy(false);
+ applyPicture()
 }
 function budgetMemory(e){
  const m=e.detail;
  if(!m||m.type!=='local-memory'||!Number.isInteger(m.totalMiB)||m.totalMiB<128||!Number.isInteger(m.availableMiB)||m.availableMiB<0||m.availableMiB>m.totalMiB||!Number.isInteger(m.load)||m.load<0||m.load>100)return;
- budget.mem={totalMiB:m.totalMiB,availableMiB:m.availableMiB,load:m.load,when:performance.now()}
+ budget.mem={totalMiB:m.totalMiB,availableMiB:m.availableMiB,load:m.load,when:performance.now()};
+ if(typeof MobileScene!=='undefined'&&MobileScene){
+   const prior=MobileScene.view;
+   MobileScene.pressure?.(budget.mem);
+   if(prior!==MobileScene.view&&typeof syncPicture==='function')syncPicture('loadDistance')
+ }
 }
 window.addEventListener('local-memory',budgetMemory);
 function memoryCeiling(){
- const q=budget,m=q.mem;let cap=memClass&&memClass<=2?2:memClass===4?4:6;
+ const q=budget,m=q.mem;
+ // A capacity hint is useful for automatic choices. A manual choice still
+ // respects measured system/heap pressure and the device's WebGL limits.
+ const manual=isTouch&&(q.setting>=2||q.resolution===1||q.aa>0);
+ let cap=manual?6:memClass&&memClass<=2?2:memClass===4?4:6;
  if(m&&performance.now()-m.when<12500){
     const mb=m.availableMiB;
     cap=mb<640?0:mb<1160?1:mb<1880?2:mb<3072?3:mb<4600?4:mb<6680?5:6;
@@ -250,4 +302,5 @@ function budgetTick(raw,ms){
  q.n=q.total=0;
  windowLoad(1000*n/et,a[rank],b[rank],dips/n,et/1000,memoryCeiling())
 }
-adjustBudget(memClass&&memClass<=2?1:isTouch?2:3,'开始采样',true);
+budget.limit=memoryCeiling();
+adjustBudget(min(budget.limit,budget.setting?detailTargets[budget.setting]:memClass&&memClass<=2?1:isTouch?2:3),'开始采样',true);

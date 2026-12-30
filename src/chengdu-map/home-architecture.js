@@ -34,7 +34,7 @@ function tower(h){
  block(5.5,6.95,6.72,2.7,low-.23,low+.12,rib);
  box(5.5,8.39,6.4,.14,low-.29,low-.224,lamp,whiteLight);
  box(5.5,8.37,6.2,.14,low-.228,low+.49,accent);
- sign(name,5.5,low+.13,8.462,5.32,.533,cream);
+ sign(id==='yintai'?'华悦府':name,5.5,low+.13,8.462,id==='yintai'?2.75:5.32,.533,cream);
  box(-3.45,6.43,10.97,.32,low-.51,low+.28,rib);
  for(let i=-4;i<=4;i++)box(i*1.19-3.48,6.42,.15,.22,lobby,low-.5,edge);
  // Glazed shaft and stairwell form one vertical rib. The stair windows
@@ -208,7 +208,23 @@ function in99(){
  Avenue.segment('a14901',()=>{
    for(const s of [-1,1]){
      const x=s*11.74;
-     block(x,0,14.28,35.97,.135,6.29,0x342e36,mirrorGlass);
+     // Street doors opposite the central arcade keep both wings usable.
+     for(const t of [-1,1]){
+       const u=x+t*6.975;
+       for(const q of [-1,1])block(u,q*10.55,.33,14.87,.135,5.43,0x342e36,mirrorGlass);
+       block(u,0,.33,35.97,5.43,6.29,dark);
+       box(u,0,.42,6.67,5.38,5.47,cream,whiteLight);
+       block(x,t*17.82,13.62,.33,.135,6.29,0x342e36,mirrorGlass);
+       block(x,t*10.14,4.87,4.06,.135,.96,champagne);
+       fine(()=>{
+         for(let k=-1;k<=1;k++){
+           box(x+k*1.24,t*10.14,.76,2.27,.96,1.56+.32*k,cream,bronze);
+           box(x+k*2.64,t*17.53,1.87,.24,1.07,4.38,k?facade:glass);
+           box(x+k*3.19,t*10.7,.24,11.61,5.82,5.94,cream,whiteLight)
+         }
+       })
+     }
+     block(x,0,14.28,35.97,5.97,6.29,facade);
      block(x,0,15.28,36.81,6.29,12.63,0x486278,pane);
      block(x,0,15.93,37.52,12.63,21.54,facade,236);
      for(const y of [5.95,11.86,20.99]){
@@ -217,9 +233,9 @@ function in99(){
      }
      for(let j=-4;j<=4;j++){
        const z=j*3.84;
-       box(19.07*s,z,.55,.24,.161,11.86,champagne,bronze);
-       box(4.5*s,z,.32,.32,.161,11.86,champagne,bronze);
-       box(4.28*s,z,.17,.14,.56,5.61,lamp,light)
+       box(19.07*s,z,.55,.24,j?.161:5.45,11.86,champagne,bronze);
+       box(4.5*s,z,.32,.32,j?.161:5.45,11.86,champagne,bronze);
+       if(j)box(4.28*s,z,.17,.14,.56,5.61,lamp,light)
      }
      for(const dir of [-1,1]){
        for(let j=-2;j<=2;j++){
@@ -246,11 +262,11 @@ function in99(){
    box(-11.35,-.38,11,26.86,21.55,25.72,0x4b4e54,242);
    box(-11.35,-.38,11.32,27,25.72,26.05,champagne);
    box(12.1,19.06,14.68,.37,13.32,20.46,dark);
-   sign('in99',12.1,16.95,19.265,10.75,5.13,cream);
+   sign('~petals',12.1,16.95,19.265,10.75,5.13,cream);
    box(20.66,5.61,.34,17,13.47,20.68,dark);
-   sign('银泰中心  in99',20.846,17.04,5.61,15.23,2.41,cream,-PI/2);
+   sign('~star',20.846,17.04,5.61,15.23,2.41,cream,-PI/2);
    box(-11.3,18.85,13.6,.27,14.86,18.68,dark);
-   sign('成都银泰中心',-11.3,16.74,19.018,12.12,2.18,cream);
+   sign('~petals',-11.3,16.74,19.018,12.12,2.18,cream);
  });
  fine(()=>{
    for(const s of [-1,1]){

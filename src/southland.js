@@ -1,9 +1,9 @@
 // South of the D courts. All illustrations in this file are drawn from geometry or procedural paint.
 const southSigns=[
- ['远大购物中心  A','GSC    /    HALL  A','#34202a','#ffe4c5'],
- ['远大购物中心  B','GSC    /    HALL  B','#272333','#ffe1bf'],
+ g=>RetailCrests.orbit(g,1,true),
+ g=>RetailCrests.orbit(g,2,true),
  ['成都海湾大酒店','GRAND BAY HOTEL','#263344','#f5db8b'],
- ['蓝润置地广场','LAND MARK   •   ISC','#27374b','#f7f5e5'],
+ g=>RetailCrests.glass(g),
  ['蓝润  ISC','OFFICE TOWER','#38475f','#f4faff'],
  ['远大海湾云锦','BAY   /   YUNJIN','#374e52','#f2e5be'],
  ['左岸花都','RIVERSIDE GARDENS','#254637','#ffe1a8'],

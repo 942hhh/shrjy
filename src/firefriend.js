@@ -5,7 +5,7 @@ const Firefriend=(()=>{
  function card(g){
     const has=ready(g),active=vehicle?.wyrm;
     const can=has&&!active;
-    return '<button class="ride skyPact" data-go="ride4" '+(can?'':'disabled')+'><div class="rideIcon"><svg viewBox="0 0 32 32"><use href="#i-wave"/></svg></div><div><b>5　'+name+'</b><p>'+
+    return '<button class="ride skyPact" data-go="ride4" '+(can?'':'disabled')+'><div class="rideIcon"><svg viewBox="0 0 32 32"><use href="#i-dragon"/></svg></div><div><b>5　'+name+'</b><p>'+
       (has?(padActive?'召唤到身边 · Y 骑乘 · 按住 RT 喷火':touchUI?'召唤后靠近骑乘 · 按住攻击喷火':'召唤到身边 · 靠近骑乘 · 按住左键喷火'):'爽打模式开启作弊后可召唤')+
       '</p></div><span>'+(active?'骑乘中':has?'召唤 →':'未解锁')+'</span></button>'
  }

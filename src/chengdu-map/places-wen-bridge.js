@@ -13,8 +13,8 @@
    return stepsToStreet.map(row=>row.map(([u,v])=>[u-1420,v-12498,0]))
  }
  // Sea-green glass inserts on the existing surveyed skywalk, including
- // its six flights. The municipal walkDeck remains the floor and collision
- // authority. Coordinates are local X, Z, deck height, in metres.
+ // its six flights. The road's walkDeck supplies the floor and collision.
+ // Coordinates are local X, Z and deck height, in metres.
  function skywalk(){
    for(const row of stepsToStreet)
      ribbonWalk(row.slice(0,-1),2.91,0xccc9bc,.049,0x999688,.11);

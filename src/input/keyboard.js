@@ -3,6 +3,7 @@ function cancelInput(){
  if(typeof BallTouch!=='undefined')BallTouch.cancel();
  if(typeof SceneKeys!=='undefined')SceneKeys.cancel();
  if(gate==='workshop')MotorNet.workshop.throttle(false);
+ if(gate==='riverLamp')RiverLamp.release();
  if(typeof StreetPlay!=='undefined')StreetPlay.cancel();
  if(typeof Saturday!=='undefined')Saturday.cancel();
  Leisure.release();
@@ -49,6 +50,7 @@ addEventListener('keydown',e=>{
  if(gate==='quayFun'&&QuayFun.key(e))return;
  if(gate==='busk'&&Busk.key(e))return;
  if(gate==='quayDrift'&&QuayDrift.key(e))return;
+ if(gate==='riverLamp'&&RiverLamp.key(e))return;
  if(gate==='xiangqi'&&Xiangqi.key(e))return;
  if(PebbleGame.key(e))return;
  if(typeof Hotpot!=='undefined'&&Hotpot.key(e))return;

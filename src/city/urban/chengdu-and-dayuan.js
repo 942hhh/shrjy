@@ -111,8 +111,8 @@ function dayuanGroup(){
  chengduCollaboration();
  const O=(u,v,w,d,h,f,name,skin,sign=0,rot=.018,options={})=>
  cornerOffice(42,u,v,w,d,h,f,name,{skin,side:0,sign,poster:sign,rot,arcs:1,rad:min(2.4,min(w,d)*.08),floorsPer:5,stepW:16,frame:0xd9ddd8,top:0xc0c7ca,glass:0xedf4f8,lip:.17,edge:true,...options});
- const L=(x,z,w,d,F,title,skin=185,side=0,rot=.017,sign=0)=>{
-    return pavilionAt(42,x,z,w,d,F*4.37,title,{skin,dense:0,trim:1,side,rot,floors:F,retail:1,cap:0xc7ccd1,frame:0xd3d6d7,sign,banding:.216,pent:0})
+ const L=(x,z,w,d,F,title,skin=185,side=0,rot=.017,sign=0,shopDoors)=>{
+    return pavilionAt(42,x,z,w,d,F*4.37,title,{skin,dense:0,trim:1,side,rot,floors:F,retail:1,cap:0xc7ccd1,frame:0xd3d6d7,sign,banding:.216,pent:0,shopDoors})
  };
  // White ceramic grid and a recessed glass seam on the Yizhou junction.
  for(let i=0;i<2;i++){
@@ -163,8 +163,9 @@ function dayuanGroup(){
  O(-79,547,34.82,41.32,123.9,30,'航天城上城 · 东座',184,502,.422,{side:0,rad:2.46,clad:3.107});
  O(88,580.23,33.424,40.7,73.6,18,'朗丽兹酒店',187,0,.03,{side:0,bar:4.63,clad:2.198,glass:0xe6decf});
  L(121,466,47,40.51,4,'航天城 · 云台',184,0);
- for(let [x,z,w,d,a] of [[206,468,56.91,36.71,.335],[228.5,531,40.47,33.3,.134],[153,540,58.47,48.71,-.049],[186,594,35.99,23.697,.244]]){
-   const b=L(x,z,w,d,5,'保利时光里 · 文化商业',184,2,a,x>220?503:0);
+ for(let [x,z,w,d,a,doors] of [[206,468,56.91,36.71,.335,[0,2]],[228.5,531,40.47,33.3,.134,[0,2]],
+      [153,540,58.47,48.71,-.049,[1]],[186,594,35.99,23.697,.244,[1]]]){
+   const b=L(x,z,w,d,5,'保利时光里 · 文化商业',184,2,a,x>220?503:0,doors);
    let W=w*.44,D=d*.46,y=b.H+.23;
    const q=blockAt(b,b.levels-1,'trim',0,y,0,W,.46,D,0x495865,4,.132);
    for(let s of [-1,1])longBeam(b,q,s*.5*W,y+.412,-.5*D,-s*.5*W,y+.412,.5*D,.672,0xe6e4de)
@@ -202,6 +203,25 @@ plantYard(42,-323,25,279,1040,({rect,path,circle,pavers,radar})=>{
  for(let [x,z] of [[125,164],[-211,353],[-213,178],[79,490],[153,635],[142,783]]){
    circle(x,z,17.32,15.11,q);circle(x,z,14,12.77,'#95ac8c');
    circle(x,z,8.27,7.98,'#7a9d48')
+ }
+});
+// The northern gallery sits at an angle to the rest of the plaza. Carry
+// its stone floor to the threshold, with a narrower walk across the lawn.
+plantYard(42,160,403,253,507,({box,radar})=>{
+ const a=.335,c=cos(a),s=sin(a),stone=radar?'#53615e':'#bdb8ad';
+ const panel=(x,z,w,d,color)=>box(206+c*x-s*z,468-s*x-c*z,w,d,color,a);
+ panel(0,0,72.78,47.8,stone);
+ panel(0,44.54,8.53,37.24,radar?stone:'#837d73');
+ panel(0,44.54,7.74,37.24,radar?stone:'#d2cabb');
+ panel(0,25.72,20.88,11.68,stone);
+ if(radar)return;
+ for(let i=-5;i<=5;i++)panel(i*6.42,0,.14,47.8,'#a39d92');
+ for(let i=-3;i<=3;i++)panel(0,i*6.42,72.78,.14,'#a39d92');
+ for(let k=1;k<=15;k++)panel(0,31.43+k*2.02,7.71,.152,'#aca599');
+ for(const k of [-1,1]){
+    panel(k*9.82,25.72,.56,11.68,'#83695a');
+    panel(k*6.67,30.84,6.27,.52,'#83695a');
+    panel(k*3.47,26.09,.36,11.07,'#b08a60')
  }
 });
 

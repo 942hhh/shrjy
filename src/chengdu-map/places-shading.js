@@ -1,4 +1,107 @@
- function makePlaceMaterial(){
+ // Narrow and full-width atlas cells share one 240 by 60 drawing space.
+ // These are light panels. Their silhouettes survive the lower resolution
+ // of the mobile atlas and use the original building's tint and damage.
+ function lightPanel(g,pattern){
+   if(!g.beginPath||!g.fill||!g.moveTo||!g.lineTo)return;
+   function poly(x,y,...pts){
+     g.beginPath();g.moveTo(x,y);
+     for(let j=0;j<pts.length;j+=2)g.lineTo(pts[j],pts[j+1]);
+     g.fill()
+   }
+   const cut=(x,y,w,h)=>poly(x-w,y,x,y-h,x+w,y,x,y+h);
+   const band=(x,y,w,h)=>poly(x-w,y-h,x+w,y-h,x+w,y+h,x-w,y+h);
+   switch(pattern){
+     case '~petals':
+       for(let i=0;i<8;i++){
+         const t=i*Math.PI/4,a=Math.cos(t),b=Math.sin(t);
+         poly(19*a,5*b,58*a-19*b,14*b+5*a,95*a,28*b,58*a+19*b,14*b-5*a)
+       }
+       cut(0,0,11,3);break;
+     case '~fold':
+       for(const s of [-1,1])for(const x of [0,35,70])
+         poly(s*(x+4),19,s*(x+32),-23,s*(x+49),-23,s*(x+19),19);
+       break;
+     case '~feathers':
+       for(let j=0;j<7;j++){
+         const x=29*(j-3),h=27-Math.abs(j-3)*5;
+         poly(x-12,h-6,x+5,-h,x+12,-h+4,x-4,h)
+       }
+       break;
+     case '~rings':
+       for(let j=-1;j<=1;j++){
+         const x=j*63;
+         for(const s of [-1,1])poly(x-33,0,x,25*s,x+33,0,x+23,0,x,s*16,x-23,0)
+       }
+       break;
+     case '~shards':
+       poly(-45,24,-8,-26,-8,9);poly(0,-22,45,-26,0,15);
+       poly(0,24,53,-22,44,8);
+       for(const s of [-1,1])band(s*89,0,19,3);
+       break;
+     case '~waves':
+       for(const d of [-9,9])for(let j=0;j<20;j++){
+         const x=-110+j*11,y=d+11*Math.sin(j*.63-d*.07),h=d+11*Math.sin((j+1)*.63-d*.07);
+         poly(x,y-4,x+11.3,h-4,x+11.3,h+4,x,y+4)
+       }
+       break;
+     case '~star':
+       poly(-102,0,-21,-6,0,-27,21,-6,102,0,21,6,0,27,-21,6);break;
+     case '~lozenge':
+       for(let j=-3;j<4;j++)cut(j*30,0,11,j%2?22:13);
+       break;
+     case '~tiles':
+       for(const s of [-1,1]){
+         poly(0,-26,s*111,-7,s*77,-3,0,-14);
+         for(const y of [-4,12])poly(0,y,s*71,y+10,s*54,y+15,0,y+8)
+       }
+       break;
+     case '~arcade':
+       for(const k of [-1,0,1]){
+         const x=k*69;poly(x-30,20,x-30,-8,x,-24,x+30,-8,x+30,20,x+14,20,
+           x+14,-4,x,-13,x-14,-4,x-14,20)
+       }
+       break;
+     case '~weave':
+       for(let j=-2;j<=2;j++){
+         const x=j*40,t=j%2?1:-1;
+         poly(x-29,19*t,x+8,-19*t,x+30,-19*t,x-7,19*t)
+       }
+       break;
+     case '~prism':
+       poly(-78,22,-106,-5,-6,-26,-6,-12);
+       poly(-58,22,-6,-5,-6,22);
+       poly(6,-26,105,-6,6,24);
+       break;
+     case '~rays':
+       for(let j=-4;j<=4;j++)band(23*j,6,6,22-3*Math.abs(j));
+       break;
+     default:throw Error('Unknown façade panel '+pattern)
+   }
+ }
+ // The sign shader supplies the colour. Retain every coverage sample for
+ // Chinese strokes, back-lit panels and context restoration, in one byte.
+ function* letteringTexture(atlas,g){
+   if(!g.getImageData||!T.DataTexture||!T.RedFormat)return new T.CanvasTexture(atlas);
+   const w=atlas.width,h=atlas.height,alpha=new Uint8Array(w*h);
+   for(let y=0;y<h;y+=64){
+     const n=Math.min(64,h-y);
+     let data;
+     try{data=g.getImageData(0,y,w,n).data}
+     catch{return new T.CanvasTexture(atlas)}
+     // Canvas rows start at the top. DataTexture starts at the bottom.
+     for(let row=0,i=3;row<n;row++){
+       const first=(h-y-row-1)*w;
+       for(let x=0;x<w;x++,i+=4)alpha[first+x]=data[i]
+     }
+     yield
+   }
+   const texture=new T.DataTexture(alpha,w,h,T.RedFormat);
+   texture.generateMipmaps=true;texture.minFilter=trilinear;texture.magFilter=T.LinearFilter;
+   texture.needsUpdate=true;
+   atlas.width=atlas.height=1;
+   return texture
+ }
+ function* makePlaceMaterial(){
    // IDs 16..233 are direct labels. Banks 246..249 are packed labels.
    // Keep the original full-width signs. The new columns are largely
    // small floor numbers: pack them at a quarter width to save 12 MiB.
@@ -6,24 +109,28 @@
    const width=1024+256*(columns-1);
    const scale=globalThis.parkMemorySaver?(globalThis.parkRetryScene?.25:.375):globalThis.parkMobileDevice?.75:1;
    const atlas=document.createElement('canvas');atlas.width=width*scale;atlas.height=64*rows*scale;
-   const g=atlas.getContext('2d');g.scale(scale,scale);g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';
+   const g=atlas.getContext('2d',{willReadFrequently:true});g.scale(scale,scale);g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';
    // The historic vertical name uses six separate atlas rows. The two
    // long plaques read right to left. Keep modern signs in their own script.
-  const inscriptions=new Set(['學','室石翁文漢','堂講翁文','求實求真','大氣大為']);
+   const inscriptions=new Set(['學','室石翁文漢','堂講翁文','求實求真','大氣大為','逸　夫　藝　術　樓']);
    const wenmiao=new Set([...'成都石室中','成都石室中学','室石翁文',
-     '文庙前街93号','古今一校　扬辉千秋','季羡林','体育馆','逸夫演讲楼']);
+     '文庙前街93号','古今一校　扬辉千秋','季羡林','体育馆']);
    for(let j=0;j<signs.length;j++){
      const line=signs[j],historic=inscriptions.has(line),school=wenmiao.has(line);
+     const col=Math.floor(j/rows),mid=col?1024+256*(col-.5):512;
      g.save();
+     if(line[0]==='~'){
+       g.translate(mid,32+(j%rows)*64);g.scale(col?1:4,1);
+       lightPanel(g,line);g.restore();continue
+     }
      if((school||historic)&&'lang' in g)g.lang=historic?'zh-Hant':'zh-Hans';
      g.font=(j===0||['电子科技大学','四川大学','文翁石室','石室蜀华'].includes(line)?'bold 57px "KaiTi",':'bold 53px ')+
        (historic?'"KaiTi","STKaiti","DFKai-SB","PingFang TC","Noto Sans CJK TC","Microsoft YaHei",sans-serif':
         school?'"Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Noto Sans SC",sans-serif':'"Microsoft YaHei",sans-serif');
-     const col=Math.floor(j/rows),mid=col?1024+256*(col-.5):512;
      g.translate(mid,32+(j%rows)*64);g.scale((col?240:990)/Math.max(1,g.measureText(line).width),1);
      g.fillText(line,0,1);g.restore()
    }
-   const tex=new T.CanvasTexture(atlas);tex.anisotropy=2;
+   const tex=yield* letteringTexture(atlas,g);tex.anisotropy=2;
    const cuts=typeof CDRoads==='undefined'?null:CDRoads.earth;
    const vars=Object.assign({},uniforms,cuts?.uniforms,cuts&&CDRoads.uniforms,{lettering:{value:tex},signGrid:{value:[1024/width,rows]},cityHour:{value:14},
      classCenter:{value:[0,0,0,0]},classAxis:{value:[0,0,0,0]},roomBlend:{value:[1,1]}});
@@ -143,7 +250,7 @@
        float fresnel=pow(max(0.,1.+dot(rd,n)),2.);
        // Transmitted daylight under mature ginkgo crowns. Soft mottling
        // is anchored to the world and fades before the leaves alias.
-       ${Avenue.extras[0].shader}if(f==250.){
+       ${Avenue.extras[0].shader}${Avenue.innerMalls.shader}if(f==250.){
          float transmitted=(.26+.094*max(0.,dot(-n,sun))+.06*shade)
            *(1.-.83*max(0.,dot(n,sun))*shade);
          float blend=1.-smoothstep(9.,53.,d);
@@ -276,9 +383,10 @@
        }else if(f==239.){
          vec2 p0=st*2.-1.;
          float r=length(p0),aa=clamp(fwidth(r),.006,.16);
-         if(r>1.)discard;
+         bool square=base.b>base.r;
+         if(!square&&r>1.)discard;
          vec3 paper=vec3(.94,.84,.62)*(.84+.35*night);
-         c=mix(paper,vec3(.28,.185,.114),smoothstep(.87-aa,.87+aa,r));
+         c=square?base*(.77+.24*night):mix(paper,vec3(.28,.185,.114),smoothstep(.87-aa,.87+aa,r));
          vec2 minute=vec2(sin(6.283185*cityHour),cos(6.283185*cityHour));
          vec2 hour=vec2(sin(.5235988*cityHour),cos(.5235988*cityHour));
          float hands=min(length(p0-minute*clamp(dot(minute,p0),0.,.68))-.027,
@@ -298,7 +406,7 @@
          float column=floor(label/signGrid.y);
          float u=column<.5?st.x:1.+.25*(column-1.+st.x);
          vec2 labelUV=vec2(u*signGrid.x,1.-(mod(label,signGrid.y)+1.-st.y)/signGrid.y);
-         float alpha=texture2D(lettering,labelUV,-.35).a;
+         float alpha=texture2D(lettering,labelUV,-.35).${tex.isDataTexture?'r':'a'};
          if(alpha<.328)discard;
          c=base*(.745+.266*smoothstep(.328,.782,alpha)+night*.34);
        }

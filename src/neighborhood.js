@@ -47,10 +47,11 @@ function northBlockSkin(id,g){
       poly((i+j)%2?'#cfd5d9':'#dce1e1',x+1,y+1,x+W-1,y+1,x+W*.5,y+H-2);
       poly((i+j)%2?'#c4cdd2':'#cfd6da',x+1,y+H-1,x-W*.5+2,y+H-1,x,y+3,x+W*.5-2,y+H-1)
    }
+ }else if(id===433){
+    RetailCrests.blossom(g)
  }else{
     const [name,en,bg,ink,edge]=({
        432:['成都高新孵化园','CHENGDU   HI-TECH   INCUBATOR','#1d4144','#f7ead1','#d9b07c'],
-       433:['大魔方  招商花园城','THE   MAGIC      /      GARDEN  CITY','#34253c','#fff7e8','#ffab8c'],
        434:['中国太平金融大厦','CHINA   TAIPING','#173748','#f1fcff','#6ed5d8'],
        435:['国创中心','N I C      /      CHENGDU','#273a4c','#fbf9f3','#b2d4ec'],
        439:['拉德方斯','LA   DÉFENSE','#233244','#faf8ee','#ecc890']
@@ -127,11 +128,23 @@ function northBlock(){
     form(o,x+.546*sin(a),h,z+.546*cos(a),.433,.148,1.651,silver,5,a,0,0,1,1,1,street);
     form(o,x+.677*sin(a),h-.134,z+.677*cos(a),.306,.123,1.214,0xffda97,7,a,0,0,1,1,1,street)
  }
- function hedge(u,v,U,V,w=3.9,h=1.1,k=0){
+ function hedge(u,v,U,V,w=3.9,h=1.1,k=0,entry=null){
     const n=max(1,round(hypot(U-u,V-v)*.8/(w*.622))),a=-atan2(V-v,U-u);
     for(let i=0;i<=n;i++){
        const [x,z]=gp(54,mix(u,U,i/n),mix(v,V,i/n)),W=w*(.97+.071*sin(i*6.83)),H=h*(.94+.153*cos((k+i)*7.93));
        if(ranStep(x,z)||obAt(x,.061,z,.623,.944))continue;
+       if(entry!==null&&abs(x-gx(54,entry))<3.52){
+         // Three inset stepping stones replace the waist-high hedge on
+         // this axis. Keep the plan bounds and original street addresses.
+         const q=anchor(null,'shrub',x,.038,z,W*.728,.076,W*.623,0xafa698,0,true);
+         q.ow=2.275;q.od=2.04;q.oc=cos(a);q.os=sin(a);
+         form(q,x,.038,z,q.ow,.076,q.od,0xbab2a5,48,a,0,0,1,1,1,street);
+         for(const s of [-1,1]){
+           const r=.82*s;
+           form(q,x+r*q.os,.087,z+r*q.oc,2.22,.022,.124,0x6e9057,52,a,0,0,1,1,1,greens)
+         }
+         continue
+       }
        const o=anchor(null,'shrub',x,H*.447,z,W*.728,H*.889,W*.623,0x456541,0,false);
        form(o,x,H*.452,z,W,H,W*.724,[0x638345,0x4f7542,0x6c9349,0x4f8a58,0x819b51,0x8eaa55][(k+i)%6],52,a+.144*sin(i+k),.05,.03,1,1,.888,greens)
     }

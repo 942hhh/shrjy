@@ -2,7 +2,7 @@
 // retains the old circular population and rendering budgets. The extra distance
 // covers travel during the next few refreshes plus several seconds to react.
 const TrafficLead=(()=>{
- let local=null,requests=[];
+ let local=null,cruise=null,requests=[];
  function profile(o,vx,vz,last){
    const speed=hypot(vx,vz);
    if(!(speed>(last?12:16))||o.y>120)return null;
@@ -13,7 +13,12 @@ const TrafficLead=(()=>{
  }
  function update(o){
    const s=o?.sp||0,v=o?.slip||0,a=o?.a||0;
-   local=s&&!o.rig?profile(o,s*sin(a)+v*cos(a),-s*cos(a)+v*sin(a),local):null;
+   const vx=s*sin(a)+v*cos(a),vz=-s*cos(a)+v*sin(a);
+   local=s&&!o.rig?profile(o,vx,vz,local):null;
+   // Slower cars still use the circular supply area. Only break ties
+   // within it when the vehicle has a clear direction of travel.
+   const speed=!local&&s&&!o.rig&&o.y<68?hypot(vx,vz):0;
+   cruise=speed>5?{x:o.x,y:o.y,z:o.z,dx:vx/speed,dz:vz/speed,speed}:null;
    requests=local?[local]:[];
    if(Online.active)for(const peer of Online.peers.values()){
      if(!peer.ride||peer.ride.seat!==0||peer.ride.id===Online.me.ride?.id||peer.activity||
@@ -27,6 +32,30 @@ const TrafficLead=(()=>{
    if(along<0)return -1;
    const side=abs(dx*p.dz-dz*p.dx);
    return side<36+along*.52?along:-1
+ }
+ // Count the cars already approaching along each carriageway, not just
+ // successful spawns. A car coming towards the viewer leaves this area
+ // far sooner than one going the same way. Never increase the total cap.
+ function demand(p,fleet,goal,near,far){
+   let bias=0;
+   for(const c of fleet){
+     if(near!=null&&sector(p,c.x,c.z)<near||(c.x-p.x)**2+(c.z-p.z)**2>far*far)continue;
+     bias+=sin(c.a)*p.dx-cos(c.a)*p.dz<0?-1:1;
+     if(--goal<=0)return null
+   }
+   return {need:goal,bias}
+ }
+ function fill(plan,same,against,room,add,tries=Infinity){
+   const cmp=(a,b)=>b.w-a.w;
+   same.sort(cmp);against.sort(cmp);
+   let i=0,j=0,count=0;
+   const limit=min(3,room,plan.need);
+   while(count<limit&&i+j<tries&&(i<same.length||j<against.length)){
+     const incoming=i===same.length||j<against.length&&plan.bias>=0;
+     if(add(incoming?against[j++]:same[i++])){
+       plan.bias+=incoming?-1:1;count++
+     }
+   }
  }
  function visible(c){
    if((c.metroLane?.s?.pass||c.streetRow?.[17]===1&&typeof Longquan!=='undefined'&&Longquan.traffic?.slot(c.streetRow[18]))&&
@@ -57,5 +86,5 @@ const TrafficLead=(()=>{
    for(const p of Online.peers.values())if((p.x-c.x)**2+(p.z-c.z)**2<191**2)return true;
    return false
  }
- return {update,profile,sector,visible,keep,safe,nearOther,get local(){return local},get requests(){return requests}}
+ return {update,profile,sector,demand,fill,visible,keep,safe,nearOther,get local(){return local},get cruise(){return cruise},get requests(){return requests}}
 })();

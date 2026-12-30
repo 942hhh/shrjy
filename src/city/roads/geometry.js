@@ -87,7 +87,17 @@
     for(let z=z0;z<z1-.001;z+=144){
        const end=Math.min(z1,z+144),p=[[avenueX(z)+dx,z]];
        for(let i=0;i<m.P.length;i++){let a=m.P[i];if(a.z>z+.001&&a.z<end-.001)p.push([a.x+dx,a.z])}
-       p.push([avenueX(end)+dx,end]);ink(p,w,c,dash,shade,-z)
+       p.push([avenueX(end)+dx,end]);
+       // A butt cap is normal to the road, but the terrain ends on a
+       // horizontal line. Extend the brush behind the cut so the western
+       // edge of the broad asphalt does not expose a wedge of turf.
+       let phase=-z;
+       if(z===north){
+         const u=2*(p[1][0]-p[0][0])/(p[1][1]-z);
+         p.unshift([p[0][0]-u,z-2]);
+         phase-=Math.hypot(2,u)
+       }
+       ink(p,w,c,dash,shade,phase)
     }
  };
  function axisSlots(holes,paintRange){

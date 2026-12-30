@@ -56,11 +56,11 @@ function beam(a,b,w,col,lit=0,paint=null,d=w){
   bone.compose(mid.copy(a).lerp(b,.5),orientation.setFromUnitVectors(unit,ax.normalize()),dim.set(w,len+.013,d));
   if(paint)paint(bone,col,lit);else dyn.add(bone,col,lit)
 }
-function shapeAt(mat,item,paint=null){
+function shapeAt(mat,item,paint=null,press=0,coarse=false){
  shape(item.id,item.tier,(x,y,z,w,h,d,c,t=0,ry=0,rx=0,rz=0)=>{
    if(!paint)return model(mat,x,y,z,w,h,d,c,t,ry,rx,rz);
    paint(arms.multiplyMatrices(mat,trs(pivot,x,y,z,w,h,d,ry,rx,rz)),c,t)
- })
+ },press,coarse)
 }
 function gripAt(item,i){
  const id=item.id;
@@ -120,7 +120,7 @@ function hand(supply=null){
    beam(V(.219,-.255,-.372),V(.378,-.429,-.167),.109,steel,0,ink)
  }else if(!item)firstFists(ink,size);
  else if(firearms[item.id])firstGun(item,ink,size);
- else if(smallItems[item.id])firstSupply(item,ink,size);
+ else if(smallItems[item.id]||item.id==='plunger')firstSupply(item,ink,size);
  else{
    const id=item.id,log=longTools.has(id),q=swingAmount(striking(item,true)),beat=.007*sin(player.step)*clamp(player.speed*.28);
    const s=(log?.459*size:id==='chair'?.535*size:id==='laptop'?.79*size:id==='arcade'?.323*size:.356*size);

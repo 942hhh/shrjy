@@ -55,13 +55,17 @@ const StreetArrival=(()=>{
    const saved=seed;
    try{display(.001,true)}finally{seed=saved}
  }
+ function restartFrame(){
+   // Queries from an old context are invalid, including a pending fence.
+   if(task)Object.assign(task,{step:0,fence:null,gl:renderer.getContext()})
+ }
  function tick(){
    const q=task;
    if(!q)return false;
    if(!q.card.isConnected||gate!=='auth'||!Online.active||Online.arena){
      clear();return false
    }
-   if(!Online.connected||document.hidden||window.parkViewport?.blocked)return true;
+   if(!Online.connected||document.hidden||window.parkViewport?.blocked||q.gl.isContextLost?.())return true;
    // A late room correction replaces the old camera, even if a fence for
    // the previous address was already submitted.
    if(Math.abs(player.x-q.x)+Math.abs(player.z-q.z)>1){
@@ -93,10 +97,11 @@ const StreetArrival=(()=>{
    }else{
      // A zero-timeout poll yields the main thread between frames.
      if(q.fence&&performance.now()<q.until&&gl.clientWaitSync(q.fence,0,0)===gl.TIMEOUT_EXPIRED)return true;
+     if(gl.isContextLost?.())return true;
      q.step++;report(q);
      clear();WorldStream.defer(1600);prev=performance.now();q.enter();return true
    }
    q.step++;report(q);return true
  }
- return {begin,tick,network,clear,get active(){return !!task}}
+ return {begin,tick,network,clear,restartFrame,get active(){return !!task}}
 })();

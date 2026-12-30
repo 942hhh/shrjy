@@ -230,6 +230,7 @@ busk
 quayJobs
 quayFun
 quayDrift
+riverLamp
 streetPlay
 schoolChalk
 hotpot

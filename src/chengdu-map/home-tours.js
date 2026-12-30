@@ -140,8 +140,8 @@ function checkGravity(){
    g.hurt=.62;g.lastHit=g.time;g.received+=hit;
    sfx('bonk',.64);shaking=max(shaking,.087);
    if(g.hp>0){toast('楼体倒塌 · 摔伤 −'+hit);return}
-   const dist=h=>hypot(p.x-h.x,p.z-h.z);
-   g.estateWard=HospitalNet.local.reduce((a,b)=>!a||dist(b)<dist(a)?b:a,null);
+   const {site,diverted}=hospitalRescue(p,HospitalNet.local);
+   g.estateWard=site;g.estateDiverted=diverted;
    g.from='collapse';g.ended='lost';return
  }
  if(p.y<3.5||p.y>175||!p.ground&&!p.stool){supported=null;return}

@@ -5,27 +5,57 @@ function site(k,x,z){
  let j=jobs.get(k);
  if(j)return j;
  const index=k[0]==='b'?Number(k.slice(1)):-1,b=houses[index];
- if(index>=0&&!b)return;
+ if(index>=0&&(!b||b.streetGarden||b.returnedPlot))return;
  const [ix,iz]=k[0]==='a'?[floor(x/32),floor(z/32)]:k.slice(1).split('.').map(Number);
  let members=[];
  if(network){
    if(b)members=b.all.filter(a=>!a.interior&&!a.openingParent&&!roots.has(a));
    else if(k[0]==='s'){
      const bag=new Set();
+     let garden;
      for(let i=0;i<3;i++)for(let l=0;l<3;l++){
        const key=cellID(ix*3+i,iz*3+l),bucket=grid.read?grid.read(key):grid.get(key);
        if(bucket)for(const a of bucket){
          if(a.cityProp||a.b||a.interior||roots.has(a)||floor(a.x/12)!==ix||floor(a.z/12)!==iz)continue;
-         bag.add(a)
+         // The new roundel can reach an earlier bucket. Its original
+         // reflector post still determines the member's repair index.
+         if(a.speedSign&&(ix*3+i<floor((a.x-a.w*.5)/4)||iz*3+l<floor((a.z-a.d*.5)/4)))continue;
+         // A new lamp in the first 4 m bucket must not take the repair
+         // address of an existing bench in a later bucket of this cell.
+         if(a.gardenPlot===undefined)bag.add(a);
+         else (garden??=new Set()).add(a)
        }
      }
-     members=[...bag]
+     const retired=retiredStreetCount(k);
+     if(retired)members=Array(retired).fill(null);
+     for(const a of bag)members.push(a.clearedTree?null:a);
+     if(garden)members.push(...garden)
    }
  }
+ const ids=new Map();
+ for(let i=0;i<members.length;i++)if(members[i])ids.set(members[i],65*i);
  j={k,index,b,ix,iz,x:round20(x),z:round20(z),s:0,life:0,end:Infinity,resume:0,
-   queue:[],members,ids:new Map(members.map((o,i)=>[o,65*i])),
+   queue:[],members,ids,
    seen:new Set(),saved:new Map(),gravel:new Map(),local:++serial};
  jobs.set(k,j);return j
+}
+// Tombstones before the first surviving street piece reject old hits.
+// Within-cell order is determined by the collision buckets, not position.
+function retiredStreetCount(k){
+ switch(k){
+   // One former tree at the start of each of seven mixed or replanted cells.
+   case 's-88.-366':case 's-80.-362':case 's-73.-359':case 's-70.-394':
+   case 's-65.-359':case 's-63.-389':case 's-62.-376':return 1
+   // These seven cells lost every original member.
+   case 's-52.148':return 4
+   case 's-52.149':return 4
+   case 's-51.147':return 3
+   case 's-51.148':return 4
+   case 's-51.149':return 7
+   case 's-49.148':return 12
+   case 's-49.149':return 11
+   default:return 0
+ }
 }
 function place(o){
  if(o.b){
@@ -234,6 +264,12 @@ function replay(j,ids,p,late){
      continue
    }
    const nCell=id%65;
+   // An old storefront hit can now lie inside an open door. Keep its
+   // acknowledgement without creating a panel that has no saved debris.
+   if(nCell&&root.retailDoor){
+     const {lo,hi,rows,nx}=root.retailDoor,col=(nCell-1)%nx;
+     if(nCell<=rows*nx&&col>=lo&&col<hi)continue
+   }
    if(nCell&&!panels.has(root)&&!root.dead)chipPanel(root,V(root.x,root.y,root.z),{replay:true});
    const split=panels.get(root);
    const pieces=split?(nCell?[split.cells[nCell-1]]:split.cells):[root];
@@ -305,7 +341,7 @@ function reunite(completed){
    for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++)changed.add(cellID(x,z))
  }
  for(const key of changed){
-   const a=grid.get(key);if(a){remove(a);if(!a.length)grid.delete(key)}
+   const a=grid.get(key);if(a){remove(a);if(!a.length)grid.delete(key);else grid.restore?.(key,a)}
  }
  for(const b of blocks)remove(b.all)
 }
@@ -338,7 +374,7 @@ function restore(o){
  for(const r of o.draw){r.B.mesh.setMatrixAt(r.k,r.m);r.B.dirty=true}
  if(o.streetTag)Streetscape.restore(o);
  if(o.litTrack)AvenueLights.on(o);
-
+ if(o.type==='tree')DistrictLight.invalidate();
 }
 function moveAside(j){
  const e=vehicle||player,f=j.b||j.lot?.frame;

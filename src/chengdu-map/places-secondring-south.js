@@ -50,7 +50,11 @@
          }
        }
      }
-     screen('OPPO',-20.05,184.8,0,13.2,4.21,half,0x445663,0xf7ffff)
+     box(-20.05,0,.47,14.45,181.98,187.62,0x445663);
+     for(let i=-2;i<=2;i++){
+       const y=184.8+i*.82;
+       box(-20.34,i*.91,.16,8.77-abs(i)*.68,y-.16,y+.16,0xebffff,whiteLight)
+     }
    });
    yield
  }
@@ -89,7 +93,7 @@
        if(v>0)for(let i=1;i<6;i++)box(x,z,w+.46,d+.56,12.41+i*16,13.21+i*16,0xdecab4)
      }
      cap(x,z,w,d,118.42);
-     screen('中交国际中心',x-21.97,9,z,15.9,2.57,half,0x4d5054)
+     screen('~fold',x-21.97,9,z,15.9,2.57,half,0x4d5054)
    });
    yield;
    section(()=>{

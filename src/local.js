@@ -102,6 +102,8 @@ function nearestStop(extend=0){
  if(anchor||Online.arena)return anchor||null;
  const seat=typeof ClassroomSeats!=='undefined'&&ClassroomSeats.near();if(seat)return seat;
  const chess=typeof Xiangqi!=='undefined'&&Xiangqi.near(extend);if(chess)return chess;
+ const exhibit=typeof CDPlaces!=='undefined'&&CDPlaces.sanxingdui?.near(player,extend);
+ if(exhibit)return exhibit;
  const ear=EarCare.near(extend);if(ear)return ear;
  const pot=typeof Hotpot!=='undefined'&&Hotpot.near(extend);if(pot)return pot;
  const festival=typeof Christmas!=='undefined'&&Christmas.near(extend);if(festival)return festival;
@@ -274,6 +276,7 @@ function useStation(p){
  if(p?.tofu)return Tofu.open(p);
  if(p?.kind==='flatSeat')return WalkupLife.use(p);
  if(p?.kind==='classSeat')return ClassroomSeats.start(p);
+ if(p?.kind==='shuTrail')return CDPlaces.sanxingdui.read(p);
  if(p?.kind==='ear')return EarCare.start(p);
  if(p?.parkTrain)return CDPlaces.coaster.use(p);
  if(p?.kind==='match')return MatchCorner.read(p);

@@ -44,12 +44,12 @@ const Members=(()=>{
      w:span(0),h:span(1),d:span(2)}
  }
  function register(o){
-   if(!o.draw.length||o.dead||o.fixture||o.interior||!o.b)return;
+   if(o.dead||o.fixture||o.interior||!o.b||!rowCount(o))return;
    const type=o.type;
    if(type!=='wall'&&type!=='wallInner'&&type!=='lintel'&&type!=='core'&&type!=='floor'&&type!=='trim')return;
-   if(o.draw[0].film)subdivide(o);
-   const first=o.draw[0];
-   if(o.draw.length===1&&!first.B.prism&&!first.film&&!o.member){
+   if(readDraw(o,0).film)subdivide(o);
+   const first=readDraw(o,0);
+   if(rowCount(o)===1&&!first.B.prism&&!first.film&&!o.member){
      const m=originalElements(first);
      if(o.ow||abs(m[1])+abs(m[4])+abs(m[6])+abs(m[9])<.001&&min(abs(m[0]),abs(m[2]))<.001)return;
      o.oriented=true
@@ -57,8 +57,8 @@ const Members=(()=>{
    let x0=floor((o.x-o.w*.5)/4),x1=floor((o.x+o.w*.5)/4),z0=floor((o.z-o.d*.5)/4),z1=floor((o.z+o.d*.5)/4);
    let u=x0,v=x1,a=z0,b=z1;
    o.multi=true;
-   for(const r of o.draw){
-     const e=originalElements(r),tri=r.B.prism;
+   for(let i=0,n=rowCount(o);i<n;i++){
+     const r=readDraw(o,i),e=originalElements(r),tri=r.B.prism;
      const x=e[12]+(tri?(e[0]+e[4])*.5:0),z=e[14]+(tri?(e[2]+e[6])*.5:0);
      const w=(abs(e[0])+abs(e[4])+abs(e[8]))*.5,d=(abs(e[2])+abs(e[6])+abs(e[10]))*.5;
      u=min(u,floor((x-w)/4));v=max(v,floor((x+w)/4));a=min(a,floor((z-d)/4));b=max(b,floor((z+d)/4));
@@ -76,7 +76,8 @@ const Members=(()=>{
  // Clip a ray against the planes of a normalized box or skew triangular
  // prism. A capsule projects its half-height and radius on each plane.
  function interval(r,o,p,v,limit,radius=0,half=0){
-   const m=o.bay?.matrix?motion.multiplyMatrices(o.bay.matrix,r.m):r.m;
+   const source=originalMatrix(r);
+   const m=o.bay?.matrix?motion.multiplyMatrices(o.bay.matrix,source):source;
    const e=inv.copy(m).invert().elements;
    if(!e[15])return null;
    const tri=r.B.prism;
@@ -101,23 +102,27 @@ const Members=(()=>{
    return v?lo>=.045&&lo<limit?{axis,dist:lo,r}:null:true
  }
  function ray(o,p,v,dist){
-   let best=null;
-   for(const r of o.draw){
-     const h=interval(r,o,p,v,dist);
-     if(h){dist=h.dist;best=h}
+   let best=null,index=-1;
+   for(let i=0,n=rowCount(o);i<n;i++){
+     const h=interval(readDraw(o,i),o,p,v,dist);
+     if(h){dist=h.dist;best=h;index=i}
    }
+   // Damage and repair need a stable handle, never the temporary reader.
+   if(best)best.r=o.draw[index];
    return best
  }
  function touches(o,x,y,z,r,h,step){
    const half=(h-.04-step)*.5;
    if(half<=0)return false;
    touch.set(x,y+step+half,z);
-   for(const row of o.draw)if(interval(row,o,touch,null,0,r,half))return true;
+   for(let i=0,n=rowCount(o);i<n;i++)if(interval(readDraw(o,i),o,touch,null,0,r,half))return true;
    return false
  }
  function deck(o,x,y,z,r,top){
    pos.set(x,y+.52,z);dir.copy(up).negate();
-   for(const row of o.draw)if(row.B.prism){
+   for(let i=0,n=rowCount(o);i<n;i++){
+     const row=readDraw(o,i);
+     if(!row.B.prism)continue;
      const hit=interval(row,o,pos,dir,y+.52-top,r);
      if(hit&&hit.axis===2)top=max(top,pos.y-hit.dist)
    }
@@ -149,6 +154,7 @@ const Members=(()=>{
  }
  function detach(o,p,range=0,out=null){
    if(RubbleNet.active)return o; // attached trims share their parent panel address
+   if(o.retailDoor)return o; // display panes use the parent wall's cell grid offline too
    if(!o.multi||o.falling||o.member||o.draw.length<2||o.footRails||o.interior)return o;
    // A bumper contacting the strip on a thick concrete bay or service
    // wall must take that local patch with the masonry. Detaching the

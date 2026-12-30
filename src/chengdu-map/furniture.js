@@ -4,6 +4,11 @@
  const boardScale=globalThis.parkMemorySaver?.5:globalThis.parkMobileDevice?.75:1;
  lettering.width=lettering.height=2048*boardScale;
  const signTexture=new T.CanvasTexture(lettering);
+ // A device reset can also clear accelerated 2D canvases. Retain one
+ // CPU-painted sheet for road names, directions and BRT stop labels.
+ if(typeof renderer!=='undefined')renderer.domElement?.addEventListener('webglcontextrestored',()=>{
+   signTexture.needsUpdate=true
+ });
  function* prepareBoards(){
    const ranking=new Map();
    let work=0;
@@ -11,13 +16,17 @@
      if((++work&4095)===0)yield;
      const r=s.r;
      if(s.k>3||!r.name||r.link||r.name.includes('公交')||r.lanes<2)continue;
-     let q=ranking.get(r.name);
-     if(!q)ranking.set(r.name,q={r,score:/天府|二环|三环|四环|蜀都|红星|人民南|驿都|凤凰山|成温|科华|高架|天回|机场高速|剑南|锦城|双桂|一环/.test(r.name)?18000:0});
+     // Reassigning a shared trunk must not displace the shorter branch
+     // from the fixed-size atlas. Keep its surveyed weight, then place
+     // each gantry using the signed name on that actual carriageway.
+     const key=r.outer&&r.legacyName||r.name;
+     let q=ranking.get(key);
+     if(!q)ranking.set(key,q={name:key,kind:r.kind,score:/天府|二环|三环|四环|蜀都|红星|人民南|驿都|凤凰山|成温|科华|高架|天回|机场高速|剑南|锦城|双桂|一环/.test(key)?18000:0});
      q.score+=s.len*(s.k===0?1.5:s.k===1?1.28:1)
    }
-   const c=lettering.getContext('2d',{alpha:false});c.setTransform(boardScale,0,0,boardScale,0,0);c.fillStyle='#686e6c';c.fillRect(0,0,2048,2048);
+   const c=lettering.getContext('2d',{alpha:false,willReadFrequently:true});c.setTransform(boardScale,0,0,boardScale,0,0);c.fillStyle='#686e6c';c.fillRect(0,0,2048,2048);
    const names=[...ranking.values()].sort((a,b)=>b.score-a.score).slice(0,streetNameSlots);
-   for(const [index,{r}] of names.entries()){
+   for(const [index,r] of names.entries()){
      if((index&15)===0)yield;
      const name=displayName(r.name).replace(/(路|道)（.*?）/g,'$1');
      plates.set(r.name,index);
@@ -32,7 +41,6 @@
      c.restore()
    }
    for(const b of brtStops)stationSign(c,b);
-   signTexture.needsUpdate=true;
    yield;
    const slots=new Map();
    for(const s of axes){
@@ -50,7 +58,8 @@
      slots.set(key,{s,score})
    }
    for(const {s} of slots.values())s.board=plates.get(s.r.name);
-   yield* prepareDirections(c)
+   yield* prepareDirections(c);
+   signTexture.needsUpdate=true
  }
  function gantry(g,s){
    if(s.sign?.bore)return boreSign(g,s);

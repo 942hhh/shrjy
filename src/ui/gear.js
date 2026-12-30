@@ -109,12 +109,16 @@ function syncKit(g,m){
    ...Object.keys(g.kit.items).map(k=>'wear-'+k),...Object.keys(g.reserveAmmo).map(k=>'reserve-'+k)]);
  g.mahjong=m.mahjong||0;g.fishMeals=m.fishMeals||0;g.fishRev=m.fishRev||0;
  const prevSkewer=g.skewer?.rev,prevTofu=g.tofu?.rev;
+ const returned=g.plunger===1&&m.plunger===0;
+ if(returned&&typeof Plunger!=='undefined'&&Plunger.held(g))AutoEquip.hand(false);
+ g.plunger=m.plunger===1?1:0;g.plungerRev=m.plungerRev||0;
+ if(returned){delete g.plungerRequest;sfx('click')}
  g.skewer=m.skewer||null;
  g.tofu=m.tofu||null;
  // Restore ownership before filtering the first belt, including a board
  // the player moved to a shortcut in an earlier visit.
  if(Number.isInteger(m.skateboard))g.skateboard=m.skateboard;
- let changed=before!==g.kit.rev||prevSkewer!==g.skewer?.rev||prevTofu!==g.tofu?.rev,skateLayout=false;
+ let changed=before!==g.kit.rev||prevSkewer!==g.skewer?.rev||prevTofu!==g.tofu?.rev,skateLayout=false,plungerLayout=false;
  if(g.restoreBelt){
    delete g.restoreBelt;
    if(Array.isArray(m.belt)||g.packCells.length>50){
@@ -129,18 +133,20 @@ function syncKit(g,m){
    if(!arranged[i])continue;
    if(!wanted.delete(arranged[i])){
      if(arranged[i]===skateKey)skateLayout=true;
+     if(arranged[i]==='plunger-0')plungerLayout=true;
      arranged[i]=null;changed=true
    }
  }
  for(const id of wanted){
    const i=vacancy(arranged,!id.startsWith('path-'));
    if(id===skateKey)skateLayout=true;
+   if(id==='plunger-0')plungerLayout=true;
    if(i>=0){arranged[i]=id;g.packNews=changed=true}
  }
  g.packNoticed=new Set(arranged.filter(Boolean));delete g.specialStamp;
  if(changed){
    placeReturn(g);g.packOrder++;
-   if(skateLayout||prevTofu!==g.tofu?.rev)saveBelt(g);
+   if(skateLayout||plungerLayout||returned||prevTofu!==g.tofu?.rev)saveBelt(g);
    if(gate==='pack')redraw(g)
  }
 }

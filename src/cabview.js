@@ -50,7 +50,8 @@ const CabView=(()=>{
    [7,0xff5a00,0xff7a24,0x181c22,0xdde2e8],
    [7,0xf03a1e,0x38bbfa,0x14171d,0x2ba0ea],
    [7,0xdde4ea,0x62f2ff,0x1a2633,0xffaa33],
-   [7,0xe41919,0xff3a30,0x16191f,0xdca41c]
+   [7,0xe41919,0xff3a30,0x16191f,0xdca41c],
+   [3,0x217ac4,0xffc36d,0x344453,0xdbe5e3]
  ];
  const cab=new T.Scene(),eye=new T.PerspectiveCamera(64,1,14,3700);
  const trim=M(),tmp=M(),mat=M(),stand=M(),consoleM=M(),deck=M(),helm=M(),controls=M(),arm=M(),post=M(),glass=M(),pivot=M();
@@ -201,7 +202,7 @@ const CabView=(()=>{
     if(!solid)init();
     kind=spec[0];paint=spec[1];led=spec[2];body=spec[3];edge=spec[4];
     two=kind===7;marine=kind===8;air=kind>=9;race=kind===2||id===20||id===46||id===21||id===43||id===44;
-    if(two||id===4||race)paint=c.color??paint;
+    if(two||id===4||id===47||race)paint=c.color??paint;
     sky=uniforms.cycle.value.z;v=vehicleSpeed(c);
     hp=c.hullMax>0?clamp(c.hull/c.hullMax):clamp(1-(c.dmg||0)/26);
     const target=c.rig?clamp((c.roll||0)/(marine?.127:id===18?.216:.61),-1,1):
@@ -263,6 +264,7 @@ const CabView=(()=>{
  const eyeHeight=[1.269,1.268,1.107,1.493,1.514,1.126,1.127,1.466,0,0,0,0,1.271,0,0,0,0,0,0,0,0,0,.946,.914,1.269,1.424,1.63,1.202,1.208,1.058,1.546,1.286,.938,.941,0,1.416,1.45,1.423];
  eyeHeight[39]=2.44;
  eyeHeight[40]=1.112;
+ eyeHeight[47]=1.991;
  function roadEye(c,t,o){
     if(c?.def?.motorbike&&!viewer&&!director)return Motorbikes.eye(c,o);
     if(!c||c.rig||c.dead||c!==vehicle||viewer||director||mutedUI||typeof GaragePlus==='undefined')return false;
@@ -276,8 +278,8 @@ const CabView=(()=>{
     }
     const si=sin(c.a),co=cos(c.a),sports=c.style===2||c.style===5||c.style===6||c.style===29;
     const right=c.motorSeat===1||c.motorSeat===3,rear=c.def.trike?c.motorSeat>0:c.motorSeat>1;
-    const offset=c.def.trike?(rear?(right?.284:-.284):0):c.def.open?0:(right?1:-1)*(c.style===39?.615:sports?.248:.286);
-    const front=c.style===39?3.017:c.def.trike?(rear?-.682:.428):
+    const offset=c.def.trike?(rear?(right?.284:-.284):0):c.def.open?0:(right?1:-1)*(c.style===39?.615:c.style===47?.493:sports?.248:.286);
+    const front=c.style===39?3.017:c.style===47?1.963:c.def.trike?(rear?-.682:.428):
       (c.def.open?(c.def.kart?-.091:-.136):(c.style===4?.127:sports?-.018:.081)-(rear?.81:0))+.102*aimBlend;
     const grade=c.roadSight??c.roadAngle??0,p=c.pitch||0,r=c.roll||0;
     const dy=clamp((c.heave||0)*.917+sin(p)*front+sin(r)*offset*.461,-.142,.162);

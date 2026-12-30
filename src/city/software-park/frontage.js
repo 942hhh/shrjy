@@ -220,8 +220,13 @@
     return sill
  }
  function airPlant(b,l,x,z,y,scale=1){
-   let plant=blockAt(b,l,'trim',x,y+.537*scale,z,2.778*scale,1.065*scale,1.998*scale,0x98a7ab,49);
-   band(b,plant,x,y+1.058*scale,z,2.829*scale,.1,2.051*scale,0xcdcfc9,4);
-   for(let i of [-1,1])band(b,plant,x+i*.669*scale,y+1.129*scale,z,1.122*scale,.085,1.121*scale,0x3c4b4e,58,0,0,0,1,1,pillars);
+   // Keep the original collision box, damage address and four render
+   // slots. Recess the housing so its top cannot flash through the lid.
+   const [u,v]=worldPair(b,x,z),w=2.778*scale,h=1.065*scale,d=1.998*scale;
+   const c=abs(b.co),s=abs(b.si),mid=y+.537*scale,top=mid+h*.5;
+   const plant=anchor(b,'trim',u,mid,v,c*w+s*d,h,c*d+s*w,0x98a7ab,l);
+   band(b,plant,x,mid-.055,z,w,h-.11,d,0x98a7ab,49);
+   band(b,plant,x,top-.0675,z,2.829*scale,.135,2.051*scale,0xcdcfc9,4);
+   for(let i of [-1,1])band(b,plant,x+i*.669*scale,top+.0525,z,1.122*scale,.135,1.121*scale,0x3c4b4e,58,0,0,0,1,1,pillars);
    return plant
  }

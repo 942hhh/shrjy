@@ -3,10 +3,14 @@ function doll(g,small=false){
  const w=small?116:260,h=small?116:444;
  return '<svg viewBox="0 0 '+w+' '+h+'" aria-hidden="true"><image width="'+w+'" height="'+h+'" href="'+photo+'"/></svg>' 
 }
-const equipped=(g,slot)=>slot==='gun'?(g.slot===0&&!AutoEquip.held(g)?'path-'+g.path:g.slot===4?activeOrb(g):g.slot===2?'slot-2':null):
- g.kit.wear[slot]?'wear-'+g.kit.wear[slot]:null;
+function equipped(g,slot){
+ if(slot!=='gun')return g.kit.wear[slot]?'wear-'+g.kit.wear[slot]:null;
+ if(g.slot!==0)return g.slot===4?activeOrb(g):g.slot===2?'slot-2':null;
+ const held=AutoEquip.held(g);
+ return held?held==='plunger-0'?held:null:'path-'+g.path
+}
 function slotFor(id){
- if(id?.startsWith('path-')||id==='slot-2'||Online.active&&id==='slot-4')return 'gun';
+ if(id?.startsWith('path-')||id==='slot-2'||id==='plunger-0'||Online.active&&id==='slot-4')return 'gun';
  return id?.startsWith('wear-')?catalog[id.slice(5)].slot:null
 }
 const wornPart=(g,slot)=>part(slot==='body'&&catalog[g.kit.wear.body]?.suit?'suit':slot);
@@ -46,6 +50,7 @@ function highlight(g,slot){
 }
 function useWeapon(g,id){
  if(inParty())return;
+ if(id==='plunger-0')return Plunger.hold(g);
  AutoEquip.cancel();
  if(id==='slot-4'||id==='slot-2'){
    const keep=gate==='pack'&&liveOverlay();
@@ -119,7 +124,7 @@ function value(id){
  return family==='car'?40:id==='slot-6'?6:0
 }
 function options(g,id,worn){
- if(id==='skewer-0')return [['use',txt('拿在手里','Hold')]];
+ if(id==='skewer-0'||id==='plunger-0')return [['use',txt('拿在手里','Hold')]];
  if(id.startsWith('tofu-'))return [['use',txt('吃掉','Eat')]];
  if(id===skateKey)return hasSkate(g)?[['use',txt('放下滑板','Place skateboard')]]:[];
  const info=details(g,id),slot=slotFor(id);

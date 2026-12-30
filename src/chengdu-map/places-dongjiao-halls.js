@@ -9,7 +9,7 @@ function facade(x,z,w,d,face){
  return {a,W,D,point,piece,line,name}
 }
 function facadeBays(F,h,color,m,door,label,style){
- const {piece,line,name,W}=F,span=W*2,wide=style==='works',shop=style==='shop',soviet=style==='office';
+ const {piece,line,W}=F,span=W*2,wide=style==='works',shop=style==='shop',soviet=style==='office';
  const L=wide?4.82:3.76,glassTint=shop?0x3a4245:0x4f6870;
  if(door){
    for(const f of [-1,1])piece(f*(W+door)*.5,-.16,W-door,.32,.025,L,color,m,true);
@@ -23,7 +23,7 @@ function facadeBays(F,h,color,m,door,label,style){
    if(label){
      const width=min(span-.48,max(5.24,label.length*1.27));
      piece(0,.128,width+.65,.37,L+.27,L+1.92,shop?0x2b4340:iron);
-     name(label,0,.34,L+1.11,width-.47,1.23,lemon)
+     fine(()=>stencil(F,0,.34,L+1.11,width-.47,1.23,shop?0xf0deab:0x7ec3bd,label.length))
    }
  }else piece(0,-.16,span,.32,.025,h,color,m,true);
  const footing=door||0;
@@ -185,6 +185,7 @@ function hall(id,u,v,w,d,h,style,doors,label='',roof='flat',finish){
    }else if(roof!=='mural')shedRoof(x,z,w,d,h,roof==='gable'?0xa25041:0x5d6265,roof,id===1||id===2?.002:.32);
    if(style!=='gallery')interior(x,z,w,d,h,style);
    if(wide)interiorWorks(id,x,z);
+   musicWindows(id,x,z,w,d);
    if(finish)finish(x,z)
  },brickwork?'#b66e55':soviet?'#c6ac82':'#a49b8e',true)
 }
@@ -236,7 +237,7 @@ function interiorWorks(id,x,z){
    block(x-18.211,z,.813,15,.08,.277,smoke);
    block(x-24.57,z,.44,19.72,.44,9.34,iron);
    const F=facade(x-24.57,z,.44,19.72,1);
-   F.name('东区超级音乐现场',0,.128,6.84,17.54,2.49,lemon);
+   discPrint(F,0,.128,6.84,1.78,lemon,iron);
    for(let i=-9;i<=9;i++){
      const height=1.84+1.27*cos(i*.83)+1.043*abs(sin(i*1.56));
      F.line(i*.936,.069,.747,1.294,height,i<0?0xf47b55:0x67b2c4,light)
@@ -279,7 +280,7 @@ function interiorWorks(id,x,z){
      for(const face of [0,2]){
        const F=facade(u,v,9.47,.392,face);
        F.line(0,.134,8.84,.51,5.62,0x334b4d);
-       F.name('国际艺术展览中心',0,.247,5.152,7.81,1.07,lemon);
+       stencil(F,0,.247,5.152,7.81,1.07,lemon,s*f);
        for(let j=0;j<9;j++){
          const H=1.702+cos(j+s*11+f)*.83;
          F.line((j-4)*.859,.182,.598,1.136,H,j%2?0xd27e3a:0x578d95,light)

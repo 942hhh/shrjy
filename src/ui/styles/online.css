@@ -218,6 +218,15 @@ body.arMode #onNames>.streetName{display:none!important}
 @media(max-height:480px),(max-width:460px){
  #onToasts>div{font-size:15px;line-height:1.28;padding:6px 12px;border-left-width:3px}
 }
+/* Keep the museum reading between the minimap and weapon card. On short
+   screens use the space below the centred challenge button. */
+@media(orientation:landscape) and (max-height:480px){
+ #onToasts>div[data-kind=shuTrail]{max-width:clamp(224px,100vw - 300px,100%);padding-inline:8px}
+ :lang(en) #onToasts>div[data-kind=shuTrail]{position:relative;left:-20px;max-width:clamp(208px,100vw - 332px,100%)}
+}
+@media(orientation:landscape) and (max-width:679px) and (max-height:420px){
+ #onToasts>div[data-kind=shuTrail]:last-child{position:relative;top:clamp(0px,180px - 40vh,60px);padding-block:5px;line-height:1.2}
+}
 @media(prefers-reduced-motion:reduce){#onToasts>div{animation:tipDissolve .38s linear var(--tip-hold,3s) forwards}}
 @keyframes tipDissolve{to{opacity:0}}
 /* Keep modal notices in the safe strips already reserved for them. */

@@ -257,7 +257,7 @@ const RouteLine=(()=>{
       for(let k of v.out)if(!motoring||!k.exit)offer(k.to,v.cost+k.cost,v,k.r)
    }
  }
- function path(p,dst){
+ function path(p,dst,preview=null){
     const end={x:dst.a,z:dst.b},direct=d(p,end),simple={pts:[],dx:end.x-p.x,dz:end.z-p.z,dist:direct,turn:''};
     const pass=CDTerrain.mountain(p.x,p.z)||CDTerrain.mountain(end.x,end.z)||
       CDTerrain.xiling(p.x,p.z)||CDTerrain.xiling(end.x,end.z);
@@ -269,13 +269,24 @@ const RouteLine=(()=>{
     // The tavern has a narrow entrance. Keep the footpath up to its
     // threshold instead of sending walkers through the adjacent bars.
     const jiuyan=p!==vehicle&&(dst.id===1794||dst.id===1985||dst.quayWalk);
-    const near=!layer&&direct<(metro&&p===vehicle?18:tea||jiuyan?8:80);
+    // Even a short walk between Shiye Street and the courtyard crosses
+    // several shop fronts. Follow the pavement up to the entrance.
+    const courtyard=dst.courtAccess&&p!==vehicle;
+    const near=!layer&&direct<(metro&&p===vehicle?18:tea||jiuyan||courtyard?8:80);
     if(near&&!(metro&&p===vehicle&&!p.rig&&CDTrip.acrossMedian(p,dst))||p.fly||p.rig||p.z>=seaStart||dst.b>seaStart||dst.id===17)return simple;
     if(pass||p!==vehicle&&dst.quayWalk||CDRoads.embeddedStreet(p.x,p.z,p.y)||CDRoads.embeddedStreet(end.x,end.z,dst.feet)||
        CDTerrain.plain(p.x,p.z)||CDTerrain.plain(end.x,end.z)||CDRoads.inTube(p.x,p.y,p.z)||CDRoads.inTube(end.x,dst.feet,end.z)||
        CDRoads.surveyedRoad(p.x,p.z,p.y)||CDRoads.surveyedRoad(end.x,end.z,dst.feet)){
-      if(!nodes.length)graph();
-      return CDTrip.path(p,dst,nodes,edges,nearest)||simple
+      if(!nodes.length){
+        if(preview&&!preview.until)return;
+        graph();
+        if(preview&&performance.now()>=preview.until)return
+      }
+      const run=CDTrip.path(p,dst,nodes,edges,nearest,undefined,preview);
+      // Pending city geometry has no distance yet. A genuine miss on the
+      // finished graph still uses the usual straight-line fallback.
+      if(preview&&run===undefined)return;
+      return run||simple
     }
     if(p.x<west)return simple;
     if(dst!==destination||motoring!==(p===vehicle)){motoring=p===vehicle;target(dst)}
@@ -313,10 +324,12 @@ const RouteLine=(()=>{
     if(p===vehicle&&abs(ang(p.a,atan2(dx,-dz)))>2.33)turn='前方掉头'
     return {pts,dist,dx,dz,turn,corner}
  }
- function update(){
+ function update(preview=null){
     if(!state||currentPin!==pin||sim<computed||sim-computed>.142){
        currentPin=pin;computed=sim;
-       state=getMapPin()?path(vehicle||player,getMapPin()):null
+       const dst=getMapPin();
+       const resume=preview?{branch:preview.branch,until:Infinity}:null;
+       state=dst?path(vehicle||player,dst,resume):null
     }
     return state
  }

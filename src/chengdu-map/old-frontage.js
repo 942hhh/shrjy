@@ -5,6 +5,7 @@
    const rails=[0x79878a,0xbbc1bc,0x637677,0x737474,0x91a4a8];
    const leaves=[0x3e743d,0x788f3e,0x74974d,0x387349,0x5a833e];
    function candidates(b,x,z,y){
+     if(b.yifu||b.linyin)return []; // These campus wings use their own glazed facades.
      const seed=OldHomes.select(b),n=OldHomes.levelsOf(b),h=b.h/n;
      if(n<2||h<2.4||!seed&&(!b.survey||b.variant>2)||b.hall)return [];
      const loop=Survey.outline.call(b)[0],lot=(b.survey?b.seed:seed)%251;

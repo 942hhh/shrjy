@@ -28,16 +28,33 @@ const SouthLakes=(()=>{
  const downtown=[campus,park].filter(Boolean),westLakes=dayuan?[dayuan]:[],all=regions.concat(downtown,westLakes);
  // CDData is declared later in the combined client, while the standalone
  // lake query tools can omit the road decoder entirely.
- let wangjiang;
+ // Keep the published southern lake indices. The northernmost cut in
+ // that sheet is shared by the two Xinchuan lakes and the east creek.
+ const southStart=2803;
+ let wangjiang,jiangan,waterway,xinchuan,yixin,southern;
  function campusPools(){
    wangjiang=typeof CDData!=='undefined'&&CDData.wangjiangWater?CDData.wangjiangWater.map(region):[];
-   downtown.push(...wangjiang);all.push(...wangjiang)
+   jiangan=typeof CDData!=='undefined'&&CDData.jianganWater?CDData.jianganWater.map(region):[];
+   xinchuan=typeof CDData!=='undefined'&&CDData.xinchuanWater?region(CDData.xinchuanWater):null;
+   yixin=typeof CDData!=='undefined'&&CDData.yixinWater?region(CDData.yixinWater):null;
+   // One south sheet, with each rectangle in north-to-south order.
+   // Never sort regions in place. Old lake IDs still address that array.
+   southern=regions.concat([xinchuan,yixin].filter(Boolean)).sort((a,b)=>a.z-b.z);
+   if(xinchuan)all.push(xinchuan);
+   if(jiangan.length)waterway={x:jiangan[0].x,X:jiangan.at(-1).X,
+     z:Math.min(...jiangan.map(l=>l.z)),Z:Math.max(...jiangan.map(l=>l.Z))};
+   downtown.push(...wangjiang);westLakes.unshift(...jiangan);
+   all.push(...wangjiang,...jiangan);
+   if(yixin)all.push(yixin)
  }
  function at(x,z){
    if(!wangjiang)campusPools();
-   const local=z< -20000?campus:z< -10700?park:z< -9900?wangjiang[z<=wangjiang[0]?.Z?0:1]:dayuan;
-   if(z<4100?(!local||z<local.z||z>local.Z||x<local.x||x>local.X):z>16630||x< -3020||x>2600)return null;
-   for(const l of z<4100?(local===dayuan?westLakes:downtown):regions){
+   const local=z< -20000?campus:z< -10700?park:z< -9900?wangjiang[z<=wangjiang[0]?.Z?0:1]:
+     waterway&&x<=waterway.X&&x>=waterway.x&&z>=waterway.z&&z<=waterway.Z?jiangan.find(l=>x<=l.X):dayuan;
+   if(z<southStart?(!local||z<local.z||z>local.Z||x<local.x||x>local.X):z>16630||x>2600)return null;
+   if(z>=southStart&&x< -3020&&(!yixin||x<yixin.x||x>yixin.X||z<yixin.z||z>yixin.Z))return null;
+   if(z>=southStart&&z<4100&&(!xinchuan||x<xinchuan.x||x>xinchuan.X||z<xinchuan.z||z>xinchuan.Z))return null;
+   for(const l of z<southStart?(z< -9900?downtown:westLakes):southern){
      if(x<l.x||x>l.X||z<l.z||z>l.Z)continue;
      const row=l.rows[floor((z-l.z)/32)];if(!row)return null;
      let inside=false;
@@ -107,9 +124,12 @@ const SouthLakes=(()=>{
  }
  function build(a,index,rect,lft,top,rgt,end,central=false){
    if(!wangjiang)campusPools();
-   const sheet=[],idx=[];let cursor=top;
-   for(const l of central==='dayuan'?westLakes:central?downtown:regions){
-     const reflective=l===campus||wangjiang.includes(l);
+   // The Jiang'an pools overlap in Z, but all western boxes (including
+   // Dayuan) are disjoint in X. Cut those columns from west to east.
+   const columns=central==='dayuan'&&jiangan.length;
+   const sheet=[],idx=[];let cursor=columns?lft:top;
+   for(const l of central==='dayuan'?westLakes:central?downtown:southern){
+     const reflective=l===campus||l===xinchuan||l===yixin||wangjiang.includes(l)||jiangan.includes(l);
      const {x,z,X,Z,v}=l,land=a.length/3,water=sheet.length/3;
      // Each dry mesh exactly complements a lake group and all its islands.
      // No dynamic cut textures are needed even in high-altitude flight.
@@ -129,9 +149,14 @@ const SouthLakes=(()=>{
          i=j
        }
      }
-     rect(lft,cursor,rgt,z);rect(lft,z,x,Z);rect(X,z,rgt,Z);cursor=Z
+     if(columns){
+       rect(cursor,top,x,end);rect(x,top,X,z);rect(x,Z,X,end);cursor=X
+     }else{
+       rect(lft,cursor,rgt,z);rect(lft,z,x,Z);rect(X,z,rgt,Z);cursor=Z
+     }
    }
-   rect(lft,cursor,rgt,end);
+   if(columns)rect(cursor,top,rgt,end);
+   else rect(lft,cursor,rgt,end);
    if(!idx.length)return;
    const geo=new T.BufferGeometry();
    geo.setAttribute('position',new T.BufferAttribute(new Float32Array(sheet),3));geo.setIndex(idx);
@@ -156,5 +181,5 @@ const SouthLakes=(()=>{
    const mesh=new T.Mesh(geo,material);mesh.name=central==='dayuan'?dayuan.name:central?park.name:'南湖 · 麓湖 · 秦皇湖 · 兴隆湖';
    scene.add(mesh);fxLayers.push(mesh)
  }
- return {regions,at,has,near,build,draw,replacesRiver}
+ return {regions,at,has,near,build,draw,replacesRiver,southStart}
 })();

@@ -1,10 +1,13 @@
 // North-up map. One projection drives drawing, labels, hit targets, wheel
 // anchoring and two-finger gestures. Screen distances are always CSS pixels.
-function cityViewport(c,choose,fare=null){
+function cityViewport(c,choose,fare=null,waitForChoice=false){
  const worldLeft=CDTerrain.left,worldRight=CDTerrain.right,north=CDTerrain.top,south=CDTerrain.bottom;
  const panel=$('atlasCanvas'),g=panel.getContext('2d'),pins=AtlasPlaces;
- const chromeBoxes=[...panel.parentElement.querySelectorAll('.chartTools,#atlasClose,.mapNorth,.zoomKeys,.cdCredit,#mapLevels,#mapLayers')];
+ const chromeBoxes=[...panel.parentElement.querySelectorAll('.chartTools,#atlasClose,.mapNorth,.zoomKeys,.cdCredit,#mapLevels,#mapLayers,#mapNote')];
  const legend=$('mapLayers'),pinButton=$('mapPins'),credit=chromeBoxes.find(el=>el.classList.contains('cdCredit'));
+ const tools=chromeBoxes.find(el=>el.classList.contains('chartTools'));
+ const zoomKeys=chromeBoxes.find(el=>el.classList.contains('zoomKeys'));
+ const close=$('atlasClose'),search=$('roadSearch'),note=$('mapNote'),stick=$('stick');
  let showPins=true;
  let w=0,h=0,pixel=1,s=1,x=c.x,z=c.z,fit=.04,frameId=0,whole=false;
  let visible=[],labels=[],pool=[],route=null,choice=null;
@@ -40,7 +43,9 @@ function cityViewport(c,choose,fare=null){
    panel.width=round(w*pixel);panel.height=round(h*pixel);
    fit=max(.0025,min((w-64)/(worldRight-worldLeft),(h-68)/(south-north)));
    if(initial)s=defaultScale();
-   bounds();draw()
+   // Some directories synchronously choose a destination on mount. Size
+   // the projection now, then let set() paint with the right markers.
+   bounds();if(!initial||!waitForChoice)draw()
  }
  function schedule(){if(!frameId)frameId=requestAnimationFrame(()=>{frameId=0;draw()})}
  function street(r){
@@ -146,10 +151,10 @@ function cityViewport(c,choose,fare=null){
    for(let v=Z(0)%(step*s);v<h;v+=s*step){g.moveTo(0,v);g.lineTo(w,v)}
    g.stroke();
    const unit=step*s>113?step/2:step;
-   const gap=credit&&!credit.open?max(0,credit.offsetHeight-8):10;
+   const gap=credit&&!credit.open?max(0,h-credit.offsetTop-8):10;
    const offset=(gap+49)+'px';
    if(legend.style.bottom!==offset)legend.style.bottom=offset;
-   g.save();g.translate(0,-gap);
+   g.save();g.translate(credit.offsetLeft,-gap);
    g.font='700 11px Arial';g.textAlign='left';g.fillStyle='#dfedf5';
    g.fillText(unit<1000?unit+' m':(unit/1000)+' km',17,h-24);
    g.beginPath();g.strokeStyle='#d4e4ea';g.lineWidth=1.6;
@@ -242,6 +247,22 @@ function cityViewport(c,choose,fare=null){
      g.textAlign='center';g.textBaseline='middle';g.fillText(name,u+width/2,v+hh*.5+.6)
    }
  }
+ // Measure the inset controls in chart coordinates. The whole map still
+ // pans underneath notches, the Tap menu and the controller shortcut bar.
+ function edges(){
+   const occupied=[],left=credit.offsetLeft,bottom=credit.offsetTop+credit.offsetHeight;
+   const top=close.offsetTop,right=zoomKeys.offsetLeft+zoomKeys.offsetWidth,menu=close.offsetLeft+close.offsetWidth;
+   if(left)occupied.push([0,0,left,h]);
+   if(bottom<h-1)occupied.push([0,bottom,w,h-bottom]);
+   if(top)occupied.push([0,0,w,top]);
+   if(w-right>1)occupied.push([right,0,w-right,h]);
+   if(menu<right-4)occupied.push([menu,0,w-menu,max(64,top+close.offsetHeight)]);
+   if(touchUI&&stick?.offsetWidth&&getComputedStyle(stick).visibility==='visible'){
+     const r=stick.getBoundingClientRect();
+     occupied.push([r.left,r.top,r.width,r.height])
+   }
+   return occupied
+ }
  function draw(){
    if(!w||!panel.isConnected||gate!=='map')return;
    if(choice?.d.bounty)BossAtlas.refresh();
@@ -249,12 +270,18 @@ function cityViewport(c,choose,fare=null){
    g.fillStyle='#143446';g.fillRect(0,0,w,h);
    terrain();CDRoads.names(g,x,z,s,w,h);dangerZones();routeLayer();
    const px=X(c.x),py=Z(c.z),r=radius();
+   // A safe inset can move the toolbar without resizing it. CSS follows
+   // the inset between paints and only needs the height of the wrapped rows.
+   const toolsHeight=tools.offsetHeight+'px';
+   if(search.style.getPropertyValue('--tools-height')!==toolsHeight){
+     search.style.setProperty('--tools-height',toolsHeight);note.style.setProperty('--tools-height',toolsHeight)
+   }
    // The credits wrap to two lines on phones. Keep icons and prices clear
    // of the actual controls, including the optional road-level picker.
    const controls=chromeBoxes.filter(el=>!el.hidden&&!el.open&&el.offsetWidth)
      .map(el=>[el.offsetLeft,el.offsetTop,el.offsetWidth,el.offsetHeight]);
-   const scaleBottom=legend.offsetTop+legend.offsetHeight;
-   controls.push([8,scaleBottom||h-45,115,scaleBottom?h-scaleBottom:45]);
+   const safe=edges(),scaleBottom=legend.offsetTop+legend.offsetHeight||credit.offsetTop-34;
+   controls.push(...safe,[8+credit.offsetLeft,scaleBottom,115,h-scaleBottom]);
    const project=(x,z)=>{
      const u=X(x),v=Z(z);
      if(u<0||u>w||v<0||v>h)return;
@@ -262,7 +289,7 @@ function cityViewport(c,choose,fare=null){
    };
    // Price cards, players and current objectives must stay clickable.
    // Reserve school and festival names before the remaining landmarks crowd it out.
-   const net=typeof Online!=='undefined'&&Online.active,bubble=fare?.place({x,z,w,h,s});
+   const net=typeof Online!=='undefined'&&Online.active,bubble=fare?.place({x,z,w,h,s,edges:safe});
    const street=net&&!Online.arena,live=[];
    const priorityLabels=new Map();
    if(street)for(const p of [FieldNet.lastFall,FieldNet.goal()]){
@@ -513,7 +540,8 @@ function cityViewport(c,choose,fare=null){
    if(focus&&poi)center(poi.x,poi.z,max(s,defaultScale()));
    else draw()
  }
- const resize=new ResizeObserver(measure);resize.observe(panel);measure();
+ const resize=new ResizeObserver(entries=>entries.some(e=>e.target===panel)?measure():schedule());
+ resize.observe(panel);resize.observe(tools);resize.observe(credit);measure();
  function framePlaces(list){
    if(!list.length)return;
    setPointMode(false);
@@ -532,6 +560,6 @@ function cityViewport(c,choose,fare=null){
    const dx=X(p.x)-clamp(X(p.x),left,right),dz=Z(p.z)-clamp(Z(p.z),top,bottom);
    if(!whole&&(dx||dz)){x+=dx/s;z+=dz/s;bounds();draw()}
  }
- function dispose(){clearLive();fare?.reset();resize.disconnect();cancelAnimationFrame(frameId);CDRoads.trimInk(192);fingers.clear()}
+ function dispose(){clearLive();fare?.reset();resize.disconnect();cancelAnimationFrame(frameId);CDRoads.trimInk(192,true);fingers.clear()}
  return {set,zoom,draw,refreshLive,dispose,center,fitAll,framePlaces,reveal,get marks(){return visible},get view(){return {x,z,w,h,s,fit}}}
 }

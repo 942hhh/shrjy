@@ -1,10 +1,18 @@
 // Flush stone crossings, curbed tree wells and short cycle paths link the
 // forecourts. Keep decorative paint below vehicle foot and pedal height.
-function ribbon(x,z,X,Z,d=2.45,col=0x9a7966,y=.084){
+function ribbon(x,z,X,Z,d=2.45,col=0x9a7966,y=.084,crossing=null){
  const a=atan2(Z-z,X-x),l=hypot(X-x,Z-z),b=(x+X)/2,c=(z+Z)/2;
  surface(b,c,l,d+.32,y-.009,0xb9ac92,paver,a);
- surface(b,c,l,d,y,col,paver,a);
+ if(crossing)crossing.push([[at(x,z),at(X,Z)],d,col,0xb9ac92,0]);
+ else surface(b,c,l,d,y,col,paver,a);
  model.wj.paths.push([...at(b,c),l,d,a])
+}
+// Keep the inset kerbstone and the map centreline. The coloured tops
+// share exactly one surface where differently paved paths meet.
+function ribbonJunction(paths){
+ const crossing=[];
+ for(const [x,z,X,Z,d,col] of paths)ribbon(x,z,X,Z,d,col,.084,crossing);
+ ribbonCrossings(crossing,.084)
 }
 function cycle(x,z,X,Z){
  const a=atan2(z-Z,x-X)+half,l=hypot(X-x,Z-z);
@@ -65,9 +73,9 @@ function bikes(x,z,a,n,tone=0x2b879a){
 }
 // A short steel hoop sits behind each pair of *rideable* cycles. When a
 // bike leaves, the marked bay remains. Individual hoops can be knocked down.
-function cycleStands(name){
- if(typeof WangjiangMobility==='undefined')return;
- for(const [,,x,z,angle,n,owner] of WangjiangMobility.docks){
+function cycleStands(name,docks){
+ if(!docks&&typeof WangjiangMobility==='undefined')return;
+ for(const [,,x,z,angle,n,owner] of docks??WangjiangMobility.docks){
    if(owner!==name)continue;
    const a=angle*PI/180,{pos,wall,bar}=frame(x,z,a),w=.978*n;
    patch(...pos(0,0),w+.38,2.76,.108,0x567a73,0,a);
@@ -167,12 +175,12 @@ function athleticGreen(){
    walk(13,base,65,base,3.13);
    walk(13,base,13,507,3.17);
    walk(40,base,40,507+f*25,3.21);
-   ribbon(65,base,79,inner,3.58);
-   ribbon(79,inner,132,inner,3.58);
-   ribbon(132,inner,132,507,3.58);
-   ribbon(65,base,65,507,4.29);
+   const paths=[[65,base,79,inner,3.58],[79,inner,132,inner,3.58],
+     [132,inner,132,507,3.58],[65,base,65,507,4.29],
+     [65,base,132,base,3.23,0xb39d7f]];
+   if(f<0)paths.push([65,388,65,451,3.03]);
+   ribbonJunction(paths);
    walk(106,507+f*26,106,base,5.1);
-   ribbon(65,base,132,base,3.23,0xb39d7f);
    shrubs(15,507+f*21,17,507+f*25,3);
    shrubs(55,507+f*20,57,507+f*27,4);
    for(const s of [-1,1]){
@@ -184,8 +192,8 @@ function athleticGreen(){
    row(115,507+f*45,126,507+f*45,10,15,1);
    row(f<0?97:81,507+f*61,116,507+f*61,11,14,f>0?3:0);
    // The two long paths meet outside the track radius.
-   ribbon(155,507+f*84,274,507+f*84,3.52,0xb39d7f);
-   ribbon(157,507+f*84,106,507+f*84,3.43);
+   ribbonJunction([[155,507+f*84,274,507+f*84,3.52,0xb39d7f],
+     [157,507+f*84,106,507+f*84,3.43]]);
    for(const x of [177,200,242,265])bench(x,507+f*88,f<0?0:PI)
  }
  walk(155.13,410,155.13,594.21,3.27);
@@ -196,7 +204,6 @@ function athleticGreen(){
  walk(130,614,151,598,3.3);
  walk(107,411,280,409,3.61);
  ribbon(14,385,96,438,3.26);
- ribbon(65,388,65,451,3.03);
  walk(132,387,132,451,3.46);
  walk(13,563,56,605,3.18);
  walk(13,608,60,563,3.29);

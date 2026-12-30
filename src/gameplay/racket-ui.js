@@ -49,14 +49,14 @@ function chatter(m){
     s.reason==='out'?['莫急到往天府广场打嘛！','Tianfu Square is the other way!']:
     s.reason==='volley'?['要等球落台哈，抢啥子嘛。','Let it bounce first.']:
     s.last===1?(a%2?['有两下子！咋个练的？','Nice one! Where did you learn that?']:['打得巴适，手上有活路。','That was a proper shot.']):
-      (b%2?['脚底下动一哈，莫光看热闹。','Move those feet!']:['你挥早咯，球还在路上。','A little early there.']):
+      (b%2?['脚底下动一哈，莫光看热闹。','Move those feet!']:['看圈圈变绿，再来一拍！','Swing when the ring turns green.']):
     s.phase==='ready'?(a+b===0&&s.serve>0?['来嘛，你先发，我看哈手艺。','Go on, you serve first.']:s.serve<0?['看好了，给你摆个弧线。','Watch this curve.']:null):
     s.hits>=8?['打快点嘛，锅头还煮起肉。','Make it snappy. Dinner is simmering.']:
     s.hits>=5?['这拍打得安逸！','Nice shot!']:null;
   return rows?tr(...rows):''
 }
 function ui(m){
-  const s=m.s,p=m.you,q=r.cue(s,p),ready=s.phase==='ready',me=p.side===s.serve;
+  const s=m.s,p=m.you,q=r.cue(s,p,responseLead(m)),ready=s.phase==='ready',me=p.side===s.serve;
   const pair=a=>[a[m.i],a[1-m.i]].join('　∶　');
   const next=tr('第 '+s.round+' 局','Game '+s.round);
   const deuce=!s.table&&min(...s.score)>=3;
@@ -66,21 +66,28 @@ function ui(m){
   const games=next+'　·　'+(endgame&&!s.table?tr('局分','Games'):leader||tr('局分 ','Games ')+pair(s.games));
   const name=m.guest.name;
   const who=s.last===p.side?tr('你','You'):name;
+  const incoming=q?.legal&&q.height&&q.t>-.035&&q.t<=(s.table?.66:1.32);
+  const green=incoming&&q.reachable&&q.close&&!q.armed;
+  const action=padActive?tr('按 A','Press A'):touchUI?tr('挥拍','Swing'):tr('空格','Space');
+  const hand=(q?.armed?p.fore:q?.fore)?tr('正手','Forehand'):tr('反手','Backhand');
   const status=
     s.phase==='game'?tr(who+' 拿下本局',who+' won the game'):s.phase==='point'?
     tr(...reasons[s.reason])+(s.last?tr(' · '+who+'得分',' · '+who+' scores'):''):ready?
     me?(s.fault?tr('第二次发球','Second serve'):padActive?tr('按 A 发球','A to serve'):touchUI?tr('点击发球','Tap to serve'):tr('空格发球','Space to serve')):
     tr('对方发球','Opponent serves'):s.phase==='toss'?tr('抛球','Toss'):
-    q&&q.t<(s.table?.43:.84)&&q.t>-.05?(q.reachable?(q.fore?tr('正手','Forehand'):tr('反手','Backhand'))+
-      (q.close?tr(' · 挥拍！',' · Swing!'):''):q.x*p.side>p.x*p.side?tr('往右移 →','Move right →'):tr('← 往左移','← Move left')):
-      tr('第 '+s.hits+' 拍','Rally '+s.hits);
-  const help=padActive?tr('左摇杆移动 · A 挥拍','Left stick · A swing'):
-    touchUI?tr('左右移动 · 上划挥拍','Move · Swipe up'):s.table?tr('移鼠标走位 · 按住向上挥 · 空格挥拍','Move mouse · Swipe up or Space'):
-    tr('A / D 移动 · 空格或上划挥拍','A / D move · Space or swipe up');
+    !incoming?tr('第 '+s.hits+' 拍','Rally '+s.hits):
+    !q.reachable?((q.x-p.x)*p.side>0?tr('往右移 →','Move right →'):tr('← 往左移','← Move left')):
+    q.armed?tr(hand+' · 已引拍',hand+' · Ready'):
+    green?hand+' · '+action+tr('！','!'):p.dry&&p.swing?tr('早了，等绿圈','Early · wait for green'):hand;
+  const help=padActive?tr('左摇杆移动 · 绿圈按 A','Left stick · A on green'):
+    touchUI?tr('左右移动 · 绿圈点按或上划','Move · Tap or swipe up on green'):
+    s.table?tr('鼠标或 A / D 移动 · 绿圈按空格或上划','Mouse or A / D · Space or swipe up on green'):
+    tr('A / D 移动 · 绿圈按空格或上划','A / D to move · Space or swipe up on green');
   const say=chatter(m);
-  const hit=ready&&me?tr('发球','Serve'):tr('挥拍','Swing');
+  const hit=ready&&me?tr('发球','Serve'):q?.armed?tr('已引拍','Ready'):tr('挥拍','Swing');
   for(const [id,text] of [['tcScore',score],['tcGames',games],['tcTip',status],['tcHelp',help],['tcTalk',say],['tcHit',hit]]){
     const el=$(id);if(el.textContent!==text)el.textContent=text
   }
-  $('tcTalk').hidden=!say;$('tcTip').classList.toggle('strike',!!q?.close&&q.reachable)
+  $('tcTalk').hidden=!say;
+  $('tcTip').classList.toggle('strike',!!green);$('tcHit').classList.toggle('strike',!!green)
 }

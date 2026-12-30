@@ -24,7 +24,7 @@
       if(p.y<-.02&&p.z< -1780.&&p.x> -570.){
         vec2 uv=vec2((p.x+2120.)/3200.,1.-(p.z+4880.)/6760.);
         vec3 mask=texture2D(channelMask,uv).rgb;
-        ${globalThis.parkMobileDevice?'mask.b=step(32.,mod(floor(mask.r*255.+.5),64.));':''}
+        mask.b=step(32.,mod(floor(mask.r*255.+.5),64.));
         if(mask.b>.38&&(tunnelSight>.5||mask.r<.5))discard;
       }
       vec3 eye=p-cameraPosition;float dist=length(eye);eye/=max(.001,dist);

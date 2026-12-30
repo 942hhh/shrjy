@@ -98,7 +98,8 @@ function personMesh(o,hero=false){
  if(crawl)M0=torsoFrame.multiplyMatrices(pelvis,trs(localFrame,0,0,0,1,1,1,crawl.roll));
  const jumping=hero&&!o.ground&&!sw&&!flying&&!sitting&&!pose&&!o.down;
  const side=hero?punchSide:o.punchSide||1;
- const supply=hero&&combat&&!phoneLift&&!o.volley&&!punch&&!shootout&&AutoEquip.art(guard);
+ const supply=hero&&combat&&!phoneLift&&!o.volley&&!shootout&&
+   (!punch||typeof Plunger!=='undefined'&&Plunger.held(guard))&&AutoEquip.art(guard);
  const equipped=hero&&!phoneLift&&!o.volley&&!punch&&!supply&&HeroLook.rig(o,-1);
  const firearm=!Online.arena&&(combat||flying)&&!phoneLift&&!o.volley&&!punch&&!supply&&
    (hero?equipped&&(tool===0||tool===1&&guard.slot===3)&&guard:o.heldGun&&HeroLook.peer(o));
@@ -144,8 +145,8 @@ function personMesh(o,hero=false){
  const holiday=festival&&Christmas.pose(o,hero,head,face);
  if(style.turkey)Christmas.turkey(head,M0,lod);
  else art.head(style,head,sim,face);
- const peerStick=!hero&&combat&&!phoneLift&&!o.volley&&!Online.arena&&o.pose<8192&&(o.pose&15)===15;
- const carried=peerStick?{id:'street/skewer',tier:0}:supply;
+ const peerItem=!hero&&combat&&!phoneLift&&!o.volley&&!Online.arena&&o.pose<8192?o.pose&15:0;
+ const carried=peerItem===15?{id:'street/skewer',tier:0}:peerItem===14?{id:'street/plunger',tier:0}:supply;
  const handsBusy=(matchOutfit||carried)&&ArenaLoot.pose(o,hero,M0,carried)||companion&&Partners.accessories(o,M0,head);
  const candy=hero&&!phoneLift&&!handsBusy&&!pose&&CityLife.sugar.body(o,M0,style,lod);
  const parkArms=holiday||!phoneLift&&!pose&&!o.down&&!punch&&

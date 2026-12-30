@@ -114,7 +114,7 @@ function drawMarkers(){
   if(boss)continue;
   const w=clamp(H*1.3/(dist+3),36,touchUI?69:86);
   const X=clamp(p.x,w*.5+3,W-w*.5-3),Y=clamp(p.y,44,H-19);
-  const tail=lastHunters(g),name=(n.elite?'精英 · ':'')+fauna[n.kind][0]+(tail&&dist>9?'  '+round(dist)+' m':'');
+  const tail=lastHunters(g),name=(n.night?(window.parkLanguage?.en?'Night · ':'夜行 · '):n.elite?'精英 · ':'')+fauna[n.kind][0]+(tail&&dist>9?'  '+round(dist)+' m':'');
   healthMark(X,Y,w,n.hp/n.top,n.frozen>0?'#91ebff':n.elite?'#ffc15d':n.wind>0?'#ff7941':'#ff5b60',target||tail||dist<28&&monsters.length<6?(n.wind>0?'！':'')+name+(g.lastTarget===n&&g.tag>0?'  '+n.hp:''):'',target)
  }
  near.sort((a,b)=>a.kind==='king'?-1:b.kind==='king'?1:blip(a,c)-blip(b,c));

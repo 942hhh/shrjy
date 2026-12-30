@@ -29,7 +29,10 @@ function pavingLift(c){
  const x=floor(c.x),z=floor(c.z);
  const height=mix(mix(renderedPaving(c,x,z),renderedPaving(c,x+1,z),c.x-x),
                   mix(renderedPaving(c,x,z+1),renderedPaving(c,x+1,z+1),c.x-x),c.z-z);
- return max(0,height-abs(c.y))
+ // A raised tyre is already in the physical suspension probes. Only
+ // subtract road elevation here, so painted paving keeps that motion.
+ const bump=c.y>0&&typeof vehicle!=='undefined'&&c===vehicle?CDPlaces.campusBumps?.lift(c)||0:0;
+ return max(0,height-max(0,abs(c.y)-bump))
 }
 const roadTreads=[],roadProbes=new Float32Array(4);
 function prepareCar(c){
@@ -44,7 +47,22 @@ function contactY(x,z,y,wheel=false){
  const base=roadContactY(x,z,y,wheel);
  return RubbleNet.any?RubbleNet.surface(x,z,y,base):base
 }
+function jianganCrossingY(x,z,y){
+ // This campus crossing is made of landmark faces, outside the street
+ // graph. Match the walkable surface to its grade so pillars, guard rails,
+ // flower beds and the river under a broken span cannot support a tyre.
+ if(x< -7594||x> -7188||z< -1749||z> -1624||typeof JianganMobility==='undefined')return null;
+ const [cx,cz,a]=JianganMobility.axes.w,dx=x-cx,dz=z-cz,c=cos(a),s=sin(a);
+ const u=dx*c+dz*s,v=dz*c-dx*s;
+ if(u< -195||u>215||abs(v)>12.61)return null;
+ const grade=.147+3.36*min(1,(u+195)/39,(215-u)/41);
+ if(grade>y+.472)return null;
+ const top=CDPlaces.floor(x,y,z,.006);
+ return abs(top-grade)<.003?top:null
+}
+
 function roadContactY(x,z,y,wheel=false){
+ const span=jianganCrossingY(x,z,y);if(span!==null)return span;
  // Both race surfaces are breakable decks. A wheel on the service road
  // under Tianfu stays below the grid, even when the deck above it is live.
  if(typeof Circuits!=='undefined'&&Circuits.inBounds?.(x,z)){
@@ -77,6 +95,7 @@ function roadContactY(x,z,y,wheel=false){
  return max(h+min(.29,pile*.24),w.h>.23?w.h-.494+.117*sin(sim*3.7+x):Peak.floorY)
 }
 function carWater(c){
+ if(jianganCrossingY(c.x,c.z,c.y)!==null)return false;
  if(CDRoads.inTube(c.x,c.y,c.z)||CDTerrain.plain(c.x,c.z)&&c.y>=-.1&&CDRoads.onRoad(c.x,c.z,c.y))return false;
  if(c.z>=seaStart)return overWater(c.x,c.z)&&!(c.y>.35&&bridgeTop(c.x,c.z,c.y+1)>0);
  if(isRiver(c.x,c.z))return (c.grounded||c.y<=currentAt(c.x,c.z).h+.36)&&!dryRiverDeck(c);
@@ -113,7 +132,8 @@ function carBottom(c,t,full){
       const a=(i<2?.5:-.5)*f.axle,r=f.trike&&i<2?0:(i%2?.5:-.5)*f.track;
       const x=X+si*a+co*r,z=Z-co*a+si*r;
       const patch=c===vehicle&&c.wheels?.[f.bike?i>>1:f.trike&&i>1?i-1:i];
-      roadProbes[i]=Kerbs.wheel(c,x,z,contactY(x,z,centre,true),i)+(patch?.bump||0)
+      const base=Kerbs.wheel(c,x,z,contactY(x,z,centre,true),i);
+      roadProbes[i]=base+(patch?.campusRow?CDPlaces.campusBumps.moved(patch,x,base,z):patch?.bump||0)
     }
     if(f.trail&&c===vehicle)Kerbs.settle(c,t,roadProbes);
     let s0=roadProbes[0],s1=roadProbes[1],s2=roadProbes[2],s3=roadProbes[3],s=(s0+s1+s2+s3)*.25;
@@ -392,7 +412,10 @@ function specialFleet(){
  if(typeof hotelCars==='function')hotelCars();
  // Leave a straight exit between the two riverside trees on Financial Island.
  const [x,z]=openParking(76.98,-3375.96,PI,39);
- if(Number.isFinite(x))addCar(x,z,PI,drivingProfiles[39].color,39,false,false)
+ if(Number.isFinite(x))addCar(x,z,PI,drivingProfiles[39].color,39,false,false);
+ // The pickup point is outside the old downtown parking search rectangle.
+ const bay=typeof CDPlaces!=='undefined'&&CDPlaces.marks.find(m=>m.id===81000277);
+ if(bay)addCar(bay.x,bay.z,bay.parkYaw,drivingProfiles[47].color,47,false,false)
 }
 function openParking(cx,cz,a,id,rack=false){
  const f=drivingProfiles[id],s=sin(a),c=cos(a);

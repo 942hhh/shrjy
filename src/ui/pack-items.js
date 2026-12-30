@@ -37,18 +37,19 @@ function special(g,accept){
  if(g.tofu?.whole>0)accept('tofu-whole');
  if(g.tofu?.broken>0)accept('tofu-broken');
  if(typeof Skewer!=='undefined'&&Skewer.has(g))accept(Skewer.key);
+ if(typeof Plunger!=='undefined'&&Plunger.has(g))accept(Plunger.key);
  if(hasSkate(g))accept(skateKey);
  if(g.mahjong>0)accept('plan-2')
 }
 function updateSpecial(g){
- const stamp=(g.orbVersion||0)+'/'+OrbTeam.count+'/'+(g.fishMeals||0)+'/'+(g.mahjong||0)+'/'+Number(hasSkate(g))+'/'+(g.skewer?.rev||0)+'/'+(g.tofu?.rev||0);
+ const stamp=(g.orbVersion||0)+'/'+OrbTeam.count+'/'+(g.fishMeals||0)+'/'+(g.mahjong||0)+'/'+Number(hasSkate(g))+'/'+(g.skewer?.rev||0)+'/'+(g.tofu?.rev||0)+'/'+Number(g.plunger===1);
  if(g.specialStamp===stamp)return;
  g.specialStamp=stamp;
  const wanted=new Set(),a=g.packCells;
  special(g,id=>wanted.add(id));
  for(let i=1;i<a.length;i++){
    const id=a[i];
-   if(!id||!(id.startsWith('orb-')||id==='plan-2'||id==='meal-0'||id==='skewer-0'||id.startsWith('tofu-')||id===skateKey))continue;
+   if(!id||!(id.startsWith('orb-')||id==='plan-2'||id==='meal-0'||id==='skewer-0'||id==='plunger-0'||id.startsWith('tofu-')||id===skateKey))continue;
    if(!wanted.delete(id)){a[i]=null;g.packOrder++}
  }
  for(const id of wanted){

@@ -102,7 +102,7 @@
  function* qEntrance(){
    patch(-6,348,91,41,.067,0xc8ba9e,paver);
    path([[-7,369],[-7,344],[-7,323],[-5,181]],9.18,0x858476,.091);
-   for(const k of [-1,1])patch(-5.94+k*.17,251.22,.103,139,.103,0xe3be62,0,.0141);
+   campusBumps.centreLines();
    parcel(6,qGate);qFence();blossoms(21.6,346.93,22.7,1.51,0xb02929);yield;
    // Axial approach, yellow ginkgo canopy and a low round parterre.
    for(const k of [-1,1]){

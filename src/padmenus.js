@@ -50,7 +50,10 @@ const PadMenu=(()=>{
    const cards=table&&(prefer('[data-tile],[data-card]')||prefer('.ddActions button,[data-ma^=lack],[data-ma=pass]'));
    const defaultNode=()=>{
      if(gate==='home')return prefer('[data-go=start]');
-     if(gate==='pause'&&guard?.awaitStart&&pausePage==='main'&&Online.hosted)return prefer('.modeEntry');
+     if(gate==='pause'&&guard?.awaitStart&&pausePage==='main'&&Online.hosted){
+       if(nodes.includes(document.activeElement)&&document.activeElement.matches('[data-go=page-settings]'))return document.activeElement;
+       return prefer('.modeEntry')
+     }
      if(gate==='pack'){
        if(nodes.includes(document.activeElement)&&document.activeElement.matches('[data-cell],[data-wear],[data-act]'))return document.activeElement;
        return prefer('[data-cell][aria-pressed=true]')||prefer('[data-cell]')

@@ -20,7 +20,7 @@
      '<path d="M29 25h10l4 25-10-7zM21 21h58v5H21zM36 82h28v3H36z" fill="'+light+'"/>'+glint+'</g></svg>'
  }
  const hatNames={none:'不戴帽',cap:'棒球帽',bucket:'渔夫帽',sport:'运动发带'};
- const tools={katana:'武士刀',plank:'破木板',branch:'粗树枝',trunk:'树干',chair:'椅子',laptop:'笔记本电脑'};
+ const tools={katana:'武士刀',plank:'破木板',branch:'粗树枝',trunk:'树干',chair:'椅子',laptop:'笔记本电脑',plunger:'搋子'};
  const safe=s=>Online.esc(s);
  const mm=n=>floor(n/60)+':'+String(n%60).padStart(2,'0');
  const delta=n=>n>0?'+'+n:String(n);

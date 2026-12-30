@@ -122,6 +122,8 @@ const SharedBikes=(()=>{
      if(!CDRoads.active)return;
      if(typeof WangjiangMobility!=='undefined'&&WangjiangMobility.near(p,156))
        for(const b of WangjiangMobility.bikes(bay))if(need(b))return;
+     if(typeof JianganMobility!=='undefined'&&JianganMobility.near(p,156))
+       for(const b of JianganMobility.bikes(bay))if(need(b))return;
      const u=floor(p.x/128),v=floor(p.z/128);
      for(let i=u-1;i<=u+1;i++)for(let j=v-1;j<=v+1;j++)if(need(site(i,j)))return
    }

@@ -21,6 +21,17 @@
 .arMeter i{height:100%;background:linear-gradient(90deg,#32c8b1,#9eebda)}
 .arPick{margin-top:13px}.arPick>b{display:block;font-size:.86em;color:#bfcedc;margin-bottom:6px}
 .arGroup{display:grid;gap:6px}.arhat{grid-template-columns:repeat(4,1fr)}.arweapon{grid-template-columns:repeat(3,1fr)}.arshirt{grid-template-columns:repeat(8,1fr)}
+.arweapon:has(button:nth-child(7)){grid-template-columns:repeat(4,minmax(0,1fr))}
+.arweapon:has(button:nth-child(7)) [data-look=laptop]{grid-column:span 2}
+#arLocker{scroll-padding-bottom:env(safe-area-inset-bottom,0px)}
+#arLocker header{flex-wrap:wrap;padding-inline-end:var(--tap-right,0px)}
+#arLocker footer{padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(max-width:460px){
+ #arLocker header{padding-inline-end:0}
+}
+@media(max-width:460px) and (max-height:740px){
+ #arLocker header{padding-top:min(44px,var(--tap-right,0px))}
+}
 #sheet .arGroup button{min-width:0;padding:6px 2px;font-size:.9em}
 #sheet .arGroup button[aria-pressed=true]{color:#ffcf86;border-color:var(--amber);background:#46342a}
 #sheet .arshirt button,#sheet .arshirt button[aria-pressed=true]{min-height:28px;background:var(--dye);border:3px solid #ffffff14}

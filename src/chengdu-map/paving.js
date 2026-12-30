@@ -232,6 +232,37 @@
       float clip=upright?1.:1.-smoothstep(.162-soft,.162+soft,abs(p.x));
       return step(.5,mod(floor(m/bit),2.))*lineAA(delta,.047,soft)*clip;
     }
+    // Rounded sign lettering. The same outlines are elongated along
+    // the asphalt, in the local coordinates of the travelling lane.
+    float speedDigits(vec2 p,float value,float soft){
+      if(value>90.)p.x*=1.37;
+      float x=p.x+(value>90.?0.:.32),y=p.y;
+      float stem=max(0.,abs(y)-.205);
+      float ink=abs(length(vec2(p.x-(value>90.?.63:.32),stem))-.212)-.069;
+      if(value>90.){
+        ink=min(ink,abs(length(vec2(x,stem))-.212)-.069);
+        ink=min(ink,max(abs(x+.55)-.076,abs(y)-.48));
+        ink=min(ink,max(y-.48,max(abs(y-.396-.71*(x+.55))-.083,abs(x+.631)-.118)));
+      }else{
+        float loop=abs(length(vec2(x,y+.204))-.206)-.069;
+        if(value>70.){
+          ink=min(ink,min(loop,abs(length(vec2(x,y-.219))-.187)-.069));
+        }else if(value>55.){
+          float hook=abs(length(vec2(x,stem))-.212)-.069;
+          ink=min(ink,min(loop,max(hook,min(.308-y,x+.132))));
+        }else if(value>40.){
+          ink=min(ink,max(loop,min(y+.309,-x-.143)));
+          ink=min(ink,max(abs(x+.168)-.069,abs(y-.215)-.248));
+          ink=min(ink,max(abs(x)-.231,abs(y-.408)-.067));
+        }else{
+          float curves=min(loop,abs(length(vec2(x,y-.204))-.206)-.069);
+          float hooks=length(vec2(x+.149,abs(y)-.347))-.069;
+          float openThree=max(curves,min(-x-.055,.347-abs(y)));
+          ink=min(ink,min(openThree,min(hooks,length(vec2(x+.055,y))-.069)));
+        }
+      }
+      return 1.-smoothstep(-soft,soft,ink);
+    }
     void main(){
       // At a city coordinate of 14 km, adjacent fragments of a nearby
       // shop can round to the very same millimetre. Differentiate the
@@ -246,9 +277,27 @@
       float d=max(length(eye),.01);vec3 dir=eye/d;
       float sty=floor(info.w+.5);
       vec3 tex=unpackTint(info.z),emit=vec3(0.);
-      float occ=1.;
+      float occ=1.,axisEdge=0.;
+      // The cut face belongs to the same asphalt as its horizontal top.
+      if(sty==0.&&info.w<-.125){n=vec3(0.,1.,0.);axisEdge=1.;}
       if((sty>=0.||sty== -3.||sty== -10.||sty== -11.||sty== -12.||sty== -16.)&&cdExcavated(at,false))discard;
-      if(sty== -58.){
+      if(sty== -59.){
+        float r=length(info.xy),soft=max(.003,.56*max(spanUV.x,spanUV.y));
+        tex=vec3(.593,.645,.669);
+        if(info.z>0.&&r<.99){
+          vec3 face=mix(vec3(.974,.969,.938),vec3(.851,.056,.038),smoothstep(.775-soft,.775+soft,r));
+          if(info.z<1.5){
+            float crossbar=abs(abs(info.x)-abs(info.y));
+            float blue=smoothstep(.104-soft,.104+soft,crossbar)*(1.-smoothstep(.779-soft,.779+soft,r));
+            face=mix(vec3(.85,.043,.038),vec3(.048,.214,.708),blue);
+          }else{
+            float text=speedDigits(info.xy/vec2(.97,.88),info.z,soft*1.11);
+            face=mix(face,vec3(.048,.061,.068),text);
+          }
+          tex=mix(face,tex,smoothstep(.969-soft,.969+soft,r));
+          emit=tex*(.19+.49*cycle.z);
+        }
+      }else if(sty== -58.){
         // Stable screen-door coverage avoids alpha sorting the steel bars
         // against glass on the other side of a street corner.
         float phase=smoothstep(18.,31.,d);
@@ -551,12 +600,14 @@
         tex*=.845+.19*pebble+.17*grit;
         occ=sty== -17.?(.83+.15*stratum):sty== -18.?(.74+.17*grit):.89;
       }else if(sty>.5){
+        bool axisHead=info.w-sty>.125;
         float row=floor(sty/65536.);sty-=row*65536.;
         bool median=sty>=32768.;
         if(median)sty-=32768.;
         float opening=floor(sty/8192.);sty-=opening*8192.;
         float zone=floor(sty/2048.);sty-=zone*2048.;
-        float halfW=info.z,ac=info.x,v=info.y;
+        float speedRow=floor(info.z/32.);
+        float halfW=info.z-speedRow*32.,ac=info.x,v=info.y;
         float lanes=mod(sty,16.),lane=(2.*halfW-.68)/max(1.,lanes);
         float kind=mod(floor(sty/16.),8.);
         bool divided=mod(floor(sty/128.),2.)>.5;
@@ -568,9 +619,41 @@
         float edgeOpen=ac<0.?mod(opening,2.):floor(opening*.5);
         float white=(1.-edgeOpen)*lineAA(end-.34,.082*curb,aa);
         float bar=lineAA(lineAt,.074,aa)*step(.52,end)*step(1.5,lanes);
-        float depthPixel=max(.012,fwidth(info.y));
+        float depthPixel=max(.012,spanUV.y);
         float dash=repeatAA((mod(v,10.)-4.)*.1,.2075,max(.035,.1*depthPixel));
         float center=divided?lineAA(abs(ac)-.108,.063,aa):0.;
+        if(axisHead){
+          // Continue the four-lane and two-lane painted ribbons of the
+          // historical avenue. A third access lane grows from the outer
+          // shoulder as the road widens. Keep the crossing itself clear.
+          float station=max(0.,-4880.-at.z);
+          axisEdge=1.-smoothstep(4.,112.,station);
+          bool service=kind>3.;
+          float ribbon=lineAA(end-mix(.34,.109,axisEdge),mix(.082*curb,.088,axisEdge),aa);
+          white=(1.-edgeOpen)*ribbon;
+          if(!service&&ac<0.){
+            center=ribbon*axisEdge;
+            white*=1.-axisEdge;
+          }
+          if(service&&lanes>2.5){
+            float gap=lane*.5;
+            float a=lineAA(ac+gap*(1.-axisEdge),.078,aa);
+            float b=lineAA(ac-mix(gap,halfW,axisEdge),.078,aa);
+            bar=max(a,b*(1.-smoothstep(.76,1.,axisEdge)))*step(.34,end);
+          }else if(!service){
+            float pitch=mix(lane,halfW*.5,axisEdge);
+            bar=lineAA(min(abs(ac),abs(abs(ac)-pitch)),.086,aa);
+          }
+          // Blend the phase of one dash train, never two overlapping
+          // trains. AxisLine starts its paint at -north on both halves.
+          float period=service?8.97:11.38,width=service?3.86:4.8;
+          float cityPhase=(4880.-station-width*.5)/period;
+          float facing=at.x< -706.775-.069*station?1.:-1.;
+          float phase=facing*(v-4.)*.1;
+          float offset=cityPhase-phase-station*(.1-1./period);
+          float aligned=cityPhase-floor(offset+.5);
+          dash=repeatAA(mix(phase,aligned,axisEdge),mix(.2075,width*.5/period,axisEdge),max(.035,.1*depthPixel));
+        }
         if(median&&ac<0.){
           white=0.;
           center=lineAA(end-.136,.072,aa);
@@ -579,10 +662,26 @@
         tex=vec3(.299,.314,.333);
         tex*=.976+.024*noise(at.xz*.73)+.022*noise(at.xz*.08);
         tex+=.013*mix(smoothstep(.2,1.,abs(abs(lineAt)-lane*.25)),.8,step(.5,zone));
-        if(zone<.5&&(sty>=1024.||bus&&ac< -halfW+lane+.35)){
+        if(axisHead)tex=mix(tex,vec3(85.,94.,97.)/255.,axisEdge);
+        float busEdge=-halfW+lane+.34;
+        if(bus){
+          // The two decks overlap at four pinched approaches. Ease the
+          // red boundary around the swept width without a second decal.
+          float flare=0.;
+          if(at.z< -16500.){
+            flare=max(.86*(1.-smoothstep(48.,167.,abs(at.x+1452.))),
+                      .58*(1.-smoothstep(19.,94.,abs(at.x+1154.))));
+          }else if(at.x< -4500.)flare=.46*(1.-smoothstep(13.,59.,abs(at.z+11451.)));
+          else if(at.x>3500.&&at.z< -12400.)flare=.64*(1.-smoothstep(17.,79.,abs(at.z+13048.)));
+          else if(at.x>3300.)flare=.62*(1.-smoothstep(14.,51.,abs(at.z+11667.)));
+          busEdge+=flare;
+          bar*=step(busEdge+.25,ac);
+        }
+        if(zone<.5&&(sty>=1024.||bus&&ac<busEdge)){
           tex=mix(tex,vec3(.546,.242,.187),.83);
-          float b=lineAA(ac+halfW-lane-.34,.131,aa);
-          white=max(white,b);
+        }
+        if(zone<.5&&(sty>=1024.||bus)){
+          white=max(white,lineAA(ac-busEdge,.131,aa));
         }
         float grain=1.-smoothstep(.015,.065,max(length(dx.xz),length(dy.xz)));
         if(d<90.)tex+=.031*(hash(floor(at.xz*22.))-.5)*grain*(1.-smoothstep(17.,75.,d));
@@ -620,13 +719,16 @@
               }
             }
           }
+          // The last southbound repeat would straddle the city boundary.
+          // Leave it out as a unit, keeping every complete arrow in place.
+          if(axisHead&&at.z> -4886.)arrow=0.;
           white=max(white,arrow*(1.-smoothstep(76.,163.,d)));
         }
         if(zone>.5){
           white=0.;bar=0.;center=0.;
           if(zone>1.5){
             float ady=.5*depthPixel;
-            float zebra=repeatAA(ac/1.02,.224/1.02,max(.01,fwidth(info.x)/1.02))*lineAA(v-2.31,1.86,ady);
+            float zebra=repeatAA(ac/1.02,.224/1.02,max(.01,spanUV.x/1.02))*lineAA(v-2.31,1.86,ady);
             bool approaching=zone<2.5?(!divided||ac>0.):(divided&&ac<0.);
             float stopLine=approaching?lineAA(v-5.14,.199,ady):0.;
             white=max(zebra,stopLine)*step(.42,end);
@@ -634,6 +736,19 @@
         }
         tex=mix(tex,vec3(.934,.917,.83),max(white,bar*dash)*paint);
         tex=mix(tex,vec3(1.,.722,.148),center*paint);
+        if(speedRow>.5&&d<118.&&zone<.5&&sty<1024.){
+          float code=speedRow-1.,u=mod(v-8.*floor(code/4.)+192.,384.)-192.;
+          if(abs(u)<4.65&&end>.34&&(!bus||ac>busEdge)){
+            float type=mod(code,4.),f=divided&&ac<0.?-1.:1.;
+            float scale=min(1.68,lane*.61);
+            float value=type<.5?50.:type<1.5?60.:type<2.5||ac>halfW-lane-.34?80.:100.;
+            float h=value>90.?8.8:value>=60.?5.9:4.8;
+            vec2 p=f*vec2((mod(ac+halfW-.34,lane)-lane*.5)/scale,u/h);
+            float soft=max(aa/scale,.5*depthPixel/h);
+            float opacity=(1.-smoothstep(.063,.211,soft))*(1.-smoothstep(68.,118.,d));
+            tex=mix(tex,vec3(1.,.735,.117),speedDigits(p,value,max(.004,soft))*opacity);
+          }
+        }
         tex*=1.-shower.x*.23;
         float lamp=pow(max(0.,cos(v*.1745329)),3.);
         emit+=vec3(.028,.021,.012)*cycle.z;
@@ -757,6 +872,13 @@
         lit+=(.74*tex+.146)*streetPool(at,d,sty>0.)*(.58+.42*abs(n.y));
       if(sty>0.||sty== -3.||sty== -11.||sty== -12.)lit+=(.77*tex+.14)*driverLight(at);
       if(sty>0.&&at.y>-.09&&shower.x>.01)lit+=.088*shower.x*pow(1.-abs(dir.y),3.);
+      if(axisEdge>0.){
+        float sunlight=max(0.,sun.y)*sh;
+        vec3 lamps=cityLight(at)+vec3(.268,.238,.154)*cycle.z*(1.-smoothstep(1.,19.,d));
+        vec3 base=tex*(ambientColor()*.911+sunColor()*sunlight+lamps);
+        base=(base+.065*sunlight*(.32+.68*cycle.x))*.744+lamps*.14;
+        lit=mix(lit,(base-.42)*1.071+.423,axisEdge);
+      }
       vec3 haze=hazeColor(dir);
       lit=mix(lit,haze,cityAir(d));
       gl_FragColor=vec4(underwater(lit,at,dir,d,clock),1.);

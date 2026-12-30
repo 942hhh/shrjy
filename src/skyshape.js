@@ -3,7 +3,7 @@
 const skylineSigns=[
  ['环球时代中心','GLOBAL TIMES CENTER','#614538','#f5dfbd'],
  ['蜀都中心','SHUDU CENTRE','#504236','#f7ddac'],
- ['东方希望天祥广场','TIANXIANG PLAZA','#1e3844','#fff8de'],
+ g=>RetailCrests.canyon(g),
  ['世纪城 · A 口','地铁  1   18  号线','#005e96','#ffffff'],
  ['腾讯成都 A 楼','TIANFU 3RD ST.   198','#224c81','#eef9ff'],
  ['腾讯成都 B 楼','TIANFU 3RD ST.   219','#224c81','#eef9ff'],

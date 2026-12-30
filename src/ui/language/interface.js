@@ -102,12 +102,8 @@ D 区出发|Start in Zone D
 小地图路线|Minimap route
 路面引导光|Road guidance
 隐藏路线后，目的地和转弯提示仍会保留。|Your destination and turn prompts stay active when routes are hidden.
-更多游戏设置|More settings
 贡献者名单|Contributors
 返回模式选择|Back to modes
-降低画面清晰度，减少内存占用。本次启动生效。|Lower image quality to save memory for this session.
-已开启。本次进入游戏时降低画质，减少内存占用。|On for this session. Reduces image quality to save memory.
-已关闭。本次进入游戏时按设备性能调整画质。|Off for this session. Quality will adapt to device performance.
 返回|Back
 移动冷却|Travel cooldown
 秒|s
@@ -316,6 +312,7 @@ lex(`
 未采纳|Not accepted
 已搞定|Resolved
 未搞定|Unresolved
+不用处理|No action needed
 提交反馈|Send feedback
 请填写 1 到 1500 字的反馈正文。|Enter 1 to 1,500 characters.
 请在安全连接中提交反馈。|Use a secure connection to send feedback.

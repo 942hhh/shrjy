@@ -75,9 +75,7 @@ const UrbanBlocks=(()=>{
     return b
  }
  const steps=[[0,0],[0,-3],[0,3],[-4,0],[4,0],[0,7],[0,-7],[7,7],[7,-7],[-7,-7],[-7,7],[-12,0],[12,0],[0,13],[0,-13],[12,12],[-12,12],[12,-12],[-12,-12]];
- // Anonymous buildings keep their room type and index. Never append a
- // block number or offer their internal usage label as a destination.
- function row(id,name,style,F,w,d,a,points,adapt=1,unmarked=false){
+ function row(id,name,style,F,w,d,a,points,adapt=1){
     let k=0;
     for(const p of points){
        const [u,v,f=F,rot=a,W=w,D=d,m=style,H=0]=p,[X,Z]=gp(id,u,v);
@@ -89,9 +87,8 @@ const UrbanBlocks=(()=>{
            if(!freePlot(x,z,W*q,D*q,rot,f>7?4.01:2.83,4.326))continue;
            if(z< -4593&&abs(x)<127+hypot(W,D)*.5)continue;
            if(z>1600&&z<1690||typeof Peak!=='undefined'&&x<west+32)continue;
-           const title=unmarked||points.length===1?name:name+' · '+k+' 栋';
-           const b=unit(title,x,z,W*q,D*q,f,rot,m,H,k);
-           if(unmarked)b.unmarked=true;
+           const title=points.length===1?name:name+' · '+k+' 栋';
+           unit(title,x,z,W*q,D*q,f,rot,m,H,k);
            ok=true;break place
          }
        }
@@ -125,6 +122,7 @@ function urbanFill(){UrbanBlocks.build()}
 /* @include city/urban/north-and-dam.js */
 
 /* @include city/urban/lake-districts.js */
+/* @include city/urban/gardens.js */
 /* @include city/urban/chengdu-and-dayuan.js */
 
 /* @include city/urban/west.js */

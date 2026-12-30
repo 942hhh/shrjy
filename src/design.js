@@ -117,6 +117,7 @@ function promptText(g,def){
  }
  if(g.phase==='loot'&&!g.gem)return '靠近金箱拾取首领奖励';
  if(typeof Skewer!=='undefined'&&Skewer.held(g))return Skewer.controls(g);
+ if(typeof Plunger!=='undefined'&&Plunger.held(g))return Plunger.controls();
  if(isPlacing(g))return g.placeHint||(touchUI?'对准落点，可点旋转':'准星选择落点　R 旋转');
  if(g.slot===1)return touchUI?'点地面放置木块 · 再点可叠放':'木方块　左键搭建　右键拆除';
  if(g.slot===3)return touchUI?'点准星制造漩涡，再次点击抛出碎片':'左键制造漩涡　聚拢并抛开周围碎块';

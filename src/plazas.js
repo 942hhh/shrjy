@@ -1,13 +1,13 @@
 // West of the 5th Street station. Repeated curtain patterns are atlas tiles,
 // while the entrance, light boxes and braces stay independent destructible pieces.
 Object.assign(civicSigns,{
-  457:['港汇天地','G L O B A L    /    H A R B O U R','#293e51','#ffdf9b'],
+  457:g=>RetailCrests.harbour(g),
   458:['吉泰壹号','J I T A I    N °  1','#252c35','#eeeeed'],
   459:['吉泰锦江','JINJIANG   CENTRE','#324856','#d8eaef'],
   460:['紫光芯云中心','CLOUD    /   CENTRE','#4b3477','#ffffff'],
   461:['IC 科创中心','I C    /    PARK','#204762','#e7edf2'],
   462:['芯通科技','X I N T O N G','#214863','#f1ede3'],
-  463:['紅  唐','H O N G   ·   T A N G','#eadcd1','#932a2b'],
+  463:g=>RetailCrests.fan(g),
   464:['美 年 广 场','M E I N I A N    /    P L A Z A','#414044','#fff4dc'],
   465:['A 座 大 堂','L O B B Y    A','#27252a','#ffeba0'],
   466:['花样年 · 美岸','F A N T A S I A','#584538','#fff8ed'],
@@ -228,7 +228,9 @@ function riverWest(){
       }
    }
  }
- for(let [a,b,c,d] of [[561,201,606,235],[621,246,667,281],[690,300,724,321],[727,324,757,337],[854,346,879,346]])rowBed(52,a,b,c,d,1.28,2);
+ // Distances along the two northern borders at the centre of each door.
+ for(let [a,b,c,d,crossing] of [[561,201,606,235],[621,246,667,281,9.69],[690,300,724,321],
+      [727,324,757,337,8.16],[854,346,879,346]])rowBed(52,a,b,c,d,1.28,2,crossing);
  plants(562,207,731,333,.91,63,10.079);
  plants(687,352,741,383,.88,92,11.009);
  const foyer=office(850.82,381.48,68.583,55.96,62.4,'美年广场 · A 座',{skin:454,frame:0x5b5755,side:2,floors:12,chunk:3,trim:0,sign:465,retail:1,pitch:1.688});

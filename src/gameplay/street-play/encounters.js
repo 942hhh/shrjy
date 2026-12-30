@@ -160,16 +160,12 @@ function exitMini(){
  const q=engaged;
  if(typeof MiniExit==='undefined'||!q||q!==current?.q||!active()||!q.inRound?.(q))return false;
  const owner=guard,actor=player,target=sceneTarget(q);
-   const capture=mouseMode&&!touchUI&&!padActive&&armed&&!freeCursor;
- const restore=()=>{if(capture&&!gate&&!paused&&!document.hidden)playMouse(true)};
  return MiniExit.ask({
    title:['退出当前小游戏？','Leave this activity?'],detail:q.title,
    valid:()=>owner===guard&&actor===player&&q===engaged&&target===sceneTarget(q)&&
        !vehicle&&!guard.ended&&!player.down&&(!Online.active||Online.connected)&&
        playable(q)&&(!q.enabled||q.enabled(q))&&q.inRound(q),
-   pause(){cancelInput();if(capture)leaveLook()},
-   resume:restore,
-   leave(){q.endRound(q);engaged=null;q._until=-1;restore()}
+   leave(){q.endRound(q);engaged=null;q._until=-1}
  })
 }
 function nativeAction(){

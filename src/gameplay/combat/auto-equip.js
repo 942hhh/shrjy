@@ -75,6 +75,7 @@ const AutoEquip=(()=>{
      const item=key==='slot-6'?'med':key.split('-')[1],ammo=key.startsWith('reserve-');
      if(key==='meal-0')return carried.art={id:'fish',tier:0};
      if(key==='skewer-0')return carried.art={id:'street/skewer',tier:0};
+     if(key==='plunger-0')return carried.art={id:'street/plunger',tier:0};
      carried.art={id:ammo?ItemGrade.ammoArt(item):ItemGrade.streetWear(item),
        tier:ammo?ItemGrade.of(item):ItemGrade.outfit(item)}
    }
@@ -118,6 +119,7 @@ const AutoEquip=(()=>{
    reconcile(g);
    if(grant&&g.packCells.includes(grant)){
      taken=null;
+     if(grant==='plunger-0')return Plunger.acquired(g);
      return apply(g,grant,true)
    }
    if(!taken)return;

@@ -66,7 +66,7 @@
      }
      for(const s of [-1,1]){
        box(0,94*s,32,1.7,26,39,0x222d40);
-       sign(s>0?'CHENGDU':'凤凰山体育公园',0,32,92.99*s,27,5.4,cream,s>0?Math.PI:0)
+       sign('~feathers',0,32,92.99*s,27,5.4,cream,s>0?Math.PI:0)
      }
    });
    // Northern gymnasium and the narrow canopy linking the two shells.
@@ -113,7 +113,7 @@
        // The first four strips lie entirely inside the solid 7m plinth.
        if(top>6.79)hit(0,z,87.7,1.69,6.79,top)
      }
-     sign('金沙遗址博物馆',0,5.74,36.81,32,2.42,gold);
+     sign('~petals',0,5.74,36.81,32,2.42,gold);
    });
    for(const s of [-1,1])for(let i=0;i<5;i++)tree(s*(39-i%2*2),43+6.2*i,7.12+i*.46)
    sunDisk(0,52,.14,8.3);

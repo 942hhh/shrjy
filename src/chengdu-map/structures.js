@@ -81,6 +81,8 @@
    }
  }
  function concreteRail(g,s,lod,side,begin,end,low,high,first,last){
+   if(s.r&&brt.screen(s,side,(begin+end)*.5))
+     return stationScreen(g,s,lod,side,begin,end,low,high);
    const v=s.half*side,d=s.len,inner=v-side*.047,outer=v+side*.188;
    panel(g,s,begin,end,outer,low,low+.89,high,high+.89,0xbab9b2);
    if(s.r)tianfuTrough(g,s,lod,side,begin,end,low,high);
@@ -95,14 +97,7 @@
    }
    // Keep planting attached to the section that carries it.
    if(!s.r||s.r.link||s.k>2||min(s.y,s.y+s.dy)+.056<=6||s.half<=5||!s.r.name.includes('二环'))return;
-   panel(g,s,begin,end,outer+side*.1,low+.42,low+1.12,high+.42,high+1.12,0x4e7936);
-   panel(g,s,begin,end,inner,low+.88,low+1.13,high+.88,high+1.13,0x65853f);
-   bar(g,s,begin,end,inner,outer+side*.1,low+1.14,high+1.14,0x689138);
-   for(let j=2;j<end;j+=6.5){
-     if(j<begin+.71*first||j+.71*last>=end)continue;
-     const p=strip(s,j,v+side*.1,mix(low,high,(j-begin)/(end-begin))+1.01);
-     box(g,p[0],p[1],p[2],1.39,.28,.49,atan2(s.si,s.co),j%13>5?0xca5684:0xc33459)
-   }
+   RingFronts.flowers(g,s,side,begin,end,low,high)
  }
  function overpass(g,s,lod,y,b){
    const w=s.half,d=s.len;
@@ -159,6 +154,11 @@
      for(let u=l;u<r;u+=2.52){
        const e=min(u+2.52,r),lo=mix(y,b,u/d),hi=mix(y,b,e/d);
        const first=g.index.length,p=strip(s,u,v,lo);
+       if(s.r.ruyi){
+         SouthAvenues.ribs(g,s,sign,u,e,lo,hi,lod);
+         CityProps.rail(g,first,s,sign,u,e,p,strip(s,e,v,hi),true);
+         continue
+       }
        if(s.r.jiuyan&&sign>0){
          panel(g,s,u,e,v,lo+.13,lo+1.04,hi+.13,hi+1.04,0xb9ae97);
          panel(g,s,u,e,v-.24,lo+.12,lo+1.04,hi+.12,hi+1.04,0xd3ccbb);
@@ -186,6 +186,9 @@
  }
  function road(g,s,lod){
    if(s.r.traced||s.r.id===15196&&s.a[1]>=-4037)return;
+   // The entire carriageway is already paved in the local ground tile.
+   // A second road layer here would end in mid-plaza at the old city edge.
+   if(CDTerrain.gardenWay(s))return;
    const {r,k,half:w,len:d}=s;
    if(s.outerStop)outerStopDraw(g,s,lod);
    if(k<0){
@@ -222,13 +225,22 @@
    if(r.kind==='pedestrian'&&min(s.y,s.y+s.dy)>=-.05)return walkDeck(g,s,lod,w,y,b);
    const lanes=s.guidance?.lanes??s.sectionLanes??(s.butterfly&&min(...s.taper)>5?3:clamp(r.lanes,1,13));
    const style=lanes+k*16+(!r.oneway&&lanes>1?128:0)+(r.name==='二环高架路'&&lanes>=3?256:0)+(r.name.includes('快速公交')?1024:0)+(min(s.y,s.y+s.dy)<0?512:0);
-   const crossing=paveRoad(g,s,lod,style+(r.jiuyan&&jiuyanDeck(s)?32768:0));
+   // A quarter-step keeps the integer marking, speed and junction bits
+   // untouched. Only the four transition ribbons need the old paint phase.
+   const axisHead=tianfuHead(s);
+   const crossing=paveRoad(g,s,lod,style+(r.jiuyan&&jiuyanDeck(s)?32768:0)+(axisHead?.25:0));
+   if(axisHead)tianfuEnd(g,s);
    if(lod===1)return;
    if(max(s.y,s.y+s.dy)>.07)overpass(g,s,lod,y,b);
    else if(min(s.y,s.y+s.dy)<-.01)underpass(g,s,y,b);
-   else if(lod>1&&k<=4&&!r.link)groundWalk(g,s);
+   else if(lod>1&&k<=4&&!r.link){
+     const first=g.xyz.length/3;
+     groundWalk(g,s);
+     if(axisHead&&k===4)tianfuVerge(g,s,first)
+   }
    if(lod===3&&signalStreet(s))for(const light of signals(s,crossing))drawSignal(g,s,light);
    if(lod===3&&s.board!==undefined)gantry(g,s);
+   if(lod===3&&s.speedPost)SpeedSigns.draw(g,s);
    if(lod===3&&r.link)curvePosts(g,s,y,b);
    if(lod===3&&k<=4&&!r.link&&!r.jiuyan&&min(y,b)>-.3){
      const spacing=k<=2?36:54;

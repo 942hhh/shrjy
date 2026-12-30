@@ -245,6 +245,12 @@ const ArenaKit=(()=>{
    else if(weapon==='trunk')model+='<g transform="rotate(14 134 119)">'+box(121,46,28,97,'#975125',8)+s('M124 51h4v59h-4ZM134 59h5v77h-5Z','#653c27')+s('M121 46l8-8h28l-8 8Z','#e7ab64')+'</g>';
    else if(weapon==='chair')model+='<g transform="rotate(-10 137 117)">'+box(120,52,33,25,'#b4713c',4)+box(122,75,4,40,'#9e522a',2)+box(148,75,4,40,'#9e522a',2)+box(115,88,43,7,'#d48f4a',7)+box(116,95,5,21,'#8e4820',3)+box(153,95,5,21,'#8e4820',3)+'</g>';
    else if(weapon==='laptop')model+=box(113,78,52,34,'#1a3047',4)+box(116,81,45,27,'#71d5ec',0)+s('M121 89l5 5-5 5 2 2 7-7-7-7Zm11 10h12v3h-12Z','#163f5c')+box(110,112,50,5,'#bbd3df',8);
+   else if(weapon==='plunger')model+='<g transform="rotate(15 127 119)">'+
+     s('M123 137V62H131V137Z','#aa693c')+s('M124 135V63H128V135Z','#f2bd74')+
+     s('M121 71V64Q111 62 108 48H146Q143 62 133 64V71Z','#b52022')+
+     s('M123 67V62Q115 59 113 47H143Q142 58 131 62V67Z','#ec4330')+
+     s('M107 46Q127 38 147 46V50Q127 55 107 50Z','#fe644e')+
+     s('M110 47Q127 42 144 47Q127 51 110 47Z','#76181c')+'</g>';
    else if(Object.hasOwn(paths,weapon))model+='<g transform="translate(103 83) scale(.94)">'+s(paths[weapon],'#f4ca76')+'</g>';
    if(weapon)model+=box(119,116,16,12,'#1b3044',3);
    return '<svg class="akPortrait" viewBox="0 0 180 208" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">'+model+'</svg>'

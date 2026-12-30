@@ -227,8 +227,10 @@ const Longquan=(()=>{
    put('龙泉山 · G318 观景台','龙泉山观景台',x-4,z+6.6,x,z,y+1.52,
      [x+34,z+16,y+17,x,z,y+2,59],'沿盘山公路到木栈台，向西南远眺山谷').longquanView=true
  }
+ /* @include city/mountain/speed-pass.js */
  function* furnishSteps(){
    rails.clear();
+   const speedPost=passSpeedPosts();
    function rail(a,b,c,d,side,pedestrian=false,timed=true,station=0){
      const y=ground(a,b),Y=ground(c,d),len=hypot(c-a,d-b),angle=atan2(c-a,d-b);
      if(len<.35)return;
@@ -298,6 +300,7 @@ const Longquan=(()=>{
          const w=(railOffset(p.s)+.48)*side;
          const x=p.x+co*w,z=p.z+si*w,y=ground(x,z);
          if(!indications.some(Boolean)){
+           if(speedPost(p,side,x,y,z))continue;
            const o=anchor(null,'pole',x,y+.57,z,.2,1.14,.2,0xbcc1bc);
            o.fracture='metal';o.chevrons=indications;
            form(o,x,y+.55,z,.135,1.12,.161,0xdddbcd,4,-p.a);

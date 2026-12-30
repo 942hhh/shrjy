@@ -162,15 +162,16 @@ const D4Access=(()=>{
      f(r,x,-.484,z,3.137,.057,.176,0xfffbde,7);
      for(let side of [-1,1])f(r,x+side*1.376,-.261,z,.046,.371,.048,coal)
    }
-   // Bridge the open courtyard with a separate structural ceiling, just
-   // below the existing paving so the courtyard keeps its surface materials.
+   // Leave a paving bed over the garage. Keep the underside fixed and
+   // bury the column ends in concrete instead of exposing them at grade.
+   const cover=.11,slab=.268-cover;
    for(let i=0;i<4;i++)for(let j of [-1,0,1]){
      const x=-6.1+i*11;
-     p(0,'floor',x,-.139,j*10.014,11.012,.258,10.038,0x636465,48)
+     p(0,'floor',x,-cover-slab*.5,j*10.014,11.012,slab,10.038,0x636465,48)
    }
    for(let x of [-27.0,-11.11,7.93,23.79]){
      for(let z of [-17.18,0,17.18]){
-       const t=p(0,'wallInner',x,H*.5,z,.71,depth,.71,0xc4c5bf,48);
+       const t=p(0,'wallInner',x,(H-cover)*.5,z,.71,depth-cover,.71,0xc4c5bf,48);
        f(t,x,H+.892,z,.746,1.786,.746,teal);
        f(t,x,H+1.802,z,.772,.115,.772,yellow);
        for(let s of [-1,1]){

@@ -226,6 +226,7 @@ WASD 控制姿态，低空会自动开伞。|WASD to steer. Chute opens near the
 点按地图标记|Tap to mark
 M　地图选点|M · Mark
 武士刀|Katana
+搋子|Plunger
 破木板|Plank
 粗树枝|Branch
 木棍|Stick
@@ -259,6 +260,7 @@ AK 步枪|AK rifle
 头盔|Helmet
 防弹衣|Vest
 背包|Bag
+普通|Common
 精制|Fine
 稀有|Rare
 史诗|Epic
@@ -359,6 +361,7 @@ lex(`
 帽子|Hat
 切换账号|Switch account
 武士刀|Katana
+搋子|Plunger
 破木板|Plank
 粗树枝|Branch
 树干|Log

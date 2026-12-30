@@ -1,8 +1,7 @@
  // The surveyed eastern frontage of Zhongshan Square. Keep both
  // ends of the north/south walk open and the hotel behind the shops.
  function eastFront(){
-   court(-226,28,65,81,0xc3b8ae);
-   court(-284,-13,71,12,0xbcb3a6);
+   // The east frontage uses the shared plaza laid out in promenade().
    parcel(12,-232,32,45,64,(x,z)=>{
      const h=retail(x,z,45,64,4,4.55,0x634739,0xd9c0a1,true);
      const f=face(x-22.5,z,half),brick=0x985a46;
@@ -10,7 +9,7 @@
      for(let i=-3;i<=3;i++){
        const u=i*9.08;
        f.wall(u,.19,8.8,.49,4.55,7.63,i%2?0x39323a:brick);
-       f.type(['锦绣','川味','文创','城际酒店','时装','茶馆','花市'][i+3],u,6.06,.56,i===0?7.3:4.44,1.61,cream);
+       f.type(['锦绣','川味','文创','~shards','时装','茶馆','花市'][i+3],u,6.06,.56,i===0?7.3:4.44,1.61,cream);
        f.wall(u,.32,8.84,.54,8.23,10.24,0xb97356,bronze);
        f.wall(u,.35,8.84,.62,10.19,10.43,0xffdda9,light)
      }
@@ -21,7 +20,7 @@
      for(let i=-2;i<=2;i++)f.wall(12.44*i,.35,.61,.77,7.65,h+.36,0xb67e5e);
      block(x+5,z,31,46,h,h+10.76,0xe3d1bc,marble);
      box(x+5,z,31.6,46.66,h+9.33,h+10.88,brick);
-     sign('INTERCITY',x-10.9,h+10.11,z,13.27,1.18,cream,half)
+     sign('~shards',x-10.9,h+10.11,z,13.27,1.18,cream,half)
    },'#b5a385');
    parcel(13,-200,34,15,58,(x,z)=>{
      block(x,z,15,58,0,5.3,0x6e4330,15);
@@ -104,7 +103,7 @@
      })
      glassStack(x-13,z,43,21,h,107,0x425c72,office,0x657e8a,bronze);
      for(let j=0;j<3;j++)box(x-15+j*2.39,z-10.84,.91,.7,h,106.2,0x614938,bronze);
-     sign('盈嘉大厦',x-13,101,z-11.65,17,2.76,cream,PI)
+     sign('~weave',x-13,101,z-11.65,17,2.76,cream,PI)
    });yield;
    district(79,'银石广场',61,97,106,61,153);
    destination('银石广场','从春熙路站往南，银石广场的通高门廊和玻璃幕墙在红星路东侧。再向南就是香槟广场。',
@@ -116,7 +115,7 @@
        box(x,z+s*21,84,.41,5.21,h,0x45515c,office);
        box(x,z+s*21.24,82,.38,6.02,18.9,0x323946);
        box(x,z+s*21.48,81,.19,6.48,18.68,0x8e4836,ribbon);
-       sign('银石广场    SILVER SQUARE',x,12.44,z+s*21.73,43.56,3.82,cream,s>0?0:PI);
+       sign('~lozenge',x,12.44,z+s*21.73,43.56,3.82,cream,s>0?0:PI);
        for(const side of [-1,1])for(let j=0;j<4;j++){
          const u=x+side*(28+j*2.13);
          rod([u-2.45,7.86,z+s*21.78],[u+2.45,17.3,z+s*21.78],.185,j%2?silver:gold,light)
@@ -124,7 +123,7 @@
        box(x+s*42,z,.46,42,5.21,h,0x37586f,s<0?15:office)
      }
      const X=x-42,g=face(X,z,half);
-     g.type('银石广场',0,h-3,.76,16.83,2.84,0xffecce);
+     g.type('~prism',0,h-3,.76,16.83,2.84,0xffecce);
      g.canopy(11,4.72,3.43,silver);
      for(const s of [-1,1]){
        rod([X-.61,.2,z+s*18.4],[X-1.14,23,z-s*4.32],.38,0xccb694,bronze,6);
@@ -180,8 +179,8 @@
      }
      const f=face(X-1.03,z,half);
      f.wall(17.4,.86,10,2.06,0,50,cocoa,0,true);
-     f.type('CP',17.4,45.1,2.09,5.7,4.16,cream);
-     for(let j=0;j<6;j++)f.type('蓝光香槟广场'[j],17.4,39.3-j*4.4,2.09,3.14,3.14,cream);
+     f.type('~petals',17.4,45.1,2.09,5.7,4.16,cream);
+     for(let j=0;j<6;j++)f.type(j%2?'~star':'~petals',17.4,39.3-j*4.4,2.09,3.14,3.14,cream);
      for(const s of [-1,1])f.wall(17.4+4.92*s,1.99,.116,.11,3.85,50,0xb6d3f8,whiteLight);
      f.wall(17.4,1.99,9.92,.11,49.88,50,0xb6d3f8,whiteLight);
      f.wall(17.4,2.03,7.84,.65,6.4,13.3,carbon);
@@ -207,14 +206,14 @@
          box(x-w/2-.37,z,.72,d+.21,t,t+.24,j%3===1?0xffedcb:0xcb9b62,j%3===1?light:bronze);
          box(x,z+d/2+.37,w+.67,.72,t,t+.24,0xe0b781,bronze)
        }
-       f.type('晶融汇   THE ATRIUM',0,h+1.42,.55,25.1,1.94,cream);
+       f.type('~fold',0,h+1.42,.55,25.1,1.94,cream);
        if(!i){
          glassStack(x+5,z+13,41,42,h,152.8,0x476476,office,0xb8c6c8,bronze);
          for(const s of [-1,1]){
            box(x+5+20.47*s,z+14,.53,33.62,h,153.06,0x648392,office);
            box(x+5,z+13+s*21.35,5.22,.59,h,153.13,0x384e56,pane)
          }
-         sign('平安金融中心',x+5,145,z+35,26.7,3.82,cream);
+         sign('~prism',x+5,145,z+35,26.7,3.82,cream);
          // Irregular folded lantern under the west eaves.
          for(let j=0;j<9;j++){
            const y=4.9+(j%3)*1.47;
@@ -241,7 +240,7 @@
    wall(0,7.86,24,.18,5.11,5.24,lamp,light);
    wall(0,-.78,23.67,.61,6.04,10.65,0x69423a,15);
    wall(0,-.41,23.71,.22,10.19,10.38,lamp,light);
-   type('香槟广场',0,8.51,-.32,11.91,2.06,cream);
+   type('~rings',0,8.51,-.32,11.91,2.06,cream);
    // One broad contact, with the walk and ray heights from the actual
    // glass triangles. Ribs and lights remain part of the same parcel.
    const paneHit=schools.roofShape(...pos(0,3.595),9.39,24,13.01,0);

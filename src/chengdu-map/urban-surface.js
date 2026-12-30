@@ -5,6 +5,35 @@
    const size=1024,count=size*size;
    const tint=[32,24,4,64,178,213,250];
    let bytes;
+   // The streets through the gallery garden have a flush stone surface.
+   // The 16 m parcel raster can neither follow a 4 m lane around a bend
+   // nor keep the real turf between a landing and a parallel footpath.
+   const gardenX=-1072,gardenZ=-5028,gardenW=336,gardenD=152,scale=3;
+   const width=gardenW*scale,height=gardenD*scale;
+   let apron;
+   function garden(){
+     const canvas=document.createElement('canvas');
+     canvas.width=width;canvas.height=height;
+     const g=canvas.getContext('2d',{alpha:false,willReadFrequently:true});
+     g.lineCap=g.lineJoin='round';
+     g.setTransform(scale,0,0,scale,-gardenX*scale,-gardenZ*scale);
+     FinancePetals.paint(g,false,gardenX,gardenZ,gardenX+gardenW,gardenZ+gardenD,true);
+     const image=g.getImageData(0,0,width,height).data;
+     apron=new Uint8Array(width*height);
+     for(let i=0;i<apron.length;i++)apron[i]=image[i*4];
+     const tex=new T.DataTexture(apron,width,height,T.RedFormat,T.UnsignedByteType);
+     tex.colorSpace=T.NoColorSpace;tex.magFilter=T.LinearFilter;
+     tex.minFilter=trilinear;tex.generateMipmaps=true;tex.needsUpdate=true;
+     return tex
+   }
+   function gardenInk(x,z){
+     const u=Math.min(width-1.001,Math.max(0,(x-gardenX)*scale-.5));
+     const v=Math.min(height-1.001,Math.max(0,(z-gardenZ)*scale-.5));
+     const i=u|0,j=v|0,k=i+j*width;
+     const a=apron[k]+(apron[k+1]-apron[k])*(u-i);
+     const b=apron[k+width]+(apron[k+width+1]-apron[k+width])*(u-i);
+     return a+(b-a)*(v-j)
+   }
    function prepare(){
      if(bytes)return;
      const data=new Uint8Array(count*4),src=atob(urbanGround);
@@ -49,6 +78,26 @@
        }
      }
      if(pos!==count)throw Error('Incomplete Pidu ground cover');
+     // The planted court continues across the north edge of the original
+     // terrain. Keep the northern loop and forecourt in stone. Road
+     // geometry is independent of this shared radar, collision and paint map.
+     const bend=[-888,-920,-951,-973,-987,-996,-1000,-1001,-1001];
+     for(let z=-5000;z<=-4872;z+=16)for(let x=-1064;x<=-760;x+=16){
+       const dx=Math.abs(x-bend[(z+5000)>>4]);
+       // The last part of the turn is nearly horizontal. Widen its
+       // sample footprint along x to keep the same width across the path.
+       const span=z<=-4968?36:z<=-4936?25:21;
+       const shoulder=Math.min(1,Math.max(0,(span-dx)/(span*.75)));
+       const walk=x===-904||x===-776||z===-5000&&x>=-904;
+       const court=z<=-4952&&x>=-888&&x<=-808;
+       // Denser turf at the tree belts. Fade back to open lawn behind
+       // the flower beds instead of running a dark stripe along every kerb.
+       const trees=(1+Math.sin(x*.041+z*.053))*.5;
+       const lawn=32+Math.round((x< -1016?24:18)*trees+5*Math.cos(z*.15));
+       const k=2*count+((z+21120)>>4)*2048+((x+8960)>>4);
+       data[k]=walk||court?213:x===-792&&z<=-4952?177:
+         x===-808&&z===-4936?87:Math.round(lawn+(213-lawn)*shoulder)
+     }
      bytes=data
    }
    function pixel(offset,u,v){
@@ -69,13 +118,21 @@
      if(inner>0)c+=(pixel(2097152,u,v)-c)*inner/6;
      return c
    }
-   function sample(x,z){
+   function parcel(x,z){
      if(!bytes)prepare();
      const a=(x+24576)/16,b=(z+32768)/16;
      const edge=Math.min(a,b,1024-a,1024-b);
      if(edge<=0)return mainGrid(x,z);
      const w=pixel(2098176,a,b);
      return edge>=4?w:w+(mainGrid(x,z)-w)*(1-edge/4)
+   }
+   function sample(x,z){
+     if(!apron||z> -4880||z<=gardenZ||x<=gardenX||x>=gardenX+gardenW)return parcel(x,z);
+     const w=Math.min(1,(x-gardenX)/14,(gardenX+gardenW-x)/14,(z-gardenZ)/12);
+     const ink=gardenInk(x,z)>=44?213:32;
+     if(w===1)return ink;
+     const old=parcel(x,z);
+     return old+(ink-old)*w*w*(3-2*w)
    }
    function material(x,z){
      if(!plain(x,z)||!inBounds(x,z))return null;
@@ -122,12 +179,40 @@
      }
      g.drawImage(map.canvas,map.x-h*step,map.z-h*step,w*step,w*step)
    }
-   return {material,sample,atlas,draw}
+   return {material,sample,atlas,draw,garden}
  })();
  // Low-frequency land use and procedural close-up detail share the
  // original ground draw. No overlay polygons, z offset or floating kerbs.
  const pavingGL=`
    uniform sampler2D cityCover;
+   uniform sampler2D gardenCover;
+   // Match the old city's id 61 masonry. The courses and fine grain use
+   // world metres, so neither a page load nor a change of terrain restarts
+   // the bond. The shared litTurf handles all soil and grass on both sides.
+   vec3 gardenStone(vec2 at,float ink,vec2 footprint,float sunlight,vec3 lamps,float d,vec3 haze){
+     vec3 edge=vec3(153.,143.,128.)/255.,slab=vec3(200.,195.,181.)/255.;
+     vec3 walk=vec3(204.,190.,169.)/255.;
+     vec3 stone=mix(edge,slab,clamp((ink-88.)/72.,0.,1.));
+     stone=mix(stone,walk,clamp((ink-160.)/90.,0.,1.));
+     float span=max(footprint.x,footprint.y);
+     float tone=1.+.055*(noise(at*.71)-.5)*(1.-smoothstep(.34,1.42,span));
+     if(span<.37){
+       vec2 dim=vec2(.82,.41),grid=at/dim;
+       grid.x+=.5*mod(floor(grid.y),2.);
+       vec2 f=fract(grid),gap=min(f,1.-f)*dim,aa=max(footprint*.59,vec2(.001));
+       vec2 line=(1.-smoothstep(vec2(.006)-aa,vec2(.006)+aa,gap))*min(vec2(1.),.013/aa);
+       float detail=(hash(floor(grid))-.5)*.094-.287*max(line.x,line.y);
+       tone+=(1.-smoothstep(.07,.37,span))*(detail+.078*(noise(at*6.11)-.5));
+       if(span<.084)tone+=.104*(1.-smoothstep(.024,.084,span))*(noise(at*21.31)-.5)
+                           +.125*(1.-smoothstep(.005,.027,span))*(noise(at*83.37)-.5);
+     }
+     vec3 c=stone*tone*(ambientColor()*.911+sunlight*sunColor()+lamps);
+     c=(c+.065*sunlight*(.32+.68*cycle.x))*.744+lamps*.14;
+     float film=smoothstep(.005,.48,shower.x)*(1.-shower.z)*mix(.48,1.,shower.y);
+     c*=1.-.122*film;
+     c=mix(c,haze*.69,.146*film);
+     return mix((c-.42)*1.071+.423,haze,cityAir(d));
+   }
    float edgeOf(vec2 uv){
      vec2 edge=min(uv,1024.-uv);
      return min(edge.x,edge.y);

@@ -47,8 +47,8 @@ if(Online.hosted){
  guard={awaitStart:true};paused=true;gate='pause';
  // The game loop takes over on the first frame. Menus stay usable in the meantime.
  requestAnimationFrame(function launchInput(){
-   if(StreetStart.ready)return;
-   if(gate==='auth'||gate==='pause')Controller.poll(1/60);
+   if(StreetStart.ready||StreetGraphics.aborted)return;
+   if(gate==='auth'||gate==='pause'||gate==='phone')Controller.poll(1/60);
    requestAnimationFrame(launchInput)
  });
  if(firstVisit==='page-settings'){
@@ -61,11 +61,14 @@ if(window.parkMobileDevice&&StreetStart.mode==='online'){
  // Keep admission and the keyboard responsive before a valid ticket.
  // Do not let time spent in a menu affect deterministic city creation.
  const savedSeed=seed;
+ window.parkPicture?.settle();
  window.parkAwaitLogin?.();
  await StreetStart.waitForLogin();
+ window.parkPicture?.arm();
  window.parkBuildCity?.();
  seed=savedSeed
 }
+if(!StreetGraphics.building())return;
 StreetStart.begin();
 if(window.parkDistricts){
  const spawn=StreetStart.spawn||courtStart;
@@ -73,7 +76,9 @@ if(window.parkDistricts){
 }
 warmStreetAudio(firstVisit);
 window.siegeBoot(81,'加载地标和材质');await window.siegePaint();
+if(!StreetGraphics.building())return;
 warmPanels();CharacterView.boot(People.of(initialAppearance,true,{}),window);await StreetStart.yieldToUI();
+if(!StreetGraphics.building())return;
 // Both the AA resolve and the reflection pass consume linear colour.
 // Compiling another copy of the whole city for sRGB stalls first play.
 if(renderer.extensions.has('KHR_parallel_shader_compile')){
@@ -165,6 +170,7 @@ function populateView(t,managed=false){
  CDRoads.update(camera.position.x,camera.position.z,camera.position.y,managed);
  if(typeof CDPlaces!=='undefined')CDPlaces.update(camera.position.x,camera.position.z,camera.position.y,managed&&!capturing);
  for(const b of moving)b.mesh.count=0;
+ CDRoads.brt.draw();
  if(typeof CDPlaces!=='undefined')CDPlaces.schools?.doorman?.();
  drawGarden();if(typeof drawBalls==='function')drawBalls();renderTown();shadowsUnder();drawEffects();if(typeof GarageWear!=='undefined')GarageWear.draw();if(!race?.circuit&&!Circuits.practice())drawInvaders();drawFires();drawServices();if(typeof RideEvents!=='undefined')RideEvents.draw();drawFlow();StreetNav.draw();guideBlock();birds();PlazaFlocks.draw();flyBanners();drawPulses();raceView();diveView();lampHalos();Daylife.draw();Junctions.draw();if(typeof LaneArt!=='undefined')LaneArt.draw();if(typeof Streetscape!=='undefined')Streetscape.draw();Secrets.draw();if(typeof FlightPark!=='undefined')FlightPark.draw();
  if(typeof parkRealDraw==="function")parkRealDraw(t);
@@ -184,6 +190,7 @@ function populateView(t,managed=false){
  Saturday.draw();CampusCS.draw();BumperPark.draw(t);
  if(!Online.active&&!HospitalNet.sites.length)HospitalNet.draw();
  if(typeof SkateStreet!=='undefined')SkateStreet.draw();
+ if(typeof Plunger!=='undefined')Plunger.draw();
  if(typeof SkateArt!=='undefined')SkateArt.shadows();
 }
 function drawInterface(){
@@ -212,10 +219,15 @@ let lastHudPaint=-1e4;
 function loop(stamp){
  requestAnimationFrame(loop);
  const start=performance.now(),raw=stamp-prev,t=min(.0833,max(.00001,raw*.001));prev=stamp;
+ if(StreetGraphics.aborted)return;
+ if(StreetGraphics.waiting){
+   if(!capturing&&Online.active)Online.tick(t);
+   return
+ }
  if(!StreetStart.ready){
    // Login and mode selection remain usable. Do not render a partially
    // reconstructed scene or emit movement until the new guard exists.
-   if(gate==='auth'||gate==='pause')Controller.poll(1/60);
+   if(gate==='auth'||gate==='pause'||gate==='phone')Controller.poll(1/60);
    return
  }
  if(!capturing)ParkRadio.pump(); // Keep score time through all panel-only frames.
@@ -231,6 +243,7 @@ function loop(stamp){
  Xiangqi.reconcile();
  if(gate!=='pebble')PebbleGame.reset();
  if(gate!=='quayDrift')QuayDrift.reset();
+ if(gate!=='riverLamp')RiverLamp.reset();
  if(!capturing)QuayFun.tick();
  if(gate!=='hotpot'&&typeof Hotpot!=='undefined')Hotpot.reset();
  if(gate!=='malt'&&typeof MaltCandy!=='undefined')MaltCandy.reset();
@@ -254,6 +267,7 @@ function loop(stamp){
  if(gate==='xiangqi'&&!capturing){Xiangqi.step(t);return}
  if(gate==='pebble'&&!capturing){PebbleGame.step(t);display(t);return}
  if(gate==='quayDrift'&&!capturing){QuayDrift.step(t);display(t);return}
+ if(gate==='riverLamp'&&!capturing){RiverLamp.step(t,max(0,raw*.001));return}
  if(gate==='hotpot'&&!capturing){Hotpot.step(t);return}
  if(gate==='christmas'&&!capturing){Christmas.paint();return}
  if(gate==='malt'&&!capturing){MaltCandy.step(t);return}
@@ -267,8 +281,10 @@ function loop(stamp){
    if(!hudPause||Subway.active()||liveOverlay()){
      const drawn=frame;
      stepGame(WorldStream.stepTime(t),true,clamp(raw*.001,0,.5),true);
-     if(window.parkSceneFrame&&frame!==drawn&&!gate&&!paused&&!document.hidden&&!WorldStream.moving)
-       window.parkSceneFrame(raw)
+     if(frame!==drawn&&!gate&&!paused&&!document.hidden&&!WorldStream.moving){
+       window.parkPicture?.frame(raw);
+       window.parkSceneFrame?.(raw)
+     }
    }
    else if(stamp-lastHudPaint>=120){lastHudPaint=stamp;display(0)}
  }
@@ -288,8 +304,9 @@ StreetStart.checkpoint(5);window.siegeBoot(90,'生成建筑和街区');await win
 // Preserve the deterministic world seed even if UI callbacks run in between.
 let sampledRoad=false;
 {
- let last=90,progress=90,roadPending=lightScene&&!!MobileScene;
+ let last=90,progress=90,roadPending=lightScene&&!!(MobileScene||window.parkDesktop&&recoveryScene);
  for(const _ of citySteps((p,title,detail)=>{progress=p;StreetStart.cityPass(p,detail);window.siegeBoot(p,title)})){
+   if(StreetGraphics.aborted)return;
    primeProgram();
    if(floor(progress)>last){
      last=floor(progress);
@@ -349,37 +366,64 @@ async function primeArrival(){
  CDRoads.update(x,z,y+1.73,true);CDPlaces.update(x,z,y+1.73,mobile)
  if(GaragePlus.prepareBodies)await StreetStart.slice(GaragePlus.prepareBodies(x,y+1.73,z))
 }
-await primeArrival();window.parkStep?.('arrivalReady');await StreetStart.yieldToUI();
+if(!StreetGraphics.building())return;
+await primeArrival();
+if(!StreetGraphics.building())return;
+window.parkStep?.('arrivalReady');await StreetStart.yieldToUI();
 StreetStart.checkpoint(12);
 window.siegeBoot(96,'准备场景材质');await window.siegePaint();
 await StreetStart.yieldToUI();
+if(!StreetGraphics.building())return;
+const pacedArrival=lightScene&&!!window.parkAppleMobile;
 // Full-size uploads also serve as the fallback for an unavailable shrink canvas.
 function readRoad(ctx,y,h){
  PebbleSpots.terrain(ctx,y,h);sampledRoad=y+h===roadTexture.height
 }
-if(renderer.initTexture){
- // Upload large city atlases independently. Once the whole scene is
- // submitted, the driver can otherwise block the same UI frame on every atlas.
- const atlases=['imageMap','facadeMap','extraMap','channelMask','roadMap'].map(name=>uniforms[name]?.value).filter(t=>t?.isTexture&&!t.isRenderTargetTexture);
- for(const [i,tex] of atlases.entries()){
-   await StreetStart.settle();
-   await uploadDistrict(tex,!sampledRoad&&tex===uniforms.roadMap.value?readRoad:null);
-   StreetStart.checkpoint(12,(i+1)+' / '+atlases.length);
-   window.siegeBoot(96+2*(i+1)/atlases.length,'准备场景材质 '+(i+1)+' / '+atlases.length);
-   await StreetStart.yieldToUI(true)
+// The city and the source canvases are complete here. Restart an interrupted
+// copy from its first row. A completed CPU road mask survives context loss.
+async function uploadArrivalTextures(valid=StreetGraphics.building,initial=true){
+ if(renderer.initTexture){
+   const atlases=['imageMap','facadeMap','extraMap','channelMask','roadMap'].map(name=>uniforms[name]?.value).filter(t=>t?.isTexture&&!t.isRenderTargetTexture);
+   for(const [i,tex] of atlases.entries()){
+     if(initial)await StreetStart.settle();
+     if(!valid())return false;
+     await uploadDistrict(tex,!sampledRoad&&tex===uniforms.roadMap.value?readRoad:null,valid);
+     if(!valid())return false;
+     // Avoid queuing several large maps behind the same pending shader
+     // compile. A fence yields the UI and does not change texture detail.
+     if(tex.image?.width*tex.image?.height>=3800000){
+       await settleGraphics(120);
+       if(!valid())return false
+     }
+     if(initial){
+       StreetStart.checkpoint(12,(i+1)+' / '+atlases.length);
+       window.siegeBoot(96+2*(i+1)/atlases.length,'准备场景材质 '+(i+1)+' / '+atlases.length);
+     }
+     await StreetStart.yieldToUI(true)
+   }
  }
+ if(!valid())return false;
+ if(!sampledRoad){await StreetStart.slice(PebbleSpots.bake());sampledRoad=true}
+ return valid()
 }
-if(!sampledRoad)await StreetStart.slice(PebbleSpots.bake());
-const pacedArrival=lightScene&&!!window.parkAppleMobile;
-window.parkStep?.('texturesReady',pacedArrival);
+StreetGraphics.prepareLive(async valid=>{
+ if(!valid()||!StreetStart.ready)return;
+ renderer.setRenderTarget(null);
+ if(!await uploadArrivalTextures(valid,false))return;
+ await settleGraphics(450)
+});
 // Split both the initial view and dirty-world replacement into the same
 // measured passes. Do not start the simulation between any of them.
 async function renderArrivalFrame(){
+ if(!StreetGraphics.building())return false;
  await primeArrival();
+ if(!StreetGraphics.building())return false;
  // Avoid competing with pending atlas copies on low-memory Apple devices.
  // Yield only during a covered initial/dirty arrival, never between live frames.
  if(pacedArrival)await settleGraphics(120);
+ if(!StreetGraphics.building())return false;
  await finishPrograms();
+ if(!StreetGraphics.building())return false;
  if(pacedArrival){
    window.parkStep?.('programsDone',true);
    await StreetStart.yieldToUI(true)
@@ -393,23 +437,35 @@ async function renderArrivalFrame(){
  if(pacedArrival)window.parkStep?.('viewBuilt',true);
  for(const [i,pass] of [shadowPass,reflectionPass,cameraPass].entries()){
    window.siegeBoot(98+i/3,['绘制阴影','绘制倒影','绘制街区'][i]);
-   await StreetStart.yieldToUI(true);await StreetStart.settle();pass();StreetStart.checkpoint(14+i);
+   await StreetStart.yieldToUI(true);await StreetStart.settle();
+   if(!StreetGraphics.building())return false;
+   pass();
+   if(!StreetGraphics.building())return false;
+   StreetStart.checkpoint(14+i);
    if(i===0)window.parkStep?.('shadowReady',pacedArrival);
    if(pacedArrival&&i===1)window.parkStep?.('mirrorReady',true);
    if(pacedArrival&&i<2)await settleGraphics(96)
  }
  window.siegeBoot(99,'准备界面和音效');await StreetStart.yieldToUI(true);
- drawInterface()
+ if(!StreetGraphics.building())return false;
+ drawInterface();
+ return StreetGraphics.building()
 }
-StreetStart.checkpoint(13);window.siegeBoot(98,'准备首帧');
-await renderArrivalFrame();
+let texturesReported=false;
+if(!await StreetGraphics.firstFrame(async()=>{
+ if(!await uploadArrivalTextures())return false;
+ if(!texturesReported){texturesReported=true;window.parkStep?.('texturesReady',pacedArrival)}
+ StreetStart.checkpoint(13);window.siegeBoot(98,'准备首帧');
+ if(!await renderArrivalFrame())return false;
+ // Submit every pass and wait for the GPU without blocking the login UI.
+ await settleGraphics(750);
+ if(!StreetGraphics.building())return false;
+ window.siegeBoot(100,'街区就绪');await window.siegePaint();
+ return StreetGraphics.building()
+}))return;
+if(!StreetGraphics.building())return;
 window.parkStep?.('frameReady');
 TownSound.warm();
-// The driver can accept hundreds of draw calls before the GPU has
-// presented even one view. Keep the login UI live while that first batch
-// retires. Never wait in clientWaitSync, and never use gl.finish().
-await settleGraphics(750);
-window.siegeBoot(100,'街区就绪');await window.siegePaint();
 StreetStart.builtCity();
 window.parkStep?.('cityReady');
 if(!Online.hosted){StreetStart.game();entryMenu()}
@@ -435,19 +491,25 @@ async function rebuildLobby(){
  });
  paused=true;gate='pause';guard={awaitStart:true};
  status(0,'生成建筑和街区');
+ // A room may close while a previously playable street is restoring its
+ // graphics. Hold the new city's promise until it can draw its own frame.
+ if(StreetGraphics.waiting)await StreetGraphics.resumed();
+ if(StreetGraphics.aborted)return;
  await StreetStart.yieldToUI(true);
  await StreetStart.slice(steps);
  setHour();setupRun(false,0,true,false,true);guard.awaitStart=true;
  StreetStart.checkpoint(11);status(92,'准备出生点附近');
  await StreetStart.yieldToUI();await primeArrival();
  StreetStart.checkpoint(13);status(98,'准备首帧');
- await StreetStart.yieldToUI();await renderArrivalFrame();
- status(100,'街区就绪');StreetStart.builtCity();
+ await StreetStart.yieldToUI();
+ if(!await renderArrivalFrame())return;
+ status(100,'街区就绪');
+ if(!StreetGraphics.building())return;
+ StreetStart.builtCity();
  if(StreetStart.mode==='resume')startSoloStreet();
  prev=performance.now()
 }
 requestAnimationFrame(loop);
-canvas.addEventListener('webglcontextrestored',()=>{shadowDirty=reflectDirty=pauseFrameDirty=true});
 document.addEventListener('visibilitychange',()=>{
  WorldStream.pause();
  if(document.hidden){Controller.unfocus();suspendInput();if(ac)ac.suspend().catch(()=>{})}

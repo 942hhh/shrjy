@@ -48,6 +48,7 @@
        }
        ink(line,.18,gold,[2.6,1.7])
     }
+    speedAxis()
  }
  let fillToken=0;
  function paint(g,x0=-2200,z0=-4000,x1=1160,z1=1960,radar=false,minMark=0){
@@ -137,7 +138,7 @@
  const tallies=()=>({anchors:placed,forms:drawn,counts:{...counts}});
  const enough=(n=8)=>placed<11700&&drawn+n<hardLimit;
  function count(o,kind){
-   placed++;drawn+=o.draw.length;
+   placed++;drawn+=rowCount(o);
    counts[kind]=(counts[kind]||0)+1;
    if(kind!=='tree'&&kind!=='hedge'&&kind!=='flower'&&kind!=='hydrant')o.roadKind=kind
  }

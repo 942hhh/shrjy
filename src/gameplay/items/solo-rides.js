@@ -7,7 +7,7 @@ const SoloRides=(()=>{
    0:'car',1:'taxi',2:'coupe',3:'pickup',15:'bike',16:'scooter',20:'moto',21:'cruisingBike',
    22:'formula',23:'kart',26:'jeep',29:'coupe',30:'van',32:'kart',33:'kart',35:'van',
    36:'trike',37:'rickshaw',38:'bumper',39:'tipper',40:'ae86',
-   41:'tourScooter',42:'roadKing',43:'streetTwin',44:'trackTriple',45:'advScooter',46:'raceV4'
+   41:'tourScooter',42:'roadKing',43:'streetTwin',44:'trackTriple',45:'advScooter',46:'raceV4',47:'qingjiang'
  };
  const road=id=>id>=roads&&id<water?id-roads:id<15?id:-1;
  const boat=id=>id>=water?boats[id-water]:null;

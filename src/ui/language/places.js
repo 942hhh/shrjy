@@ -21,6 +21,27 @@ lex(`
 川大望江 · 四川大学博物馆|SCU Wangjiang · Museum
 川大博物馆|SCU Museum
 东门 · 锦江岸|East gate · Jinjiang riverbank
+四川大学 · 江安校区|Sichuan University · Jiang’an Campus
+川大江安|SCU Jiang’an
+穿过波浪玻璃门厅上楼看书，出门沿长桥去青春广场。|Head upstairs through the curved glass lobby to read, then cross Long Bridge to Youth Square.
+川大江安 · 明远湖|SCU Jiang’an · Mingyuan Lake
+明远湖|Mingyuan Lake
+沿水杉小径散步，过不高山和白石桥回西园。|Follow the redwoods past Bugao Hill and cross White Stone Bridge to West Garden.
+川大江安 · 第一教学楼|SCU Jiang’an · Lecture Hall 1
+江安一教|Jiang’an Hall 1
+穿过风雨连廊，沿中厅楼梯上六楼看长桥。|Take the covered walk and climb the central stairs to the sixth floor for a view of Long Bridge.
+川大江安 · 东门|SCU Jiang’an · East Gate
+江安东门|Jiang’an East Gate
+穿过三道砖拱，沿银杏和校史长廊走到知识广场。|Pass the three brick arches and follow the ginkgos along History Walk to Knowledge Square.
+川大江安 · 体育馆|SCU Jiang’an · Arena
+江安体育馆|Jiang’an Arena
+从外挑的三角屋檐下走进圆厅，穿过看台再去东区跑道。|Enter the rotunda under the triangular roof and walk past the stands to the east track.
+川大江安 · 青春广场|SCU Jiang’an · Youth Square
+青春广场|Youth Square
+骑车过长桥看社团招新，穿过餐厅去西园。|Cycle across Long Bridge to the club fair. Walk through the dining hall to West Garden.
+川大江安 · 西区运动场|SCU Jiang’an · West Field
+江安西区跑道|Jiang’an West Track
+跟着晚跑的人绕场一圈，沿球场边的小路穿回西园。|Join the evening runners for a lap, then follow the courtside path back to West Garden.
 中海广场|Zhonghai Plaza
 从桥南的望江路转进门廊，看凹折的双翼外墙。|Turn off Wangjiang Road south of the bridge and look up at the recessed wings.
 兰桂坊 · 水津街|Lan Kwai Fong · Shuijin Street
@@ -193,7 +214,7 @@ D 区东路向南加速|Head south on D East Rd
 软件园大牌|软件园 sign
 地铁口旁|By the metro
 国家软件产业基地|National Software Base
-城北金融城|North Financial City
+城南金融城|South Financial City
 夜景|Night view
 街头投篮|Street basketball
 靠近篮球互动|Approach the ball to play
@@ -488,4 +509,203 @@ D 区东路向南加速|Head south on D East Rd
 右侧斗地主|Dou Dizhu on right
 四川麻将|Sichuan Mahjong
 斗地主|Dou Dizhu
+从交子大道往北看，银色灯带勾出五座圆角塔楼。西南角最高的是华尔道夫酒店。|Look north from Jiaozi Avenue for five round towers outlined in silver. The southwest tower houses the Waldorf Astoria.
+火车南站南侧，三片折面金属幕墙围着高窗，四楼有冰面和室内绿植。|South of the railway station, three faceted metal bays frame tall windows. Find a rink and indoor greenery on level four.
+穿过南广场，沿两侧台阶进候车厅，再上楼看桥下的站台和铁轨。|Cross South Plaza and take either staircase into the waiting hall. Go up another floor for a view of the tracks and platforms below.
+一环路与人民南路交会处。沿宽石阶上到三座水庭，走进白色斜切楼群的二层。|At First Ring Road and South Renmin Road, climb the broad steps to three water gardens and the second floor of the white towers.
+从商场折面外墙的金色缝隙向上看，镜面双塔中间露出一段天空。|Look up between the gold folds of the façade for a strip of sky between two mirrored towers.
+天府广场东南角。北侧大屏播放太阳与水波，金色裙楼之上是圆角银色塔楼。|At the southeast corner of Tianfu Square, watch the waves on the north screen. A silver tower rises above the golden podium.
+红星路上看熊猫爬墙。沿商场中庭的楼梯登上屋顶，和熊猫正面合影。向东过纱帽街到太古里。|From Hongxing Road, look up at the climbing panda. Take the atrium stairs to the roof for a photo face to face. Cross Shamao Street to the east for Taikoo Li.
+顺着章华里走过暖色橱窗和灰瓦屋檐。沿北糠市街北行，在水景广场可见大慈寺的红墙。|Follow the warm shop windows and tiled eaves along Zhanghuali. Walk north on Beikangshi Street to see Daci Temple from the water plaza.
+金融城中街分隔东西两馆，从北门走进浅金色中庭，可沿楼梯上楼。|Jinrongcheng Middle Street separates the two halls. Enter through the north door and take the stairs in the pale gold atrium.
+沿双侧楼梯进高架候车厅，从侧门逛屋顶花园，也可循中庭楼梯下到站台。|Take either side staircase up to the waiting hall. A side door leads to the roof garden. The atrium stairs lead down to the platforms.
+从总府路向东走，红星路口南侧的玻璃高楼是时代广场。|Walk east on Zongfu Road. The glass tower south of the Hongxing Road junction is Times Plaza.
+临总府路的旧商场，南门邻近天桥。向东沿总府路可到王府井百货。|The old mall on Zongfu Road has a footbridge by the south gate. Walk east for Wangfujing Department Store.
+西区金色层叠的门头临纱帽南街。穿过东大街北侧的连桥可到东区。|Find the west entrance beneath tiered golden canopies on South Shamao Street. Cross the bridge north of East Street to the east wing.
+交大路 · 双馆连廊|Jiaoda Road · A skybridge connects the two halls
+盛和一路 · 六层中庭|Shenghe 1st Road · Six-storey atrium
+双庆路 · 四馆玻璃连廊，中央水景与草坡屋顶|Shuangqing Road · Glass bridges between four halls, central pools and a sloping green roof
+一环路北三段 · 四塔下的金色折面门厅|North 3rd Section, First Ring Road · Faceted gold entrance beneath four towers
+二环路东五段 · 棕榈树与灰粉石带|East 5th Section, Second Ring Road · Palms and bands of pink and grey stone
+一环路北二段 · 双层挑檐|North 2nd Section, First Ring Road · Two tiers of overhanging eaves
+二环路东二段 · 圆弧玻璃门廊|East 2nd Section, Second Ring Road · Curved glass entrance
+顺城大街 · 橙色门框|Shuncheng Street · Orange portals
+建设北路 · 粉色折面灯箱|North Jianshe Road · Faceted pink lights
+建设路商圈 · 玻璃中庭|Jianshe Road shops · Glass atrium
+光华村街 · 二环路西二段|Guanghuacun Street · West 2nd Section, Second Ring Road
+二环路西一段 · 浅色百货大楼|West 1st Section, Second Ring Road · Pale department store façade
+大悦路 · 水庭、玻璃钻石与三面露台|Dayue Road · Water court, glass diamond and terraces on three sides
+益州大道北段 · 蓝色展厅与室外钢梯|North Yizhou Avenue · Blue showroom and outdoor steel stairs
+将军碑路 · 旗阵、双层车库与楼上餐厅|Jiangjunbei Road · Flags, two parking decks and an upstairs restaurant
+聚龙路 · 铜色折框与双馆步行街|Julong Road · Bronze frames and a pedestrian lane between two halls
+星空路二段 · 飞翼雨棚和浅金鳞片|Xingkong Road, Section 2 · Winged canopy and pale gold scales
+成灌东路 · 白色曲墙与三座高楼|East Chengguan Road · Curved white walls and three towers
+永安路 · 琥珀格窗与红灯笼|Yong'an Road · Amber window grids and red lanterns
+青白江区 · 双塔和波浪形灯带|Qingbaijiang · Twin towers and waves of light
+日月大道 · 层层金色门框|Riyue Avenue · Layers of golden door frames
+花照壁西顺街 · 绿植露台与弧形玻璃|Huazhaobi West Shun Street · Planted terraces and curved glass
+晋阳路 · 台阶状立面和内街|Jinyang Road · Stepped façade and shopping lane
+五块石路 · 喇叭花广场与折线长廊|Wukuaishi Road · Morning glory plaza and zigzag gallery
+武侯大道顺江段 · 珍珠白曲面和石铺广场|Shunjiang Section, Wuhou Avenue · Pearl white curves and a stone plaza
+桃都大道 · 双排长街和餐饮外摆|Taodu Avenue · Twin shopping lanes and outdoor cafés
+光华大道三段 · 金色灯墙与花坛|Guanghua Avenue, Section 3 · Golden lights and flower beds
+双楠大道 · 露天双街与尖顶钟楼|Shuangnan Avenue · Two open-air lanes and a clock tower with a spire
+蛟龙大道 · 蓝色高楼之间的拱门和水族长窗|Jiaolong Avenue · A long aquarium window and an arch between blue towers
+光华北三路 · 银色弧幕和开放式前庭|North Guanghua 3rd Road · Curved silver screen and an open forecourt
+府城大道西段 · 玻璃双塔下的层叠门廊|West Fucheng Avenue · Layered porticos beneath twin glass towers
+林荫中街 1 号 · 从门前广场步入墨池和蓝色跑道|1 Middle Linyin Street · Cross the entrance plaza to the Ink Pond and blue running track
+宁波路西段南门。过花坛，左上石阶去图书馆，右侧是艺术楼和音乐厅。|South gate on West Ningbo Road. Beyond the flower beds, take the stone steps on the left to the library. The arts and music halls are on the right.
+穿过教学楼下的连廊。从西侧楼梯上楼，或沿北侧雨棚去食堂和宿舍院。|Walk under the classrooms. The west stairs lead upstairs. Follow the north canopy for the dining hall and dormitories.
+沿红跑道到东侧白色看台，北边的斜向红砖楼是室内体育馆。|Follow the red track to the white stands on the east side. The angled red-brick building to the north is the indoor gym.
+白色挑楼下走进共享大厅。两侧楼梯上楼，蓝跑道从架空层下穿过。|Enter the shared hall beneath the white overhang. Stairs rise on both sides. The blue running track passes below.
+从水边沿坡道上山，穿过花木到玉兰亭，也能从山北侧下到风雨连廊。|Follow the waterside slope through the trees to Magnolia Pavilion. Take the north path down to the covered walk.
+西郊河畔 · 树荫下找老城砖与修车铺|Xijiao River · Old brickwork and a bicycle workshop in the shade
+实业街 30 号 · 古渠、红环和玻璃露台|30 Shiye Street · An old channel, red rings and glass terraces
+海昌路站 D1 口向西，穿过下沉窗洞下的浅色门廊。|Head west from Haichang Road Station Exit D1. Walk through the pale portico below the recessed windows.
+海昌路北侧，沿树荫走到成排的彩色棚顶。|Follow the trees on the north side of Haichang Road to the colourful rows of market awnings.
+光华大道三段 · 弧形玻璃和石材水庭|Guanghua Avenue, Section 3 · Curving glass and a stone water garden
+天府二街 · 玻璃圆角与伊藤双馆|Tianfu 2nd Street · Rounded glass corners and two adjoining malls
+天府二街 · 树下外摆与林间商业街|Tianfu 2nd Street · Shaded café terraces and shops among the trees
+蜀新大道 · 银白条带与扇形广场|Shuxin Avenue · Silver ribbons and a fan-shaped plaza
+大天路 · 灰色花岗石和三座玻璃橱窗|Datian Road · Grey granite and three glass storefronts
+锦江区 · 艺术长廊、灯阵与露天街|Jinjiang District · An art walk, a field of lights and an open-air shopping street
+白衣上街 · 园林广场和中庭环形灯屏|Baiyi Upper Street · A landscaped plaza and a ring of lights in the atrium
+万盛站 · 香槟金灯箱和镜面雕塑|Wansheng Station · Champagne-gold light boxes and a mirrored sculpture
+东大路站 · 上三层穿过玻璃连廊|Dongda Road Station · Climb to the third floor and cross the glass bridge
+二环路南三段 · 铜色格栅和灯光门厅|South Second Ring Road, Section 3 · Bronze screens and a glowing lobby
+东郊记忆路 · 红砖、钢架和斜挑屋檐|Dongjiao Memory Road · Red bricks, steel trusses and sloping eaves
+龙泉驿 · 木格曲墙、屋顶草坡与长拱廊|Longquanyi · Curved timber walls, a sloping green roof and a long arcade
+西大街 · 绿玻璃转角和层叠外廊|West Street · Curving green glass and tiered balconies
+青年路 · 走进服装市场看层叠橱窗|Qingnian Road · Step inside the clothing market to see the tiered window displays
+杉板桥路 · 蓝色弧幕和流动灯带|Shanbanqiao Road · A blue glass curve and flowing bands of light
+天府五街 · 铜红双馆之间的穿楼门廊|Tianfu 5th Street · Walk between the two copper-red buildings
+交子大道 · 东塔旁的沿街商铺|Jiaozi Avenue · Street shops beside the east tower
+海昌路站 D1 口向西，穿过浅色楼廊到窗边楼梯。|From Haichang Road Station Exit D1, head west through the pale arcade to the stairs by the window.
+站牌旁的树阵前，过街到浅色竖框下的两层小楼。|Cross from the trees by the bus stop to the two-storey building with pale vertical fins.
+从滨湖广场看鱼尾狮喷水，沿栈桥上岛，或绕湖跑到弧形水榭。|Watch the Merlion fountain from the lakeside plaza. Cross to the island or jog to the curved pavilion.
+北口林荫道通向溪谷与运动场。跟着浅灰色自行车道去看小桥和树林。|Follow the shaded avenue from the north entrance to the valley and sports field. The grey cycle path leads to a little bridge.
+从西头缓坡上桥，跨过锦和路，在树梢间一直走到东边的旋梯。|Climb the west ramp, cross Jinhe Road and walk through the treetops to the spiral stairs at the east end.
+从折板雨棚下走向湖边，或走进北面的玻璃楼，上楼看湖面。|Walk under the folded canopy to the water, or climb the glass building to the north for a lake view.
+沿和宁二街走进树下的铺廊，穿过院子去新川路。|Follow the shaded arcade along Hening 2nd Street and cross the courtyard to Xinchuan Road.
+沿锦弦路进入方格外框的研发楼。穿过底层门厅，沿侧梯上楼俯瞰公园。|Enter the grid-fronted building on Jinxian Road. Take the side stairs above the lobby for a view of the park.
+从和宁三街的浅色台阶进玻璃门厅，沿楼梯上到折角屋顶。|Climb the pale steps on Hening 3rd Street and continue through the glass lobby to the angular roof.
+锦翰路旁的紫色玻璃雨棚。沿街可走到北边的和民街或东边的小广场。|Start from the violet canopy on Jinhan Road. Head north to Hemin Street or east to the small square.
+从玻璃雨棚走到锦翰路西侧，北边接新通大道。|Walk west from the glass canopy to the far side of Jinhan Road. Xintong Avenue is to the north.
+锦和东一街的两侧是住宅底商和研发楼，穿过街角小广场去院子里。|Look for the shops below the flats on Jinhe East 1st Street. Cross the corner square to reach the courtyard.
+芳草东街 80 号 · 穿钟楼到红砖连廊，登屋顶看天象穹顶|80 Fangcao East Street · Pass the clock tower and red-brick walkway, then climb to the rooftop observatory.
+玉林东路 11 号 · 穿红砖门廊去球场，沿架空层上五楼|11 Yulin East Road · Walk through the red-brick arcade to the pitch and climb to the fifth floor.
+神仙树北路 · 跨过肖家河，进临水校门上四楼篮球馆|Shenxianshu North Road · Cross the river and enter the waterside gate for the fourth-floor basketball hall.
+逛橙色橱窗，穿进四巷与五巷之间的老院子|See the orange window displays and stroll through the old courtyards between Lanes 4 and 5.
+沿石径走过双排银杏，穿过木廊，到中央水庭歇脚。|Follow the stone path between the ginkgos. Rest by the courtyard pool beyond the timber pergola.
+天府大道东侧，三座玻璃坡楼错落排开。穿过水庭，沿橙色旋梯走到二楼连廊。|Three sloping glass buildings line the east side of Tianfu Avenue. Cross the water court and climb the orange spiral stairs to the second-floor walkway.
+天府大道西侧，沿街的两座写字楼分列路口南北。|Look for two office towers flanking the junction on the west side of Tianfu Avenue.
+天府立交东北，暖色高层围合出树荫下的住宅庭院。|Northeast of Tianfu Interchange, warm-toned apartment towers surround a shaded courtyard.
+桐梓林西侧。穿过砖红门廊，在园中树荫下寻找层层坡屋顶。|West of Tongzilin, go through the red brick portico to find the tiered roofs among the trees.
+桐梓林地铁站附近。银白竖框在西南角退开，露出一道蓝色玻璃缝。|Near Tongzilin Station, the silver fins step back at the southwest corner to reveal a strip of blue glass.
+新希望路旁的住宅组团，蓝灰顶和竖向阳台环抱中庭。|The homes along Xinxiwang Road have blue-grey roofs and tall balconies around a courtyard.
+人民南路四段。金色的门廊和深色顶冠在路口相互呼应。|At the junction on Renmin South Road, Section 4, look for a golden portico below a dark crown.
+人民南路西侧。走上正门台阶，抬头看彩蝶形双翼屋顶。东面是一环路口的来福士广场。|Climb the steps west of Renmin South Road and look up at the butterfly roof. Raffles City is to the east by the First Ring.
+穿过青砖拱门，四面时钟与游戏时间同步。校园红檐和十字脊掩映在林间。|Go through the brick arch to see the four clock faces show the current game time. Look for red eaves and crossed ridges among the trees.
+锦江北岸。沿着树影下的车道，从新楼转到临江的老楼门廊。|Follow the shaded drive on the north bank of the Jin River from the new wing to the old riverside portico.
+人民南路与滨江路交会处。隔着车流，可以看到与锦江宾馆相对的金色檐线。|At Renmin South Road and Binjiang Road, look across the traffic for the gold roofline opposite Jinjiang Hotel.
+红色飘带下进门，四楼走天桥，西侧退台花园可望见公园。|Enter under the red ribbon, cross the bridge on Level 4 and look out over the park from the west terraces.
+蜀华街43号 · 东北门进校，向右到回廊和老树，向左到蓝跑道|Enter the northeast gate at 43 Shuhua Street. Turn right for the arcade and old tree or left for the blue track.
+祠堂街北门 · 鹤鸣茶社、少城码头、金鱼岛与儿童乐园|Enter on Citang Street to visit Heming Teahouse, Shaocheng Pier, Goldfish Island and the playground.
+走过花池和高柱门廊，进入阅览区|Walk past the flower beds and the tall columns to reach the reading room.
+文翁路南端过南河 · 三拱红桥，两侧都可步行|At the south end of Wenweng Road, walk along either side of the red bridge with three arches.
+陕西街、文翁路与金盾路交汇处 · 沿西侧梯道上桥|Take the west stairs at the junction of Shaanxi Street, Wenweng Road and Jindun Road.
+儿童乐园 · 到站台乘坐双螺旋过山车|Board the double helix coaster at the playground platform.
+林荫道 · 靠近展板看资料|Step up to the boards under the trees to read the profiles.
+儿童乐园 · 从南侧入口进场|Use the south entrance to the bumper cars in the playground.
+人工湖 · 择船环游金鱼岛|Choose a boat on the lake and circle Goldfish Island.
+北段的钟表店、橱窗和花池一路通到锦花广场的花灯。沿联升巷向东到群光广场，往北通总府路。|Follow the shop windows and flower beds to the lanterns in Jinhua Square. Take Liansheng Lane east to Chicony or head north to Zongfu Road.
+从天桥下到总府路北侧，银色球体就在王府井百货的楼顶。沿南门进商场，街对面是春熙路北口。|Look for the silver sphere as you descend to the north side of Zongfu Road. Enter the store from the south, across from Chunxi Road.
+弧形玻璃转角正对春熙路北口。穿过街灯下的步行街，经过钟表店往南走到锦花广场。|The curved glass corner faces the north end of Chunxi Road. Walk south past the clock shop to Jinhua Square.
+联升巷南侧的银色折角和横向灯带是群光广场。向上看可以找到群光君悦酒店。|Look for folded silver panels and strips of light south of Liansheng Lane. The Grand Hyatt is above the mall.
+两座深色楼翼围住红星路边的玻璃雨棚。顺着台阶上到二层平台，可以回望银石广场。|Dark wings frame a glass canopy on Hongxing Road. Climb to the second-floor terrace for a view back to Silver Mall.
+从春熙路站往南，银石广场的通高门廊和玻璃幕墙在红星路东侧。再向南就是香槟广场。|South of Chunxi Road Station, look for a tall glass entrance east of Hongxing Road. Champagne Plaza is farther south.
+在中纱帽街与东锦江街交会的街角，面向盈嘉大厦看一颗行星从屏幕里探出来。|At Zhongshamao Street and East Jinjiang Street, face Yingjia Tower to see a planet pop out of the screen.
+从红墙的三道拱门入寺，穿过弥勒殿和观音殿之间的庭院，北侧是大雄宝殿与藏经楼。|Enter through the three arches in the red wall. Cross the court between the Maitreya and Guanyin halls to reach the main hall and sutra library.
+建设北路二段4号 · 穿过南门，从老主楼西边走进银杏林|Enter the south gate at 4 Jianshe North Road, Section 2, and walk west of the old main building to the ginkgo grove.
+华西钟楼 · 荷花池|Visit the clock tower and lotus pond on the Huaxi campus.
+天府大道东侧，沿铜色门廊穿过四塔中央的花园街。|East of Tianfu Avenue, follow the bronze arcade through the garden between the four towers.
+从交子公园北岸看银色方塔，走进通高门厅，或沿西侧树行绕到北院。|From the north bank of Jiaozi Park, enter the silver tower lobby or follow the trees west to the north court.
+新川一带的银色错层塔楼。穿过西侧石廊，到挑出的观景房下。|Near Xinchuan, take the west stone arcade below the projecting lookout rooms on the staggered silver tower.
+从汉州路一侧的门廊走进双列柱和暖金色竖框之间。|Enter from Hanzhou Road and walk between rows of columns and gold fins.
+沿水池外的架空步道绕蓝玻璃方庭一圈，南边接展廊和公园石阶。|Follow the raised path around the pool and blue glass court. The gallery and park steps are to the south.
+从东门看大立人，穿过展廊找纵目面具、青铜神树和金杖。再去金沙找太阳神鸟。|Start at the east entrance. Look for the standing figure, mask, bronze tree and gold staff, then visit Jinsha to find the sun birds.
+沿东大路看双塔和起伏的银色裙房。从北门进环贸 ICD 中庭，可步行上下楼。|Look for twin towers and a rolling silver podium along Dongda Road. Enter the ICD atrium from the north and take the stairs.
+沿大廨、诗史堂和柴门游览。工部祠东侧有碑亭和茅屋故居。|Visit the reception hall, poetry hall and brushwood gate. A stele pavilion and thatched cottage stand east of Gongbu Shrine.
+过汉昭烈庙，沿文臣廊与武将廊走到刘备殿，再去诸葛亮殿与红墙竹径。|Pass the temple of Emperor Zhaolie and follow the two galleries to Liu Bei Hall, then visit Zhuge Liang Hall and the red walls.
+从长顺上街一侧往西逛宽巷子。穿过院落间的通道，到窄巷子与井巷子。|Walk west from Changshun Upper Street through Wide Alley. The courtyards lead to Narrow Alley and Well Alley.
+穿过灰砖牌楼，沿红灯笼往北，在街口左转可逛九品街。|Walk north under the red lanterns beyond the grey brick arch. Turn left at the crossing to visit Jiupin Street.
+昭觉寺南路 234 号 · 从岩羊下沿绿道进园|Follow the greenway in below the blue sheep at 234 Zhaojuesi South Road.
+隔水看大熊猫吃竹、打盹和散步|Look across the water to watch giant pandas eat bamboo, nap and stroll.
+岩坡和浅溪环绕的室外运动场|Look for an outdoor enclosure bordered by rocky slopes and a shallow stream.
+智慧之环|Loop of Wisdom
+中意文化交流城市会客厅|Sino-Italian Cultural Exchange Centre
+中意会客厅|Sino-Italian Centre
+怡心湖公园 · 临水栈台|Yixin Lake Pier
+怡心湖|Yixin Lake
+怡心湖公园 · 湖湾曲桥|Yixin Boardwalk
+湖湾曲桥|Curved Bridge
+怡心湖城市展厅|Yixin Lake Art Pavilion
+怡心湖展厅|Yixin Pavilion
+如意桥|Ruyi Bridge
+此地 CyPARK|CyPARK
+成都高新区图书馆|Chengdu Hi-Tech Library
+高新图书馆|Gaoxin Library
+成都高新中演大剧院|Gaoxin Grand Theatre
+高新中演大剧院|CPAA Grand Theatre
+蓉港创智园|Ronggang Innovation Park
+石羊立交站 · 街面入口|Shiyang Flyover Station · Entrance
+石羊立交站|Shiyang Flyover Station
+交子大道站 · 街面入口|Jiaozi Avenue Station · Entrance
+交子大道站|Jiaozi Avenue Station
+锦城大道站 · 街面入口|Jincheng Avenue Station · Entrance
+锦城大道站|Jincheng Avenue Station
+锦城湖站 · 街面入口|Jincheng Lake Station · Entrance
+锦城湖站|Jincheng Lake Station
+大源站 · 街面入口|Dayuan Station · Entrance
+大源站|Dayuan Station
+民乐站 · 街面入口|Minle Station · Entrance
+民乐站|Minle Station
+骑龙站 · 街面入口|Qilong Station · Entrance
+骑龙站|Qilong Station
+二江寺站 · 街面入口|Erjiangsi Station · Entrance
+二江寺站|Erjiangsi Station
+南湖立交站 · 街面入口|Nanhu Flyover Station · Entrance
+南湖立交站|Nanhu Flyover Station
+怡心湖站 · 街面入口|Yixin Lake Station · Entrance
+怡心湖站|Yixin Lake Station
+龙马路站 · 街面入口|Longma Road Station · Entrance
+龙马路站|Longma Road Station
+回龙站 · 街面入口|Huilong Station · Entrance
+回龙站|Huilong Station
+永安标准化农贸市场|Yong’an Farmers Market
+永安农贸市场|Yongan Market
+成都三和老爷车博物馆|Chengdu Sanhe Classic Car Museum
+三和老爷车博物馆|Sanhe Classic Car Museum
+天府像素太文化产业园|Tianfu Pixel Park
+天府像素太|Pixel Park
+中海右岸环宇坊|Right Bank UniFun
+右岸环宇坊|UniFun
+从东侧红桥下穿进草坪，向北走上屋顶跑道，绕回南展厅。|Walk under the red arch to the lawn. Turn north onto the rooftop track and loop back to the south hall.
+穿过石拱门去看圆顶天窗，或沿广场右边的弧形台阶走上观景台。|Walk through the stone arches to the round skylights, or climb the curved steps on the right of the piazza to the terrace.
+从红色跑道拐上木码头，隔水望向北岸展厅。|Leave the red track for the timber pier and look across the lake towards the north bank gallery.
+沿曲桥跨过湖湾，桥的两头都能接上环湖跑道。|Cross the inlet on the curved bridge. Both ends lead to the lakeside track.
+银色折顶下有三座展厅。穿过内院，沿南边的宽台阶登上观湖台。|Three galleries sit beneath folded silver roofs. Cross the courtyard and climb the broad southern steps to the lake terrace.
+循白色排箫栏杆过天府二街，走红桥长坡入大源中央公园，也能从两侧旋梯下桥。|Cross Tianfu 2nd Street between the white panpipe railings. Follow the long red ramp into Dayuan Central Park or use either spiral.
+沿盲道走过紫边雨棚，出口旁可以歇脚。这里开放街面通道，暂不乘车。|Follow the tactile paving through the purple canopy to a seat outside. The street passage is open. Trains are unavailable here.
+临街的玻璃通道两头都能进，沿紫色檐口走到树下长椅。这里暂不乘车。|Enter the glass passage from either end and follow the purple eaves to the shaded bench. Trains are unavailable here.
+从紫色雨棚下穿过，街角有单车架和休息区。这里开放街面通道，暂不乘车。|Walk through the purple canopy to the cycle stands and seats. The street passage is open. Trains are unavailable here.
+从西侧绿道骑上白色长坡，转一圈回到水庭。向北走，左边是图书馆，右边是大剧院。|Take the white ramp off the west greenway. Loop back to the water garden. Look north for the library on your left and the theatre on your right.
+从玻璃门进去，沿着一层层木台阶登上书山。穿过阅读区，可从北门回到盛源街。|Go through the glass doors and climb the wooden reading terraces. Cross the reading room to exit north onto Shengyuan Street.
+沿白色弧墙进门，穿过红色座席，沿舞台前的石阶走到银杏灯下。|Follow the curved white wall inside. Walk between the red seats and climb the stage steps to the ginkgo lights.
+从科学城站 C 口向东走，穿过白色菱格楼群。内街上方的廊桥，两端都有楼梯。|From Science City Station Exit C, head east between the white lattice towers. Stairs at either end lead up to the footbridge over the promenade.
+沿剑南大道南延线辅道转进巷子，在红瓦棚下逛菜市。过了摊位，向北通往翰林南路。|Leave the Jiannan Avenue service road for the alley. Walk under the red market roofs and turn north beyond the stalls to South Hanlin Road.
+穿过灰石门廊看两排老爷车。后门左转，登上露台看机场路车流。|Pass the grey stone portico to see two rows of classic cars. Turn left outside the rear door and climb to the terrace above Airport Road.
+从彩色方塔下穿过，橙白小楼间有条林荫小街。顺着长廊可以走回天府大道。|Walk through the coloured tower to a leafy lane between the orange and white studios. Follow the colonnade back to Tianfu Avenue.
+从万顺路口沿圆角外墙走到方屏下。两边都能进，直走可以穿到楼后的树院。|At the Wanshun Road corner, follow the rounded walls to the square display. Enter either side or walk straight through to the garden.
+沿北岸靠近观察台，看水鸟觅食|Approach the lookout on the north bank to watch the waterbirds feed.
 `);

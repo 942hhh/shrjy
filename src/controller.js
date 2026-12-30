@@ -228,6 +228,7 @@ const Controller=(()=>{
       if(gate==='quayFun')return QuayFun.pad(tap,step);
       if(gate==='busk')return Busk.pad(h,tap);
       if(gate==='quayDrift')return QuayDrift.pad(h,tap,l);
+      if(gate==='riverLamp')return RiverLamp.pad(h,tap,l,step);
       if(gate==='arenaKit'){
         if(tap(2)){ArenaKit.pad('primary');return}
         if(tap(3)){ArenaKit.pad('drop');return}
@@ -315,6 +316,7 @@ const Controller=(()=>{
    if(typeof SkateStreet!=='undefined'&&!h(4)&&(tap(3)||tap(15))){
      const board=SkateStreet.near();
      if(board){
+       if(h(10)&&tap(15)&&typeof SceneKeys!=='undefined'&&SceneKeys.plungerInput?.())return;
        // Y belongs to the target the player saw. Wait for a fresh frame
        // after a warp or after a vehicle arrives in the same space.
        if(SkateHud.offered(board.id)){
@@ -371,6 +373,7 @@ const Controller=(()=>{
      if(vehicle&&MotorNet.roadside.action())return;
      if(vehicle&&MotorNet.curb.action())return;
      if(h(10)&&(CityLife.sugar.eat()||Angling.stones.enter()||BottleFlip.extra()))return;
+     if(h(10)&&typeof SceneKeys!=='undefined'&&SceneKeys.plungerInput?.())return;
      if(!guard)command('KeyG');
      else if(vehicle&&!GrandPrix.near()&&!RouteCup.near())command('KeyV',true);
      else command('KeyE');

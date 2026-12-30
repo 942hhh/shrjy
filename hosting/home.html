@@ -19,8 +19,9 @@
 <meta name="loveaigame:mobile" content="true">
 <meta name="loveaigame:tags" content="成都, 开放世界, 沙盒, 竞速, 物理破坏">
 <link rel="canonical" href="https://tfgta.com/">
-<link rel="icon" type="image/svg+xml" href="/dragon.svg">
-<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" type="image/x-icon" href="{{icoUrl}}">
+<link rel="icon" type="image/svg+xml" href="{{logoUrl}}">
+<link rel="apple-touch-icon" href="{{appleUrl}}">
 <style>
 *{box-sizing:border-box}
 :root{color-scheme:dark;--sky:#80c6ff;--pad:clamp(16px,5vw,72px);--max:1080px}
@@ -47,7 +48,7 @@ header,main{max-width:calc(var(--max) + var(--pad)*2);padding-inline:var(--pad);
 header{height:68px;display:flex;align-items:center;justify-content:space-between;font-size:13px}
 .brand,.language{display:inline-flex;align-items:center;gap:9px}
 .brand{letter-spacing:.12em;color:#dbeaff;font-weight:780;font-family:Arial,sans-serif}
-.brand svg{width:25px;color:#8acaff}
+.brand img{width:29px;height:29px;border-radius:21%;box-shadow:0 1px 4px #00163866}
 .version{font-size:11px;font-weight:600;color:#acccf3;letter-spacing:.04em;border-left:1px solid #c5dfff42;padding-left:10px}
 .language{min-height:38px;padding:2px 13px;color:#dfedff;font-weight:600;border-radius:24px;border:1px solid #aacdff47;background:#0a18364a}
 .language svg{width:17px}
@@ -62,22 +63,17 @@ h1 b{font:inherit;padding-right:.115em;
   color:#87ceff;background:linear-gradient(180deg,#bcf1ff 10%,#82c9ff 54%,#5091ff 98%);
   -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
 :lang(en) h1{gap:.23em;font-family:"Arial Black",Arial,sans-serif;font-size:clamp(48px,6.3vw,88px);letter-spacing:-.055em}
-.actions{max-width:734px;margin:clamp(28px,2.5vw,40px) auto clamp(30px,3.1vw,50px);display:grid;grid-template-columns:1fr 1fr;gap:20px}
-.enter{position:relative;display:flex;align-items:center;justify-content:flex-start;gap:20px;
-  border:1px solid #a3d3ffad;min-height:106px;border-radius:20px;padding:16px clamp(20px,2.35vw,35px);
-  background:linear-gradient(112deg,#244880 0%,#152c56 97%);box-shadow:0 6px 0 #071932,0 14px 28px #040b2159,inset 0 1px #ffffff2b;
+.actions{margin:clamp(28px,2.5vw,40px) auto clamp(30px,3.1vw,50px);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.enter{position:relative;display:flex;align-items:center;justify-content:flex-start;gap:clamp(10px,1.3vw,18px);
+  color:#082552;border:1px solid #bde8ff;min-height:106px;border-radius:20px;padding:16px clamp(15px,1.9vw,28px);
+  background:linear-gradient(115deg,#a1dfff,#78bcff 66%,#72aaff);box-shadow:0 5px 0 #2959a8,0 12px 24px #040b2159,inset 0 1px #fff6;
   transition:transform .18s,filter .18s,box-shadow .18s;isolation:isolate}
 .enter:before{content:"";position:absolute;inset:0;border-radius:inherit;z-index:-1;
   background:linear-gradient(115deg,transparent 66%,#c1ebff0d 66% 77%,transparent 77% 82%,#c1ebff0a 82% 86%,transparent 86%)}
-.pcDownload{color:#051d46;border-color:#bde8ff;background:linear-gradient(115deg,#92dbff,#69b5ff 66%,#659bff);
-  box-shadow:0 6px 0 #2556b0,0 14px 42px #2c8cfc3b,inset 0 1px #fff6}
 .enter .icon{width:45px;height:45px;flex:none;stroke-width:1.85}
-.enter .arrow{width:22px;opacity:.76;margin-left:auto}
+.enter .arrow{flex:none;width:22px;opacity:.76;margin-left:auto}
 .enter strong{display:block;white-space:nowrap;font-size:clamp(23px,2vw,30px);font-weight:820;line-height:1.35;letter-spacing:.012em}
-.enter small{display:block;color:#c0d8fd;font-size:14px;margin-top:1px;font-weight:500}
-.pcDownload small{color:#183f76;font-weight:600}
-.recommend{position:absolute;right:22px;top:-12px;padding:2px 13px;font-size:14px;color:#402603;background:#ffe277;box-shadow:0 3px 0 #b47825;
-  border-radius:8px;font-weight:800;transform:rotate(3deg);line-height:1.5}
+.enter small{display:block;color:#163c70;font-size:14px;margin-top:1px;font-weight:600}
 :lang(en) .enter strong{letter-spacing:-.025em;font-size:clamp(21px,1.96vw,25px)}
 @media(hover:hover){
  .enter:hover{transform:translateY(-4px);filter:brightness(1.095)}
@@ -104,7 +100,7 @@ h1 b{font:inherit;padding-right:.115em;
  .group svg{width:18px}
 }
 @media(max-width:440px){.brand .version{display:none}}
-@media(max-width:359px){.language svg,.brand svg{display:none}}
+@media(max-width:359px){.language svg{display:none}.brand img{width:21px;height:21px}}
 .gallery{position:relative}
 .stage{position:relative;border-radius:23px;overflow:hidden;background:#112644;box-shadow:0 25px 42px #02071577;
   aspect-ratio:2.12;touch-action:pan-y pinch-zoom;isolation:isolate;user-select:none}
@@ -143,19 +139,22 @@ article{max-width:880px;padding:clamp(34px,4vw,55px) 0 clamp(70px,8vw,112px);mar
 article h2{font-size:clamp(23px,2.65vw,35px);line-height:1.3;font-weight:800;letter-spacing:.01em;color:#f1f6ff;margin:0 0 17px}
 article h2:before{content:"";display:block;width:52px;height:5px;border-radius:4px;background:#61b1ff;margin-bottom:22px}
 article p{margin:5px 0}
-article p:nth-of-type(n+2):nth-of-type(-n+6) span{display:inline-block;max-width:100%}
+article p:nth-of-type(n+2):nth-of-type(-n+7) span{display:inline-block;max-width:100%}
 article p:nth-of-type(2){color:#8fccff}
-article p:nth-of-type(3),article p:nth-of-type(7){margin-top:23px}
+article p:nth-of-type(3),article p:nth-of-type(8){margin-top:23px}
 article p:last-child{margin-bottom:0}
-@media(max-width:820px){
- header{height:60px}
- .enter{gap:13px;min-height:90px;padding:14px 20px}
+@media(max-width:1120px){
+ .enter{gap:12px;min-height:90px;padding:14px 16px}
  .enter .icon{width:38px;height:38px}
  .actions{gap:15px}
  .enter .arrow{display:none}
+ :lang(en) .enter strong{font-size:20px}
+}
+@media(max-width:900px){
+ header{height:60px}
+ .enter{flex-direction:column;text-align:center;gap:4px;padding:13px 4px}
  .stage{aspect-ratio:2.02}
  .sky>svg{width:1060px}
- :lang(en) .enter strong{font-size:20px}
 }
 @media(max-width:660px){
  :root{--pad:16px}
@@ -168,12 +167,11 @@ article p:last-child{margin-bottom:0}
  .sky{height:560px}
  .sky>svg{width:max(100%,440px);height:294px}
  .actions{gap:11px;margin:28px auto 25px}
- .enter{align-items:center;justify-content:center;gap:9px;min-height:86px;padding:10px 5px;border-radius:15px}
+ .enter{justify-content:center;min-height:86px;padding:10px 5px;border-radius:15px}
  .enter .icon{width:30px;height:30px}
- .enter strong{font-size:clamp(18px,4.9vw,23px);letter-spacing:-.02em}
+ .enter strong{font-size:clamp(18px,3.6vw,23px);letter-spacing:-.02em}
  .enter small{font-size:11px;line-height:1.4}
- .recommend{right:10px;top:-11px;font-size:11px;padding:1px 9px;border-radius:6px;box-shadow:0 2px 0 #b47825}
- :lang(en) .enter strong{font-size:clamp(14px,3.75vw,19px)}
+ :lang(en) .enter strong{font-size:clamp(15px,3.1vw,19px)}
  .stage{aspect-ratio:1.66;border-radius:15px}
  .switch{width:36px;height:40px;border-radius:12px}
  #prev{left:8px}
@@ -184,23 +182,35 @@ article p:last-child{margin-bottom:0}
  .dots button{width:26px}
  article{margin-top:8px;padding:28px 3px 54px;font-size:16px;line-height:1.85}
 }
-@media(max-width:510px){
- .enter{flex-direction:column;text-align:center;gap:4px;min-height:111px}
- .enter .icon{width:33px;height:33px}
+@media(max-width:480px){
+ .actions{grid-template-columns:1fr;gap:13px;margin:25px auto 22px}
+ .enter{flex-direction:row;justify-content:flex-start;text-align:left;gap:15px;min-height:68px;padding:9px 20px}
+ .enter .arrow{display:block}
+ .enter strong,:lang(en) .enter strong{font-size:19px}
+ .enter small{font-size:12px}
 }
 @media(max-width:345px){
- :lang(en) .enter strong{font-size:13px}
+ .enter{padding-inline:13px;gap:10px}
+ :lang(en) .enter strong{font-size:17px}
  .dots button{width:23px}
 }
 @media(max-height:580px) and (orientation:landscape){
  header{height:42px}
  h1,:lang(en) h1{margin-top:0;font-size:min(8.35vw,44px)}
- .actions{margin:20px auto;max-width:620px}
+ .actions{margin:20px auto;max-width:960px}
  .enter{min-height:70px;padding-block:8px}
  .enter .icon{width:32px;height:32px}
  .enter strong{font-size:20px}
  .enter small{font-size:12px}
  .sky>svg{height:300px}
+}
+@media(min-width:481px) and (max-width:580px){
+ .enter small{font-size:11px;letter-spacing:-.02em}
+}
+@media(max-width:480px) and (max-height:410px){
+ .actions{margin:13px auto;gap:9px}
+ .enter{min-height:56px;padding-block:5px}
+ .enter strong,:lang(en) .enter strong{font-size:16px}
 }
 @media(prefers-reduced-motion:reduce){*,*:before{animation:none!important;transition:none!important}}
 </style>
@@ -255,7 +265,7 @@ article p:last-child{margin-bottom:0}
 </div>
 <header>
   <div class="brand">
-    <svg viewBox="0 0 28 26" fill="currentColor" aria-hidden="true"><path d="M1 24V10h5v14zm7 0V5l6-4v23zm8 0V1l5 4v19zm7 0V13h4v11z"/><path stroke="#112549" stroke-width="2" d="M3 15h2m6-6h2m3 6h2m-7 3h2m3 2h2"/></svg>
+    <img width="29" height="29" alt="" src="{{logoUrl}}">
     TFGTA.COM <span class="version">V{{version}}</span>
   </div>
 {{#group}}  <button class="group" type="button" aria-haspopup="dialog" aria-controls="groupPreview">
@@ -284,7 +294,15 @@ article p:last-child{margin-bottom:0}
         <path stroke-width="3.2" d="M20 3.5V22m-7-7 7 7 7-7"/>
       </svg>
       <span><strong>{{get}}</strong><small>{{pcSubtitle}}</small></span>
-      <span class="recommend">{{recommend}}</span>
+      <svg class="line arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+    </a>
+    <a class="enter" id="taptap" href="https://www.taptap.cn/app/1220094" rel="noreferrer">
+      <svg class="line icon" viewBox="0 0 40 40" aria-hidden="true">
+        <path d="M12 9h16c5 0 7 4 8 10l1.5 9c1 6-5 8-8 4l-5-6h-9l-5 6c-3 4-9 2-8-4L4 19c1-6 3-10 8-10Z"/>
+        <path stroke-width="2.8" d="M9 18h8m-4-4v8"/>
+        <g fill="currentColor" stroke="none"><circle cx="26" cy="20" r="2"/><circle cx="30" cy="16" r="2"/></g>
+      </svg>
+      <span><strong>{{tap}}</strong><small>{{solo}}</small></span>
       <svg class="line arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
     </a>
     <a class="enter" id="play" href="{{launch}}">

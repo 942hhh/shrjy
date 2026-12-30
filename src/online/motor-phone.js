@@ -4,7 +4,7 @@
  const money=n=>ItemPrice.money(n);
  const power=s=>({gas:'燃油',dual:'油电',pedal:'脚踏',ev:'纯电',air:'飞行',pact:'骑乘'})[s.power];
  const band=s=>s.flight?5:s.style===15||s.style===16||s.style===20||s.style===21||(s.style>=41&&s.style<=46)?1:
-   [3,4,7,11,26,30,35].includes(s.style)?3:[2,5,6,29,40].includes(s.style)?4:2;
+   [3,4,7,11,26,30,35,47].includes(s.style)?3:[2,5,6,29,40].includes(s.style)?4:2;
  const badge=s=>power(s)+' · '+s.seats+' 座'+(s.range?' · 满'+(s.power==='ev'?'电':'箱')+' '+(s.range/1000).toFixed(1)+' km':'');
  const energy=s=>s.power==='ev'?'电量':s.power==='dual'?'能源':'油量';
  const item=(k,v)=>'<div class="mn-item"><span>'+k+'</span><strong>'+v+'</strong></div>';
@@ -77,7 +77,7 @@
        '<path d="M50 36H58M84 36H92M117 32h8" stroke="#14252d" stroke-width="3"/>'+
        '<path d="M8 28H14V41H8Z" fill="#f45133"/><path d="M136 36L152 38L155 43L142 42Z" fill="#fff6cf"/>'+
        '<path d="M47 54H114M8 52H14M149 52H157" stroke="#33424b" stroke-width="4"/>'
-   }else if(s.style>=41&&s.style<=46){
+   }else if(s.style>=41&&s.style<=47){
      const glyph=ItemArt.content(SoloRides.art(100+s.style));
      return svg+'<g transform="translate(21 2) scale(1.09)" stroke-linejoin="round" stroke-linecap="round" color="'+colour+'">'+glyph+'</g></svg>'
    }else if(kind===1){
@@ -230,6 +230,8 @@
      html+=tip(transmission+' · '+(en?'Stock top speed ':'原厂极速 ')+Math.round(f.top*3.6)+' km/h · '+s.size+' L')
    }
    if(style===35)html+=tip('前两排共四座 · 五挡后驱 · 50 L');
+   if(style===47)html+=tip(window.parkLanguage?.en?'Two seats · 6-speed RWD · 4.1 m bed · 80 L':
+     '单排双座 · 六挡后驱 · 4.1 米栏板货箱 · 80 L');
    if(style===11)html+=tip(window.parkLanguage?.en?'Release the pedals and steer left or right to pivot on the spot.':
      '松开油门和刹车，'+(touchUI?'左右滑动方向盘':'按 A / D 或左右推摇杆')+'，双履带反向驱动，原地转向。');
    if(record)html+=btn('rates',air?'上门养护':'上门维修与补能',false,style);

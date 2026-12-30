@@ -4,7 +4,7 @@ Online · 单人街区 · 游戏资源更新
 
 ## 开始游玩
 
-在 Windows 电脑浏览器打开 https://tfgta.com/ ，点「PC版下载(推荐)」。也可以从浏览器版模式选择页下载。其他平台请选「在线游玩」。将下载的 GuardiansOfTianfu-Windows-x64.zip 解压到新文件夹，保留两份 DLL 和 licenses，双击「守护天府.exe」。无需 Steam 账号。建议使用已更新的 Windows 10 或 11 x64，支持 WebGL 2 的显卡和驱动，以及 .NET Framework 4.8、Microsoft Edge WebView2 常青版运行时。缺少 WebView2 时可到微软官网下载并安装，https://developer.microsoft.com/microsoft-edge/webview2/ 。
+在 Windows 电脑浏览器打开 https://tfgta.com/ ，点「PC版下载」。也可以从浏览器版模式选择页下载。手机可选「TapTap 游玩」进入单人版，或选「网页直接玩」。将下载的 GuardiansOfTianfu-Windows-x64.zip 解压到新文件夹，保留两份 DLL 和 licenses，双击「守护天府.exe」。无需 Steam 账号。建议使用已更新的 Windows 10 或 11 x64，支持 WebGL 2 的显卡和驱动，以及 .NET Framework 4.8、Microsoft Edge WebView2 常青版运行时。缺少 WebView2 时可到微软官网下载并安装，https://developer.microsoft.com/microsoft-edge/webview2/ 。
 
 - Online 连接 tfgta.com，沿用网页版的登录流程、角色和街区。首次在 PC 上登录时可能需要重新验证。不要把验证码告诉别人。
 - 短暂断线时，街区会尝试从本机的步行或驾驶位置继续。重生、传送、换座和异常位移按街区最新状态恢复。
@@ -14,6 +14,7 @@ Online · 单人街区 · 游戏资源更新
 - 用鼠标转动镜头时，光标隐藏并固定在游戏画面中央。按 Esc 或 L 释放鼠标，打开手机、地图和背包时也会释放。切回游戏后，点击画面或「继续游戏」恢复控制。若暂时无法锁定，可用方向键环顾，点击画面重试。
 - 在「游戏设置」点击「显示模式」切换窗口或全屏，也可按 F11 或 Alt + Enter。退出全屏会恢复原来的窗口。按 Alt + F4 关闭游戏。
 - 画面卡顿可在游戏设置中降低渲染分辨率或场景细节。若设备无法创建 WebGL 2，请先检查显卡驱动和 WebView2 运行时。
+- 首次进入单人街区时，若显卡进程退出且画面中断，新版窗口会尝试重新打开一次。画面恢复稳定后，同一构建再次启动时可能暂用轻量模式，最长 72 小时。想提前退出可在「游戏设置 → 画面」调整画质或关闭轻量模式。若画面再次中断，可在提示中选择「重新加载」。
 
 ## 更新与本机数据
 

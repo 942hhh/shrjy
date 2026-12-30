@@ -29,14 +29,18 @@
        plates(b,l,25.81,-36.4,32.4,-cut,11.1,y,c);
      }
      if(l===5)break;
-     if(typeof shaft==='function')shaft(b,l,15.6,-26.76,landing,['接待大厅','创意工作室','程序组','产品组','园景书吧'][l]);
+     // Keep the load-bearing heads halfway into the 30 cm roof slab.
+     // The facade returns finish under the parapet's 27 mm overlap.
+     const roofline=no===4&&l===4;
+     const postH=step-(roofline?.15:0),panelH=step-(roofline?.024:0);
+     if(typeof shaft==='function')shaft(b,l,15.6,-26.76,landing,['接待大厅','创意工作室','程序组','产品组','园景书吧'][l],postH);
      const col=no===4?(l?.82:.90):(l?.74:.8),entryCol=no===4?col:.70;
      for(let s of [-1,1]){
        for(let x of [-30.67,-12.653,3.822,16.716,30.784])for(let z of [15.736,35.121]){
-          const p=blockAt(b,l,'core',x,y+step*.5,z*s,col,step,col,l?0xb2a598:0xc8c1b4,48);
+          const p=blockAt(b,l,'core',x,y+postH*.5,z*s,col,postH,col,l?0xb2a598:0xc8c1b4,48);
           if(!l)band(b,p,x,.337,z*s,no===4?.94:.811,.677,no===4?.94:.785,matte,48)
        }
-       const post=blockAt(b,l,'core',-30.771,y+step*.5,s*5.162,entryCol,step,entryCol,cream,48);
+       const post=blockAt(b,l,'core',-30.771,y+postH*.5,s*5.162,entryCol,postH,entryCol,cream,48);
        if(no===4&&!l)band(b,post,-30.771,.337,s*5.162,.94,.677,.94,matte,48)
      }
      if(!l){
@@ -83,10 +87,10 @@
            const pier=no===4&&(tag===1&&j===0||tag===3&&j===9&&a.lz<0-35);
            const glazed=no===4&&(tag===4&&a.lz>0+14&&l===4||
              tag===5&&side>0&&(j===0||l===4)||tag===3&&a.lz>0+35&&j>=8);
-           const wall=glazed?EastCourt.ribbon(a,l,u,y,span,step,tag===3&&j===9):no===4&&tag===1?westWindows(a,l,u,y,span,step,j,windowed):pier?d4EndPier(a,l,u,y,span,step):name&&l===1?a.p(l,'wall',u,y+step*.5,0,span+.009,step-.024,.32,b.frame,48):
-             notch?d4Recess(a,l,u,y,span,step):
-             no===4&&windowed?d4View(a,l,u,y,span,step):
-             no===4?d4Window(a,l,u,y,span,step,art,j):outside(a,l,u,y,span,step,224,windowed,b.frame);
+           const wall=glazed?EastCourt.ribbon(a,l,u,y,span,panelH,tag===3&&j===9):no===4&&tag===1?westWindows(a,l,u,y,span,panelH,j,windowed):pier?d4EndPier(a,l,u,y,span,panelH):name&&l===1?a.p(l,'wall',u,y+step*.5,0,span+.009,step-.024,.32,b.frame,48):
+             notch?d4Recess(a,l,u,y,span,panelH):
+             no===4&&windowed?d4View(a,l,u,y,span,panelH):
+             no===4?d4Window(a,l,u,y,span,panelH,art,j):outside(a,l,u,y,span,step,224,windowed,b.frame);
            if(no!==4&&!windowed&&!name&&(tag===1||tag===3)&&(j*19+l*3+no)%5<2){
              const x=u-span*.333,y0=y+step*.645,w=span*.143;
              a.f(wall,x,y0,.194,w,1.364,.105,0x17232d);
@@ -124,10 +128,10 @@
    if(typeof officeTower==='function')for(const pair of [[5,340],[6,479],[7,614]]){officeTower(pair[0],1590,pair[1]);yield}
  }
 
- function shaft(b,l,x,z,deck,label){
+ function shaft(b,l,x,z,deck,label,head=b.step){
     const y=b.step*l,h=b.step;
-    const rear=blockAt(b,l,'core',x,y+h*.5,z-2.843,4.273,h,1.124,0x95a2a3,48);
-    for(let s of [-1,1])blockAt(b,l,'wallInner',x+s*1.707,y+h*.5,z-1.197,.897,h,2.217,0x95a2a3,48);
+    const rear=blockAt(b,l,'core',x,y+head*.5,z-2.843,4.273,head,1.124,0x95a2a3,48);
+    for(let s of [-1,1])blockAt(b,l,'wallInner',x+s*1.707,y+head*.5,z-1.197,.897,head,2.217,0x95a2a3,48);
     band(b,rear,x,y+h-.493,z-.033,4.396,.874,.317,dark,5);
     band(b,rear,x,y+h-1.031,z+.137,4.169,.073,.19,lit,7);
     for(let s of [-1,1])band(b,rear,x+s*1.662,y+1.511,z-.007,.947,2.996,.201,0xac985d,51);

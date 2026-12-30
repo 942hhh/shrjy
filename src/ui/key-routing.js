@@ -60,7 +60,8 @@ function exploreKeys(e,k){
         .filter(b=>b.getClientRects().length&&!b.closest('[hidden],[inert],[aria-hidden="true"]'));
       if(compact)guide.classList.add(compact);
       const i=filters.findIndex(b=>b.getAttribute('aria-pressed')==='true');
-      filters[(i+filters.length+(k==='ArrowLeft'?-1:1))%filters.length]?.click()
+      const next=filters[(i+filters.length+(k==='ArrowLeft'?-1:1))%filters.length];
+      next?.click();next?.scrollIntoView?.({block:'nearest',inline:'nearest'})
     }
     else if(k==='Enter'){
       e.preventDefault();

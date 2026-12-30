@@ -2,12 +2,13 @@
  // its pole. Include those cells, while retaining the original pivot
  // and the small foot of the pole for ground and support queries.
  function fit(o){
-    if(o.roadBounds||!o.draw.length)return;
-    const b=o.roadBounds=pocket(o.draw);
+    if(o.roadBounds||!rowCount(o))return;
+    const b=o.roadBounds=pocket(null,o);
     o.fixture=true;
     for(let i=floor((b.x-b.w)/4);i<=floor((b.x+b.w)/4);i++)
        for(let j=floor((b.z-b.d)/4);j<=floor((b.z+b.d)/4);j++){
           const key=cellID(i,j);
+          if(grid.appendOnce){grid.appendOnce(key,o);continue}
           let cell=grid.get(key);
           if(!cell)grid.set(key,cell=[]);
           if(!cell.includes(o))cell.push(o)
@@ -34,8 +35,8 @@
  function touches(o,x,y,z,r,h,step){
     const b=o.roadBounds,lo=y+(o.lowSolid&&!o.shelter?min(step,.13):step),hi=y+h-.04;
     if(abs(x-b.x)>r+b.w||abs(z-b.z)>r+b.d||lo>b.y+b.h||hi<b.y-b.h)return false;
-    for(const row of o.draw){
-       const e=row.m.elements,H=(abs(e[1])+abs(e[5])+abs(e[9]))*.5;
+    for(let j=0,n=rowCount(o);j<n;j++){
+       const e=originalElements(readDraw(o,j)),H=(abs(e[1])+abs(e[5])+abs(e[9]))*.5;
        if(lo>e[13]+H||hi<e[13]-H)continue;
        const s=hypot(e[0],e[2]),a=s>.0001?e[0]/s:1,c=s>.0001?e[2]/s:0;
        const X=x-e[12],Z=z-e[14];
@@ -107,7 +108,7 @@
     all.length=active.length=scatter.length=crossings.length=added.length=0;
     for(const o of parts){
        if(o.b||o.dead||o.falling)continue;
-       if(!o.solid&&o.draw.length&&(o.type==='girder'||o.roadPiece)){
+       if(!o.solid&&(o.type==='girder'||o.roadPiece)&&rowCount(o)){
           o.solid=true;o.roadPiece||='arch';o.fracture='metal';fit(o)
        }
        if(o.roadKind)enroll(o,o.roadKind,true);

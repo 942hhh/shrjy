@@ -2,17 +2,25 @@
 // drives the instanced paint, glass, lights and the short-lived loose pieces.
 const StreetDamage=(()=>{
  const marks=new WeakMap(),fall=new WeakMap(),toLocal=M(),p=V(),d=V(),stars=M();
- const rigid=c=>!!(c&&c.def&&!c.rig&&!c.dead&&c.style<15);
+ const rigid=c=>!!(c&&c.def&&!c.rig&&!c.dead&&(c.style<15||c.style===47));
  const reserved=c=>c===vehicle||c.response||c.passenger||race?.car===c||RideEvents.busy(c);
+ let dropside;
+ const truck=()=>dropside??=dropsideHull();
  function inverse(c){
-   return trs(toLocal,c.x,c.y+(c.heave||0),c.z,1,1,1,-c.a,c.pitch||0,c.roll||0).invert()
+   const y=c.style===47?Tyres.bodyY(c)+pavingLift(c):c.y;
+   return trs(toLocal,c.x,y+(c.heave||0),c.z,1,1,1,-c.a,c.pitch||0,c.roll||0).invert()
+ }
+ function truckGap(c,x,y,z){
+   p.set(x,y,z).applyMatrix4(inverse(c));
+   return truck().gap(p.x,p.y,p.z)
  }
  // Retain the broad phase and refine only cars which can beat the known hit.
  // Local -Z is the bonnet. The roof narrows above the belt line.
  function carRay(c,origin,dir,limit,clearance=0){
    if(!c?.def||c.dead)return null;
    const f=c.def,dx=c.x-origin.x,dz=c.z-origin.z,s=sin(c.a),k=cos(c.a);
-   const rx=abs(k)*f.w*.5+abs(s)*f.d*.5+.48,rz=abs(k)*f.d*.5+abs(s)*f.w*.5+.48;
+   const sweep=c.style===47?f.h*min(1,abs(c.roll||0)+abs(c.pitch||0)):0;
+   const rx=abs(k)*f.w*.5+abs(s)*f.d*.5+.48+sweep,rz=abs(k)*f.d*.5+abs(s)*f.w*.5+.48+sweep;
    if(abs(dx)>rx+abs(dir.x)*limit||abs(dz)>rz+abs(dir.z)*limit)return null;
    const x=1/(dir.x||1e-10),z=1/(dir.z||1e-10);
    if(max((dx-Math.sign(x)*rx)*x,(dz-Math.sign(z)*rz)*z,0)>min((dx+Math.sign(x)*rx)*x,(dz+Math.sign(z)*rz)*z,limit))return null;
@@ -31,7 +39,9 @@ const StreetDamage=(()=>{
    const w=f.w*.5,l=f.d*.5,sedan=c.style<=7||c.style===12,belt=sedan?f.h*.568:f.h;
    const end=l*([0,3,4,7].includes(c.style) ? .833 : .685);
    const dent=c.hull<c.hullMax&&GarageWear.compression(c);
-   if(!dent){
+   if(c.style===47){
+      for(const b of truck().boxes)test(0,b[2],b[3],b[4],b[5],b[0],b[1])
+   }else if(!dent){
       test(w,.065,belt,-l,l);
       if(sedan)test(w*.881,belt-.015,f.h,-l*.464,end)
    }else{
@@ -131,7 +141,7 @@ const StreetDamage=(()=>{
  }
  function splash(c,at,amount,intended){
    if(c===vehicle||c.dead||c.rig||intended===c)return;
-   if(c.style>=15){hitCar(c,amount,true,at);return}
+   if(c.style>=15&&c.style!==47){hitCar(c,amount,true,at);return}
    // Glancing impacts affect the nearest panel. Reserve an instant
    // complete breakup for a confirmed direct hit or accumulated damage.
    strike(c,at,min(c.hullMax*.59,amount))
@@ -178,5 +188,5 @@ const StreetDamage=(()=>{
      model(stars,0,0,0,s*1.92,s*.52,s*.52,0xffed99,7)
    }
  }
- return {carRay,panel,mask,pack,stamp,strike,direct,splash,split,knock,knockLocal,canFall,dizzy}
+ return {carRay,truckGap,panel,mask,pack,stamp,strike,direct,splash,split,knock,knockLocal,canFall,dizzy}
 })();

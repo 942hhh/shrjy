@@ -570,9 +570,15 @@ function closestActors(){
 }
 function eject(c,n,side){
  n.seated=false;const gap=c.def.w*.5+.81,zpad=c.def.d*.5+.75;
+ // Only a rider on the intact Jiang'an span may use it for dismounting.
+ // A clear landing across a railing can be open water or a broken tile.
+ const deck=typeof jianganCrossingY==='function'?jianganCrossingY(c.x,c.z,c.y):null;
+ const onSpan=deck!=null&&abs(c.y-deck)<.55;
  const co=cos(c.a),si=sin(c.a);let best=-1e4;
  for(const [l,d] of [[side*gap,0],[-side*gap,0],[0,-zpad],[0,zpad],[gap,-zpad],[-gap,-zpad],[0,0]]){
-   const x=c.x+co*l+si*d,z=c.z+si*l-co*d,y=terrainDeck(x,z,c.y+1.3);
+   const x=c.x+co*l+si*d,z=c.z+si*l-co*d;
+   const y=onSpan?jianganCrossingY(x,z,c.y):terrainDeck(x,z,c.y+1.3);
+   if(onSpan&&y==null)continue;
    if(x<CDTerrain.left+.34||x>CDTerrain.right-.34||z<CDTerrain.top+.34||z>CDTerrain.bottom-.34||obAt(x,max(c.y,y),z,.44,1.84))continue;
    let score=-abs(y-c.y)+(l||d?3:-2);
    if(score>best){n.x=x;n.z=z;best=score}if(score>2.7)break
@@ -684,9 +690,10 @@ function bop(target=null,stick=null){
  punchTime=.333;
  if(!stick){punchSide*=-1;player.strike=punchTime}
  kick=.117;sfx('swing');
- // The same contact checks apply to candied hawthorn. A miss still
- // uses one swing. A protected target must never receive the blow.
+ // Hand-held melee items share the fist's protection and damage rules.
+ // A spent hawthorn strike still counts on a miss.
  const hit=msg=>stick?stick(msg):Online.send({t:'field.punch',...msg});
+ const contact=p=>stick?.impact?stick.impact(p):sfx('bonk');
  if(guard){
    const o=camera.position,v=camera.getWorldDirection(V()),d=modeCam?o.distanceTo(V(player.x,player.y+1.727,player.z)):0;
    const r=scanRay(o,v,3.82+d,false),h=hitRay(o,v,r.d,.42)[0];
@@ -698,19 +705,23 @@ function bop(target=null,stick=null){
      if(p&&!p.ride&&blip(p,player)<=3.25&&abs(p.y-player.y)<1.86){
        if(SchoolGuard.intercept(player,rival.p,p))return;
        if(hit({rival:p.id,x:p.x,y:p.y+1,z:p.z})){
-         sfx('bonk');ring(rival.p,1.1,0xffdfac,.19)
+         contact(rival.p);ring(rival.p,1.1,0xffdfac,.19)
        }
        return
      }
    }
    if(h&&SchoolGuard.intercept(player,h.p,h.n))return;
-   if(h?.n?.net){if(hit({id:h.n.id})){sfx('bonk');ring(h.p,1.4,0xffc368,.22)}return}
+   if(h?.n?.net){if(hit({id:h.n.id})){contact(h.p);ring(h.p,1.4,0xffc368,.22)}return}
    if(h&&stick&&!stick())return;
-   if(h){wound(h.n,21+guard.level*3,'fist',false,h.p);h.n.kx=sin(player.a)*8;h.n.kz=-cos(player.a)*8;sfx('bonk');ring(h.p,1.4,0xffc368,.22);return}
+   if(h){wound(h.n,21+guard.level*3,'fist',false,h.p);h.n.kx=sin(player.a)*8;h.n.kz=-cos(player.a)*8;contact(h.p);ring(h.p,1.4,0xffc368,.22);return}
  }
- let n=target;
+ // A cup attaches at the reticle. Do not auto-lunge past the object
+ // under it or grab a passerby behind a wall.
+ const trace=()=>scanRay(camera.position,camera.getWorldDirection(V()),3.68+(modeCam?camera.position.distanceTo(V(player.x,player.y+1.727,player.z)):0));
+ const aimed=stick?.impact?trace():null;
+ let n=aimed?.o&&crowd.includes(aimed.o)?aimed.o:target;
  if(n?.streetDown)return;
- if(!n){
+ if(!n&&!aimed){
   let dist=5.92;
   for(let p of crowd){
    if(p.seated||p.streetDown||abs(p.y-player.y)>2.2)continue;
@@ -720,7 +731,7 @@ function bop(target=null,stick=null){
  }
  if(n&&!n.seated&&blip(n,player)<5.96){
   if(RaceProtection.flash(RaceProtection.line(player,n))||SchoolGuard.intercept(player,n,n))return;
-  if(!Online.active&&player.speed<.1&&!inputX()&&!inputY()&&blip(n,player)>3.19){
+  if(!aimed&&!Online.active&&player.speed<.1&&!inputX()&&!inputY()&&blip(n,player)>3.19){
     let dx=n.x-player.x,dz=n.z-player.z,k=1-2.61/max(.01,hypot(dx,dz));
     if(!obAt(player.x+dx*k,player.y,player.z+dz*k)&&!obAt(player.x+dx*k*.5,player.y,player.z+dz*k*.5)){cross(player,dx*k,dz*k);player.a=atan2(dx,-dz);player.p=-.109}
   }
@@ -728,20 +739,20 @@ function bop(target=null,stick=null){
   if(stick&&!stick())return;
   let a=atan2(n.x-player.x,n.z-player.z);
   if(n.walkId){
-    if(WalkNet.punch(n,a)){sfx('bonk');shaking=.074;ring(V(n.x,n.y+1.29,n.z),1.4,0xffe8ae,.28)}
+    if(WalkNet.punch(n,a)){contact(aimed?.p);shaking=.074;ring(V(n.x,n.y+1.29,n.z),1.4,0xffe8ae,.28)}
     return
   }
   if(n===buddy){buddy=null;until=0}
   n.follow=false;n.panic=0;n.angry=5.4;say(n,pick(['嘿！','看招！','我可要还手了！']),1.21);n.down=.985;n.vx=sin(a)*6.61;n.vz=cos(a)*6.61;n.vy=3.57;
   n.wait=0;n.look=0;n.wave=0;stats.punch++;
-  sfx('bonk');shaking=.074;ring(V(n.x,n.y+1.29,n.z),1.4,0xffe8ae,.28);return
+  contact(aimed?.p);shaking=.074;ring(V(n.x,n.y+1.29,n.z),1.4,0xffe8ae,.28);return
  }
  if(n&&blip(n,player)>=5.96){toast('再靠近一些');return}
- const ray=scanRay(camera.position,camera.getWorldDirection(V()),3.68+(modeCam?camera.position.distanceTo(V(player.x,player.y+1.727,player.z)):0));
+ const ray=aimed||trace();
  if(SchoolGuard.intercept(player,ray.p,ray.o))return;
  if(stick&&!stick())return;
- if(ray.o?.draw){let num=meleeStrain(ray.p);if(num){sfx('bonk');award(55,'徒手拆除')}}
- else if(ray.o?.type==='car'){ray.o.vx+=sin(player.a)*4;ray.o.vz-=cos(player.a)*4;sfx('bonk')}
+ if(ray.o?.draw){let num=meleeStrain(ray.p);if(num||aimed)contact(ray.p);if(num)award(55,aimed?(window.parkLanguage.en?'Plunger smash':'搋子拆除'):'徒手拆除')}
+ else if(ray.o?.type==='car'){ray.o.vx+=sin(player.a)*4;ray.o.vz-=cos(player.a)*4;contact(ray.p)}
 }
 function hitActors(pos,r,f,directHit=null){
  for(let o of crowd){

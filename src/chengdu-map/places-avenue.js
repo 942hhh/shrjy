@@ -24,6 +24,29 @@
    site.plots??=[];site.raked=true;
    try{section(fn,key)}finally{site.raked=false}
  }
+ // Untouched facades need their exact panel addresses for remote hits,
+ // but do not need a mutable JS object for each panel. Keep the original
+ // basis independent of the float render buffer and any live deformation.
+ function deferSkins(b){
+   const rows=new PlaceRows(16),cx=b.x,cz=b.z;
+   for(const q of b.skins)rows.append(q.offset,q.w,q.h0,q.h1,q.tint,q.m,
+     q.x,q.y,q.z,q.dy,q.ux,q.uz,q.stepX,q.stepZ,q.skewX,q.skewZ);
+   rows.finish();
+   Object.defineProperty(b,'skins',{configurable:true,enumerable:true,get(){
+     const skins=new Array(rows.size);
+     for(let i=0;i<rows.size;i++){
+       const q=skins[i]={offset:rows.at(i,0),w:rows.at(i,1),h0:rows.at(i,2),h1:rows.at(i,3),
+         tint:rows.at(i,4),m:rows.at(i,5),x:rows.at(i,6),y:rows.at(i,7),z:rows.at(i,8),
+         dy:rows.at(i,9),ux:rows.at(i,10),uz:rows.at(i,11)};
+       if(!Number.isNaN(rows.at(i,12))){q.stepX=rows.at(i,12);q.stepZ=rows.at(i,13)}
+       if(!Number.isNaN(rows.at(i,14))){q.skewX=rows.at(i,14);q.skewZ=rows.at(i,15)}
+       const sign=(q.x-cx)*q.uz-(q.z-cz)*q.ux<0?-1:1;
+       q.nx=sign*q.uz;q.nz=-sign*q.ux
+     }
+     Object.defineProperty(b,'skins',{value:skins,enumerable:true,configurable:true,writable:true});
+     return skins
+   }})
+ }
  function section(fn,estateKey){
    const site=model,begin=site.base.v.length,detail=site.detail.v.length,start=site.hit.length;
    const skins=site.capture=[];
@@ -67,6 +90,7 @@
      const s=(q.x-b.x)*q.uz-(q.z-b.z)*q.ux<0?-1:1;
      q.nx=s*q.uz;q.nz=-s*q.ux
    }
+   if(recordDetails&&phoneView()&&skins.length>=8)deferSkins(b);
    const tile={key,lots:[b],built:true,level:0,custom:true};
    plots.set(key,tile);site.plots.push(tile);
    for(const o of bounds)o.parcel=b

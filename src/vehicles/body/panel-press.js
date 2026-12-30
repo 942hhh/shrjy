@@ -74,6 +74,7 @@ function pressParts(c,model,B,first){
    const a=horizontal,dx=e[a]/pieces,dy=e[a+1]/pieces,dz=e[a+2]/pieces;
    const p=pressure(jointOffset,X-e[a]*.5,Y-e[a+1]*.5,Z-e[a+2]*.5,L,code,wear,buckled,point);
    let x=p.x,z=p.z;
+   B.ensureInstances?.(mesh.count+pieces-1);
    for(let part=0;part<pieces;part++){
      const u=part+1-.5*pieces;
      pressure(jointOffset,X+u*dx,Y+u*dy,Z+u*dz,L,code,wear,buckled,point);

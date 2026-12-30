@@ -36,6 +36,9 @@ const CDTerrain=(()=>{
    return x>=east||x<west&&!xiling(x,z)
  }
  const ground=plain;
+ // Only the flush service loop, its turn and the garden approach. Keep
+ // the cross street, footways, traffic routing and all grade tests intact.
+ const gardenWay=s=>s.y===0&&s.dy===0&&(s.r.id===4307||s.r.id===4652||s.r.id===4659);
  function paving(x,z){return groundCover.material(x,z)}
  function coverMap(g,x,z,rx,rz){groundCover.draw(g,x,z,rx,rz)}
  // Underground through routes also run below the original neighbourhoods.
@@ -73,7 +76,7 @@ const CDTerrain=(()=>{
  // The true lining sits 5.32 m above the road. Shorten the chase arm
  // before the near plane enters a ceiling or the soil beside a bend.
  function boom(o,v,limit){
-   if(!tubeView())return limit;
+   if(!tubeView())return typeof CDPlaces==='undefined'?limit:CDPlaces?.courtyardCamera?.(o,v,limit)??limit;
    const actor=vehicle||player;
    for(let t=.12;t<limit;t+=.29){
       const x=o.x+t*v.x,y=o.y+t*v.y,z=o.z+t*v.z;
@@ -89,7 +92,7 @@ const CDTerrain=(()=>{
    if(mesh)return;
    // Subdivide long spans at construction time for stable interpolated
    // coordinates near roads viewed from ground level. This costs a single
-   // draw call with a fixed 4 MiB atlas, irrespective of camera height.
+   // draw call with a fixed 4 MiB atlas and one 449 KiB local ground tile.
    const a=[],index=[];
    function rect(x,z,X,Z){
      const w=ceil((X-x)/768),h=ceil((Z-z)/768);
@@ -106,8 +109,8 @@ const CDTerrain=(()=>{
    rect(east,north,foot,coast);
    rect(foot,north,ridgeEast,ridgeNorth);
    rect(ridgeEast,north,right,seaStart);
-   rect(left,coast,foot,2860);
-   SouthLakes.build(a,index,rect,left,2860,foot,seaStart);
+   rect(left,coast,foot,SouthLakes.southStart);
+   SouthLakes.build(a,index,rect,left,SouthLakes.southStart,foot,seaStart);
    rect(foot,ridgeSouth,ridgeEast,seaStart);
    // Unlike a water cap through flat ground, a quay has a solid face.
    for(let x=left;x<right;x+=160){
@@ -118,7 +121,7 @@ const CDTerrain=(()=>{
    const geo=new T.BufferGeometry();
    geo.setAttribute('position',new T.BufferAttribute(new Float32Array(a),3));geo.setIndex(index);
    const material=new T.ShaderMaterial({
-     uniforms:{...uniforms,...CDRoads.uniforms,cityCover:{value:groundCover.atlas()}},
+     uniforms:{...uniforms,...CDRoads.uniforms,cityCover:{value:groundCover.atlas()},gardenCover:{value:groundCover.garden()}},
      // Match the road and plaza vertex path. Multiplying the full view
      // matrix first loses several cm of depth in the northern districts.
      vertexShader:`varying vec3 localPlain;void main(){
@@ -129,7 +132,8 @@ const CDTerrain=(()=>{
        uniform float clock;
        ${CDRoads.holes}
        void main(){
-         float span=max(length(dFdx(localPlain.xz)),length(dFdy(localPlain.xz)));
+         vec2 dx=dFdx(localPlain.xz),dy=dFdy(localPlain.xz);
+         float span=max(length(dx),length(dy));
          vec3 p=localPlain+cameraPosition;
          if(metroOpening(p)||cdCut(p.xz)||cdExcavated(p,true))discard;
          float d=length(localPlain);
@@ -140,7 +144,27 @@ const CDTerrain=(()=>{
          float sh=1.;
          float reach=247.+min(915.,max(0.,cameraPosition.y)*2.4);
          if(d<reach)sh=mix(shadow(p,n),1.,smoothstep(reach*.61,reach,d));
-         vec3 lamps=cityLight(p)+streetPool(p,d,false);
+         vec3 localLight=cityLight(p),pools=streetPool(p,d,false);
+         vec3 lamps=localLight+pools;
+         float garden=0.;
+         vec3 gardenColour=vec3(0.);
+         // The plain ends at the exact edge. Allow for subpixel sample
+         // positions interpolated a few millimetres beyond its last row.
+         if(p.y>=-.005&&p.z>=-5028.&&p.z<=-4879.98&&p.x>=-1072.&&p.x<=-736.){
+           vec2 q=p.xz+vec2(1072.,5028.),size=vec2(336.,152.);
+           garden=smoothstep(0.,1.,min(min(q.x,size.x-q.x)/14.,q.y/12.));
+           float ink=255.*textureGrad(gardenCover,q/size,dx/size,dy/size).r;
+           float stone=smoothstep(8.,80.,ink);
+           float fade=smoothstep(0.,17.,-4880.-p.z);
+           vec3 follow=vec3(.268,.238,.154)*cycle.z*(1.-smoothstep(1.,19.,d));
+           vec3 light=localLight+mix(follow,pools,fade);
+           if(stone<1.)gardenColour=litTurf(p,n,span,day*sh,light,d,haze);
+           if(stone>0.)gardenColour=mix(gardenColour,gardenStone(p.xz,ink,abs(dx)+abs(dy),day*sh,light,d,haze),stone);
+           if(garden>=1.){
+             gl_FragColor=vec4(underwater(gardenColour,p,dir,d,clock),1.);
+             return;
+           }
+         }
          float swath=noise(p.xz*.0036+vec2(.2,.73));
          float code=p.y<-.005?.125:groundCode(p.xz);
          float falloff=.017+min(.09,span*.023);
@@ -179,13 +203,13 @@ const CDTerrain=(()=>{
            if(p.y<-.008)c*=.57+.19*noise(p.xy*.36);
            c=mix(c,haze,shoreSand*cityAir(d));
          }
-         gl_FragColor=vec4(underwater(c,p,dir,d,clock),1.);
+         gl_FragColor=vec4(underwater(mix(c,gardenColour,garden),p,dir,d,clock),1.);
        }`
    });
    mesh=new T.Mesh(geo,material);mesh.name='成都平原 · 分区地基';
    scene.add(mesh);fxLayers.push(mesh)
  }
- return {left,right,top,bottom,foot,passZ,mountain,memorial,ridgeNorth,ridgeSouth,ridgeEast,westJoin,xiling,xilingShift,xilingLeft,xilingFoot,inBounds,plain,paving,coverMap,metro,ground,sea,ray,init,lineTunnels,tubeView,boom,
+ return {left,right,top,bottom,foot,passZ,mountain,memorial,ridgeNorth,ridgeSouth,ridgeEast,westJoin,xiling,xilingShift,xilingLeft,xilingFoot,inBounds,plain,paving,coverMap,metro,ground,gardenWay,sea,ray,init,lineTunnels,tubeView,boom,
     get material(){return mesh?.material}}
 })();
 /* @include chengdu-map/lake-data.js */

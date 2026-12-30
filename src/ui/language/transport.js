@@ -31,7 +31,10 @@ lex(`
 按 ← 打开手机|Press ← to open your phone
 轻点顶部手机|Tap the phone at the top
 ，在「找工作」里选「蓉城跑腿」接单赚钱，或约朋友赛车、打麻将。击退异兽后靠近光柱拾取装备。|. Open Jobs and choose Deliveries to earn Rongbi, or invite friends to race or play mahjong. After a fight, walk up to the beams of light to collect gear.
-倒下后立即在最近医院恢复。保留蓉币和枪械。随机掉落的装备和补给，15 分钟内可拾取。|Respawn instantly at the nearest hospital. Keep your Rongbi and guns. Anyone can pick up dropped gear and supplies for 15 min.
+倒下后在附近医院恢复。距最近医院 250 米以内时，改送第二近的医院。蓉币和枪械保留，掉落的装备和补给可在 15 分钟内拾取。|Respawn at the nearest hospital, or the next one if within 250 m. Keep your Rongbi and guns. Dropped gear and supplies stay for 15 min.
+急诊救援|Emergency rescue
+楼体倒塌，已派出救护车|Building collapsed. Ambulance on the way.
+到医院复苏|Respawn at hospital
 拾取掉落蓉币|Recovered Rongbi
 倒下掉落蓉币|Dropped Rongbi
 拾取护甲片|Armor plate
@@ -335,8 +338,12 @@ lex(`
 星河 ME|Galaxy ME
 蓉光 · 面包车|Rongguang Minivan
 川岳 · 渣土车|Chuanyue Tipper
+青江 · 栏板轻卡|Qingjiang Dropside Truck
+栏板轻卡|Dropside Truck
 AE86 · 藤原豆腐店|AE86 · Fujiwara Tofu
 渣土车|Tipper
+青白江货车停靠点|Qingbaijiang Truck Bay
+西馆北侧的装卸位。车还在时，靠近驾驶室就能上车。|Loading bay north of the west hall. Approach the cab to drive if the truck is parked here.
 该车型不支持改装|This vehicle cannot be modified.
 蓉光|Rongguang
 面包车|Minivan

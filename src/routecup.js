@@ -217,7 +217,7 @@ const RouteCup=(()=>{
    carBottom(c,0,true);c.pitch=c.roadSight=c.roadAngle;c.roll=Math.asin(c.crossFall);
    c.heave=c.springV=0;c.susp.fill(0);carBottom(c,0,true);p.s=p.progress=s;p.speed=p.sectorTime=0;p.offRoute=false;
    p.bestPosition=s;p.noProgress=0;p.lane=lane||(!p.me?1.35:0);
-   p.scan=p.change=p.overtake=p.keepRight=0;p.room=null;p.ringLane=null;p.ringCap=Infinity
+   p.scan=p.change=p.overtake=p.keepRight=0;p.room=null;p.ringLane=q.ring?lane:null;p.ringCap=Infinity
  }
  function sync(c){
    Object.assign(player,{x:c.x,y:c.y+.07,z:c.z,a:c.a,speed:c.sp})
@@ -252,7 +252,8 @@ const RouteCup=(()=>{
      // Give the last row extra braking distance. A driver still
      // reversing off the line should not be rammed by the rolling start.
      const gap=max(i>=4?14.4:7.1,(car.def.d+5.6)*.5+1.5);
-     resetCar(p,q,18+(1-floor(i/2))*gap-(i%2)*1.27,i%2?1.65:-1.65)
+     const lane=q.ring?RingSprint.lanes[i%2]:i%2?1.65:-1.65;
+     resetCar(p,q,18+(1-floor(i/2))*gap-(i%2)*1.27,lane)
    }
    RaceProtection.start(r);
    pin=-1;raceResult=null;slow=false;shaking=kick=0;lookFree=0;driveCam=car.a;mutedUI=false;
@@ -271,7 +272,8 @@ const RouteCup=(()=>{
    const q=r.course,base=p.next?q.gates[p.next-1].s:18;
    const rival=(q.mountain||q.ring)&&!p.me;
    let lane=0,station=base,open=false;
-   find:for(const shift of [0,-6,-12,5])for(const d of [0,2.5,-2.5]){
+   const lanes=q.ring?RingSprint.lanes:[0,2.5,-2.5];
+   find:for(const shift of [0,-6,-12,5])for(const d of lanes){
      const s=clamp(base+shift,0,q.gates[p.next].s-5);
      const pt=offset(q.at(s),d);
      if(obAt(pt.x,pt.y+.06,pt.z,p.car.def.w*.47,p.car.def.h,.52))continue;
@@ -362,14 +364,17 @@ const RouteCup=(()=>{
    // until the normal swept crossing accepts this gate. Keep room to pass.
    const retry=(q.mountain||q.ring)&&p.next===p.retryGate&&p.attempts>=2;
    const offsetLane=passing?3.08:retry&&!(p.front<18)? .44:1.62;
-   if(q.ring)RingSprint.pass(r,p,cars);
+   if(q.ring)RingSprint.pass(r,p,cars,clamp(rainPower()||0));
    const passLane=(p.keepRight||0)>r.time?1.62:Math.sign(p.lane)*offsetLane;
-   const lane=(q.ring?p.ringLane:q.mountain?passLane:p.room??p.lane)*(1-.58*clamp(abs(aim.bend)));
+   // Leave extra room inside the first general lane for body roll
+   // and lateral drift as the flyover curves away from the busway.
+   const lane=(q.ring?max(.42,p.ringLane):q.mountain?passLane:p.room??p.lane)*(1-.58*clamp(abs(aim.bend)));
    const x=aim.x+cos(aim.a)*lane,z=aim.z+sin(aim.a)*lane;
    const err=ang(c.a,atan2(x-c.x,c.z-z));
    const rate=clamp(2.082-.031*v,.91,2.096)*c.def.steer;
    const steer=clamp(2*max(6,v)*sin(err)/(max(2,hypot(x-c.x,z-c.z))*rate),-1,1);
-   let target=min(q.at(s+4).cap,q.ring?39:q.mountain?30:31)*p.pace;
+   const near=q.at(s+4);
+   let target=min(near.cap,q.ring?39:q.mountain?30:31)*p.pace;
    if(q.ring)target=min(target,p.ringCap);
    // Allow time to bank before a turn, then hold the line through it.
    // On a straight, 39 * .731 still clears the rider's 28.5 m/s target.
@@ -378,6 +383,13 @@ const RouteCup=(()=>{
    // toward a rain target using both the near and following road stations.
    // Leave dry pacing, the player's controls and online scoring untouched.
    if(q.mountain){
+     if(!c.def.motorbike){
+       // Bend is the change in heading over 20 m. Look through an S bend
+       // before the steering reverses, reserving grip for braking on the
+       // descent. At 9.1 m/s² lateral acceleration v² = 9.1 × 20 / bend.
+       const turn=max(abs(near.bend),abs(aim.bend),abs(q.at(s+v*.8).bend));
+       if(turn>.2)target=min(target,sqrt(182/turn))
+     }
      const wet=clamp(rainPower()||0);
      if(wet>0){
        const grip=c.def.motorbike?.64:.78;

@@ -15,7 +15,7 @@ function mapPart(o,remove=false){
    const k=cellID(i,j);
    if(remove){
      const a=grid.get(k),n=a?.indexOf(o);
-     if(n>=0){a.splice(n,1);if(!a.length)grid.delete(k)}
+     if(n>=0){a.splice(n,1);if(!a.length)grid.delete(k);else grid.restore?.(k,a)}
    }else if(grid.append)grid.append(k,o);
    else{
      if(!grid.has(k))grid.set(k,[]);
@@ -33,8 +33,10 @@ function region(x,z,r,fn){
   }
  }
 }
+/* @include city/draw-store.js */
 function anchor(b,type,x,y,z,w,h,d,color,l=0,solid=true,treeTop=null){
- const o={b,type,x,y,z,w,h,d,color,l,solid,dead:false,falling:false,draw:[],test:-1};
+ const o=mobileDraws?.writing?new MobilePart(b,type,x,y,z,w,h,d,color,l,solid):
+   {b,type,x,y,z,w,h,d,color,l,solid,dead:false,falling:false,draw:[],test:-1};
  if(treeTop)o.treeTop=treeTop;
  parts.push(o);if(b)b.all.push(o);mapPart(o);return o;
 }
@@ -64,17 +66,21 @@ function drawValue(v){
  // A hash collision only costs an extra literal. Never alias two doubles.
  drawIndex[slot]=drawCount+1;drawValues[drawCount]=v;return drawCount++
 }
+function reserveDraw(n){
+ if(!drawPage||drawCursor+n>drawPage.ids.length){
+   if(drawPage)drawPage.values=drawValues.slice(0,drawCount);
+   drawPage={ids:new Uint16Array(8192),values:drawValues};
+   drawIndex.fill(0);drawCount=drawCursor=0
+ }
+ const i=drawCursor;drawCursor+=n;return i
+}
 class CompactDraw{
- constructor(B,k,c,t,e){
+ constructor(B,k,c,t,e){this.capture(B,k,c,t,e)}
+ capture(B,k,c,t,e){
    this.B=B;this.k=k;this.c=c;this.t=t;
    const n=e[1]||e[4]||e[6]||e[9]?12:e[2]||e[8]?8:6;
-   if(!drawPage||drawCursor+n>drawPage.ids.length){
-     if(drawPage)drawPage.values=drawValues.slice(0,drawCount);
-     drawPage={ids:new Uint16Array(8192),values:drawValues};
-     drawIndex.fill(0);drawCount=drawCursor=0
-   }
+   const i=reserveDraw(n),a=drawPage.ids;
    this.source=drawPage;
-   const a=drawPage.ids,i=drawCursor;drawCursor+=n;
    this.code=i*16+n;
    a[i]=drawValue(e[0]);a[i+1]=drawValue(e[5]);a[i+2]=drawValue(e[10]);
    a[i+3]=drawValue(e[12]);a[i+4]=drawValue(e[13]);a[i+5]=drawValue(e[14]);
@@ -104,25 +110,28 @@ class CompactDraw{
  }
  set m(value){if(this.size)this.detach();this.source=value;this.code=0}
 }
-// Valid only for an immediate, read-only inspection during construction.
-function originalElements(row){
- return row instanceof CompactDraw&&row.size?row.restore(drawRead??=M()).elements:row.m.elements
+// Valid only for an immediate, read-only inspection.
+function originalMatrix(row){
+ return row instanceof CompactDraw&&row.size?row.restore(drawRead??=M()):row.m
 }
+function originalElements(row){return originalMatrix(row).elements}
 function form(o,x,y,z,w,h,d,c,t=0,ry=0,rx=0,rz=0,u=1,v=1,ao=1,B=stat,fresh=false){
  // Encode the local thickness axis alongside ambient occlusion. Pieces split
  // by chipPanel inherit that channel and need no extra render batch.
  if(o?.b&&B===stat&&ao<8){
    if(o.type==='wall'&&h>.54&&max(w,d)>.58&&min(w,d)<1.45){
-     if(o.draw.length&&h>1&&max(w,d)>1.2&&min(w,d)<.065){
+     if(rowCount(o)&&h>1&&max(w,d)>1.2&&min(w,d)<.065){
        if(w<d)w=.065;else d=.065
      }
      ao+=w<d?32:16
    }else if(o.type==='floor'&&w>.65&&d>.65&&h<1.2)ao+=48
  }
- const mat=trs(m1,x,y,z,w,h,d,ry,rx,rz),leaf=o?.type==='tree',mul=o?.feature||o?.via==='jzHalo'||o?.via==='jinshang'?min(w,h,d)<.11?2:3:o?.type==='bridge'&&max(w,d)>2?3:o?.b?.kind==='frame'&&(o.type==='core'||o.type==='floor')?4:o?.b?.kind==='truss'?(max(w,d,h)>=1.37&&min(w,h,d)>.219?4:2):leaf?(o.draw.length===0?2:t===52?(o.draw.length===1||o.draw.length===9||w>=3.4?3:w>=1.8?2:1):0):o?.b&&!B.inside&&(o.type==='wall'&&max(w,d)*h>5||o.type==='floor'&&w*d>9&&o.l===o.b.levels-1||t>=64&&max(w,d)*h>=18&&min(h,max(w,d))>1)?4:0;
- const k=B.add(mat,c,t,u,v,ao,o?.via==='longquan'?railTier:mul);
+ const mat=trs(m1,x,y,z,w,h,d,ry,rx,rz),leaf=o?.type==='tree',mul=o?.feature||o?.via==='jzHalo'||o?.via==='jinshang'?min(w,h,d)<.11?2:3:o?.type==='bridge'&&max(w,d)>2?3:o?.b?.kind==='frame'&&(o.type==='core'||o.type==='floor')?4:o?.b?.kind==='truss'?(max(w,d,h)>=1.37&&min(w,h,d)>.219?4:2):leaf?(rowCount(o)===0?2:t===52?(rowCount(o)===1||rowCount(o)===9||w>=3.4?3:w>=1.8?2:1):0):o?.b&&!B.inside&&(o.type==='wall'&&max(w,d)*h>5||o.type==='floor'&&w*d>9&&o.l===o.b.levels-1||t>=64&&max(w,d)*h>=18&&min(h,max(w,d))>1)?4:0;
+ const owner=mobileDraws?.writing&&(!o||typeof o.drawSpan==='number')?o??null:undefined;
+ const k=B.add(mat,c,t,u,v,ao,o?.via==='longquan'?railTier:mul,owner);
  if(o&&k!==-1){
    const row=B.frames?.[k]??(compactDraws?new CompactDraw(B,k,c,t,mat.elements):{B,k,m:mat.clone(),c,t});
+   if(typeof row==='number')return o;
    // Most structural panels have a single draw. Avoid reserving space
    // for a growing array when creating a fresh one-piece anchor.
    if(fresh===o&&compactDraws)o.draw=[row];else o.draw.push(row)
@@ -152,28 +161,40 @@ function piece(b,type,x,y,z,w,h,d,c,t=0,l=0,rot=0,u=1,v=1,ao=1,B=stat){
  return form(o,x,y,z,w,h,d,c,t,rot,0,0,u,v,ao,B,o)
 }
 function decor(x,y,z,w,h,d,c,t=0,r=0,p=0,g=0,u=1,v=1,ao=1,B=farfield){form(null,x,y,z,w,h,d,c,t,r,p,g,u,v,ao,B)}
-function setHidden(o){if(o.cityProp)return CityProps.hide(o);o.dead=true;if(o.litTrack)AvenueLights.off(o);if(o.footRails)for(const part of o.footRails)if(!part.dead)setHidden(part);const a=m1.makeScale(0,0,0);for(const r of o.draw){r.B.mesh.setMatrixAt(r.k,a);r.B.dirty=true}}
+function setHidden(o){
+ if(o.cityProp)return CityProps.hide(o);
+ o.dead=true;
+ if(o.litTrack)AvenueLights.off(o);
+ if(o.type==='tree')DistrictLight.invalidate();
+ if(o.footRails)for(const part of o.footRails)if(!part.dead)setHidden(part);
+ const a=m1.makeScale(0,0,0);
+ for(let i=0,n=rowCount(o);i<n;i++){
+   const r=readDraw(o,i);
+   r.B.mesh.setMatrixAt(r.k,a);r.B.dirty=true
+ }
+}
 // Several hand-built landmarks feed their own transforms into the city batch.
 // Classify those once, after construction, without changing draw order or IDs.
-function* sealCustomPanels(){
+function* sealCustomPanels(buildings=houses){
  const attr=stat.a;
  let panel=0;
- for(const b of houses)for(const o of b.all){
+ for(const b of buildings)for(const o of b.all){
    if(++panel%4096===0)yield;
    if(o.type!=='wall'||o.dead)continue;
-   for(const r of o.draw){
+   for(let i=0,n=rowCount(o);i<n;i++){
+     const r=readDraw(o,i);
      if(r.B!==stat)continue;
      const a=originalElements(r),ao=attr.getW(r.k);
-     if(ao>8&&r!==o.draw[0])continue;
+     if(ao>8&&i)continue;
      const h=hypot(a[4],a[5],a[6]),w=hypot(a[0],a[1],a[2]),d=hypot(a[8],a[9],a[10]);
      const gap=min(w,d);
      if(h<=.54||max(w,d)<=.58||gap>=1.45||gap<.0001)continue;
      if(ao<8)attr.setW(r.k,ao+(w<d?32:16));
-     const size=r===o.draw[0]?.32:.065;
+     const size=i===0?.32:.065;
      if(gap>=size-.00001||h<=1.05||max(w,d)<=1.2)continue;
-     const c=w<d?0:8,edited=r.m.elements;
+     const edit=o.draw[i],c=w<d?0:8,edited=edit.m.elements;
      for(let i=c;i<c+3;i++)edited[i]*=size/gap;
-     stat.mesh.setMatrixAt(r.k,r.m)
+     stat.mesh.setMatrixAt(edit.k,edit.m)
    }
  }
 }
@@ -183,13 +204,18 @@ function* citySteps(progress){
  if(typeof GarageWear!=='undefined')GarageWear.clear();
  seed=585892;stat.returned=[];
  for(const b of groups){b.mesh.count=0;b.dirty=true}
+ mobileDraws?.begin();
  grid.clear();ParkSlides.reset();paving.clear();lamps.length=0;for(const a of [parts,houses,marks,track,solids])a.length=0;
  // Build the fixed city against permanent landmarks only. A tile left
  // behind by a distant camera must never change the next rebuild.
  CityProps.remap();
  ParkRelief.prepare();yield;
  yield* metroSteps(progress);
- yield* sealCustomPanels();yield;AvenueLights.reset();yield* Understory.placeSteps();progress?.(94,'生成山地');yield;
+ yield* sealCustomPanels();yield;
+ // The shore fixtures need their original street slots and Scenery's metal
+ // collision pass. Delay only the light projection until the gardens exist.
+ const shoreLights=AvenueLights.banks();
+ yield* Understory.placeSteps();progress?.(94,'生成山地');yield;
  GlobalTrack.build();yield;yield* Circuits.buildSteps();yield;Skyline.reset();progress?.(94.4,'准备西岭碰撞');yield;yield* Peak.resetSteps();yield;ParkRelief.reset();yield;
  progress?.(94.7,'准备龙泉山碰撞');yield* Longquan.resetSteps();progress?.(95,'整理场景物件');yield;Longquan.index();yield;yield* Interior.resetSteps();yield;yield* CDRoads.vergeSteps();yield;
  SportsHalls.build();yield;
@@ -206,6 +232,12 @@ function* citySteps(progress){
  if(typeof EarCare!=='undefined')EarCare.build();
  if(typeof EnglandQuarter!=='undefined')yield* EnglandQuarter.finish();
  if(typeof Christmas!=='undefined')Christmas.build();
+ if(typeof UrbanGreens!=='undefined')UrbanGreens.furnish();
+ if(typeof FinancePark!=='undefined')FinancePark.finish?.();
+ // Project the complete lamp roster once, including the late-built gardens.
+ yield;AvenueLights.reset(shoreLights);
+ mobileDraws?.seal();
+ if(mobileDraws)for(const b of groups)if(b.frames){yield* b.sealSource();yield}
  grid.seal?.();
  shadowDirty=reflectDirty=true;
 }

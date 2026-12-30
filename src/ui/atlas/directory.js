@@ -1,5 +1,7 @@
 let atlasView=null;
-function closeCityView(){atlasView?.guide?.dispose();atlasView?.dispose();atlasView=null}
+function closeCityView(){
+ atlasView?.preview?.cancel();atlasView?.guide?.dispose();atlasView?.dispose();atlasView=null
+}
 function openAtlas(index=null,home=false,bossOnly=false,quote=false,initialKind=''){
  if(director||guard?.ended||gate&&!['pause','map','home'].includes(gate)&&!(gate==='phone'&&(Online.active||Online.solo)))return;
  if(gate==='home'){beginGame(false,0,true);fromAtlas=true;home=true}
@@ -17,7 +19,11 @@ function openAtlas(index=null,home=false,bossOnly=false,quote=false,initialKind=
    if(fit)Object.assign(p.d,fit);
    p.d.hint=fit?'已摆放的牌桌 · 靠近后入座或收回':'牌桌周围暂无可用落点'
  }
- const rows=P.all.filter(P.live),dist=p=>hypot(c.x-p.d.a,c.z-p.d.b);
+ const rows=P.all.filter(P.live);
+ // Keep one distance snapshot even if the player is moving while a
+ // category changes. The search index always covers the whole city.
+ const ranges=new Map(rows.map(p=>[p,hypot(c.x-p.d.a,c.z-p.d.b)]));
+ const dist=p=>ranges.get(p);
  rows.sort((a,b)=>dist(a)-dist(b)||a.d.id-b.d.id);
  const tabs=[
    ['全部','All',()=>true],
@@ -43,12 +49,17 @@ function openAtlas(index=null,home=false,bossOnly=false,quote=false,initialKind=
  const filters='<div id="atlasTabs" role="group" aria-label="'+(en?'Filters':'筛选地点')+'">'+tabs.map(([title,word,fn],idx)=>
    '<button data-filter="'+idx+'" aria-pressed="'+(idx===0)+'"'+(rows.some(fn)?'':' disabled')+'>'+(en?word:title)+'</button>').join('')+'</div>'+
    '<div id="mapKinds" role="group" translate="no">'+kinds.map(k=>'<button data-kind="'+k+'" aria-pressed="false"'+(rows.some(fine(k))?'':' disabled')+'>'+AtlasMarks.icon(k)+(k==='other'?(en?'Quick':'常用'):P.label(k))+'</button>').join('')+'</div>';
- const list=rows.map(p=>{
+ function row(p){
    const d=p.d;
    const visited=d.checkin?AtlasCheckins.has(d.id):atlasLog.has(d.id);
-   return '<button data-site="'+d.id+'" class="placeRow'+(d.checkin?' photoSpot':'')+'" translate="no">'+AtlasMarks.icon(d.christmas?'snow':p.kind)+'<strong>'+d.name+'</strong>'+(d.bounty?BossAtlas.listMark(d.bounty):'')+'<small>'+
+   return '<button data-site="'+d.id+'" aria-pressed="false" class="placeRow'+(d.checkin?' photoSpot':'')+'" translate="no">'+AtlasMarks.icon(d.christmas?'snow':p.kind)+'<strong>'+d.name+'</strong>'+(d.bounty?BossAtlas.listMark(d.bounty):'')+'<small>'+
      (visited?'<i aria-label="'+(en?'Visited':'已到访')+'">✓</i>':'')+StreetNav.metres(dist(p))+'</small></button>'
- }).join('');
+ }
+ // The food app opens on a small subset. Avoid creating and laying out
+ // hundreds of other buttons and icons only to hide them immediately.
+ const preview=initialKind==='food'?AtlasFood.preview():null;
+ let foodOnly=!!preview;
+ const list=(foodOnly?rows.filter(AtlasFood.matches):rows).map(row).join('');
  const tool=(id,label,glyph)=>'<button id="'+id+'" title="'+label+'" aria-label="'+label+'">'+glyph+'</button>';
  const aim='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 1v4m11 7h-4M1 12h4m7 7v4"/></svg>';
  const map='<div class="chart"><canvas id="atlasCanvas"></canvas>'+
@@ -73,7 +84,7 @@ function openAtlas(index=null,home=false,bossOnly=false,quote=false,initialKind=
    (en?'Heights from 3D-gloBFP':'高度取自 3D-gloBFP')+' · doi.org/10.5281/zenodo.11397014</p>'+
    '<p>'+(en?'Projected, clipped and simplified for play. Missing heights are estimated. Map database under ODbL 1.0.':'轮廓经投影、裁剪、简化和游戏避让。缺失高度为估算值。衍生地图数据库采用 ODbL 1.0。')+
    '<br>opendatacommons.org/licenses/odbl/1-0</p></div></details>'+
-   '<div id="mapLevels" translate="no" role="group" aria-label="'+(en?'Road level':'道路层级')+'" hidden style="position:absolute;left:12px;bottom:28px;max-width:calc(100% - 85px);z-index:4"></div>'+
+   '<div id="mapLevels" translate="no" role="group" aria-label="'+(en?'Road level':'道路层级')+'" hidden></div>'+
    '<div class="chartNotice" id="mapNote" hidden translate="no"></div></div>';
  openSheet('map','<div class="citySheet" role="dialog" aria-modal="true" aria-label="'+(en?'Chengdu map':'成都地图')+'">'+map+
  '<div class="indexPlaces" id="atlasGuide"><div class="atlasTop"><div class="atlasHeading"><div><div class="eyebrow">CHENGDU　 /　 探索 '+stampBoard()+'</div><h2 id="atlasTitle">天府导览</h2></div>'+
@@ -108,7 +119,8 @@ function openAtlas(index=null,home=false,bossOnly=false,quote=false,initialKind=
      if(!CDRoads.traffic.tour(d,previous))toast(en?'Arrived on foot · No safe space for a car':'已步行抵达，附近暂无安全停车空间')
    })
  };
- const buttons=Array.from($('siteRows').children);
+ const directory=$('siteRows');
+ let buttons=Array.from(directory.children),picked=null;
  const guide=atlasGuide(initialKind==='food'||bossOnly&&net&&index==null?'list':index!=null&&!home?'detail':'');
  const hiring=quote||!!MotorNet.curb.waiting();
  const fare=curb||(net||Online.solo||vehicle)&&!Online.arena&&!race?atlasFare($('atlasCanvas').parentElement,en,hiring,guideTo):null;
@@ -142,14 +154,15 @@ function openAtlas(index=null,home=false,bossOnly=false,quote=false,initialKind=
    const d=p.d,inFight=playing(guard)&&!guard.rushMode;
    atlasChoice=i;
    if(focus&&d&&!d.blocked)globalThis.parkDistricts?.target(d.a,d.b);
-   for(const b of buttons){
-     const selected=Number(b.dataset.site)===i;
-     b.classList.toggle('picked',selected);b.setAttribute('aria-pressed',String(selected));
-     if(selected&&!b.hidden){
-       const list=$('siteRows');
-       if(b.offsetTop<list.scrollTop||b.offsetTop+b.offsetHeight>list.scrollTop+list.clientHeight)
-         list.scrollTop=b.offsetTop-list.clientHeight*.38
-     }
+   const b=buttons.find(b=>Number(b.dataset.site)===i);
+   if(b!==picked){
+     if(picked){picked.classList.remove('picked');picked.setAttribute('aria-pressed','false')}
+     picked=b;
+     if(b){b.classList.add('picked');b.setAttribute('aria-pressed','true')}
+   }
+   if(b&&!b.hidden){
+     if(b.offsetTop<directory.scrollTop||b.offsetTop+b.offsetHeight>directory.scrollTop+directory.clientHeight)
+       directory.scrollTop=b.offsetTop-directory.clientHeight*.38
    }
    $('placeTitle').textContent=d.name;
    $('placeTitle').classList.toggle('spotTitle',!!d.checkin);
@@ -168,8 +181,30 @@ function openAtlas(index=null,home=false,bossOnly=false,quote=false,initialKind=
      };
      panel.append(b)
    });
-   const run=d.blocked?null:RouteLine.path(c,d);
-   put('placeDist',run?(run.pts.length?'沿路 ':'直线 ')+StreetNav.metres(run.dist):'');
+   const view=atlasView,targets=d.custom?[p,...mapRows]:mapRows;
+   function distance(run){
+     if(preview){
+       const meter=$('placeDist');
+       if(run===undefined){
+         meter.setAttribute('aria-busy','true');
+         meter.textContent=en?'Finding route…':'正在规划路线…';
+         return
+       }
+       meter.removeAttribute('aria-busy')
+     }
+     put('placeDist',run?(run.pts.length?'沿路 ':'直线 ')+StreetNav.metres(run.dist):'')
+   }
+   const current=()=>atlasView===view&&gate==='map'&&atlasChoice===i;
+   const run=preview?preview.route(
+     budget=>current()&&!d.blocked&&P.live(p)?RouteLine.path(c,d,budget):null,
+     plan=>{
+       if(!current())return;
+       // Draw just the finished route. Keep any subsequent pan/zoom,
+       // outstanding quote and current purchase confirmation untouched.
+       distance(plan);view.set(targets,p,plan,false)
+     }
+   ):d.blocked?null:RouteLine.path(c,d);
+   distance(run);
    put('pinBtn',pin===i?'清除标记':'路线指引');$('pinBtn').disabled=!!d.blocked;
    const cd=net||curb?0:travelDelay();
    $('siteHint').classList.toggle('festivalHint',!!d.christmas);
@@ -203,7 +238,7 @@ function openAtlas(index=null,home=false,bossOnly=false,quote=false,initialKind=
      touchUI?(en?'Pinch to zoom · Tap to select':'双指缩放 · 点图标或空地选择'):
      (en?'Scroll to zoom · Drag to pan · M to close':'滚轮缩放 · 拖动平移 · 点空地选点 · M 返回');
    BossAtlas.select(d.bounty,working);
-   atlasView.set(d.custom?[p,...mapRows]:mapRows,p,run,focus)
+   view.set(targets,p,run??null,focus)
  }
  function apply(pick=true){
    if(pick&&!fare?.busy)fare?.reset();
@@ -225,6 +260,11 @@ function openAtlas(index=null,home=false,bossOnly=false,quote=false,initialKind=
    // A cluster narrows the list only. Other icon types stay on the map
    // and reappear naturally when the player zooms or pans away.
    mapRows=rows.filter(predicate);
+   if(foodOnly&&kind!=='food'&&kind!=='hotpot'){
+     foodOnly=false;
+     directory.innerHTML=rows.map(row).join('');
+     buttons=Array.from(directory.children);picked=null
+   }
    if(kind==='avenue')mapRows.sort(northFirst);
    if((kind==='avenue')!==byLatitude){
      byLatitude=!byLatitude;
@@ -238,7 +278,10 @@ function openAtlas(index=null,home=false,bossOnly=false,quote=false,initialKind=
    $('mapGroup').hidden=!group;
    if(group)$('mapGroup').textContent=P.label(group[0].kind)+' · '+group.length+(en?'  nearby    Show all ×':' 处相邻地点　 显示全部 ×');
    const ids=new Set(shown.map(t=>t.d.id));
-   for(const b of buttons)b.hidden=!ids.has(Number(b.dataset.site));
+   for(const b of buttons){
+     const visible=ids.has(Number(b.dataset.site));
+     if(b.hidden===visible)b.hidden=!visible
+   }
    if(pick&&shown.length){
      const p=kind==='avenue'&&!group?shown[0]:shown.find(t=>t.d.id===atlasChoice)||shown[0];
      const overview=atlasView.view.s<=atlasView.view.fit+.0001;
@@ -271,7 +314,11 @@ function openAtlas(index=null,home=false,bossOnly=false,quote=false,initialKind=
  function guideTo(p,toggle=false){
    if(!P.live(p)||p.d.blocked||p.d.id!==atlasChoice)return;
    pin=toggle&&pin===atlasChoice?-1:atlasChoice;
-   MapLanding.save(pin);RouteLine.reset();exitAtlas(true);
+   MapLanding.save(pin);RouteLine.reset();
+   // An explicit pin hands the partial graph to live navigation before
+   // closing the map. A plain dismissal still releases unfinished work.
+   if(pin>=0&&preview?.pending)RouteLine.update(preview.pending);
+   exitAtlas(true);
    const text=pin<0?'已清除目的地':(vehicle&&!vehicle.rig&&StreetNav.visible('road')?'循路面箭头前往 ':'目的地 · ')+getMapPin().short;
    if(p.d.checkin)AtlasCheckins.announce(text);else toast(text)
  }
@@ -290,7 +337,8 @@ function openAtlas(index=null,home=false,bossOnly=false,quote=false,initialKind=
  };
  $('canFly').onclick=()=>previewDistrict(atlasChoice);
  $('atlasClose').onclick=()=>exitAtlas(false);
- atlasView=cityViewport(c,choose,fare);
+ atlasView=cityViewport(c,choose,fare,initialKind==='food');
+ atlasView.preview=preview;
  atlasView.guide=guide;
  atlasView.fare=fare;
  atlasView.quoteTarget=id=>choose(id??atlasChoice,true,null,false,true);

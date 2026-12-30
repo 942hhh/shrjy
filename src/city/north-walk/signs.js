@@ -76,9 +76,7 @@ function northSkin(id,g){
   dot(44,47,31,snow);box(29,27,30,32,'#1461a2');box(33,32,22,13,snow);
   for(let i of [-1,1]){dot(44+8*i,52,3,snow);line([44+6*i,55,44+15*i,66],'#1461a2',3)}
  }else if(id===196){
-  wash('#3a3024','#161e21','#251f1b');box(0,7,W,1.6,light);box(0,91,W,1.6,light);
-  text('S K P',104,51,157,65);box(199,20,1.6,60,'#c49655');
-  text('成都 · 西门',314,38,183,34,light,650);text('WEST ENTRANCE',314,71,182,18)
+  g.scale(W/512,100/512);RetailCrests.springs(g,'gate')
  }else if(id===197){
   wash('#122347','#215488','#1f3262','#25155a');
   for(let i=0;i<52;i++){

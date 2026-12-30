@@ -147,6 +147,7 @@ function coach(x,z,f){
    drum(a+.19,z+.86,2.14,2.35,.095,.124,lemon,0,6);
    box(a,z,.561,.164,3.74,3.85,warm,whiteLight)
  }
+ coachCafe(x,z,f);
  wheels(x,z,[[-9,.432],[-7.57,.432],[7.57,.432],[9,.432]]);
  // Facing stairways and a separate landing per coach prevent a broken
  // carriage from stranding a visitor on an invisible shared staircase.
@@ -179,7 +180,8 @@ function platform(x,z){
  block(x,z-4.56,2.59,.111,.71,2.76,cream);
  for(const s of [-1,1]){
    const v=z-4.56+s*.079,a=s>0?0:PI;
-   sign('东 郊 记 忆',x,2.286,v,2.06,.523,iron,a);
+   faceDisk(x,2.248,v,.315,0xb03826,a);
+   trim(x,v+s*.022,.94,2.178,.123,cream);
    sign('1519',x,1.534,v,1.02,.254,iron,a);
    quad([x-1.298,2.76,v],[x,3.12,v],[x+1.298,2.76,v],null,cream)
  }
@@ -220,7 +222,7 @@ function* locomotiveSquare(){
  hall(56,133,72,27,6.7,8.61,'shop',[2],'东山','gable');
  hall(57,181,98,9,23,9.73,'brick',[1],'','flat');
  hall(58,141,136,41,20,11.27,'works',[0,1],'东山艺术馆','vault');
- unit(59,153,63.5,2.5,25,(x,z)=>entry(x,z,-half,'东大门'));
+ unit(59,153,63.5,2.5,25,(x,z)=>entry(x,z,-half));
  unit(60,190,136,44,44,outdoor,'#917559');
  paving(189,136,52,53,.058,0xa29485);
  yield;
@@ -233,5 +235,7 @@ function* locomotiveSquare(){
    [120,154,10.4],[137,153,8.1,4.3],[159,168,8.5],[181,173,9.5],[205,164,7.2],[212,93,8.9],
    [192,85,9.8],[175,90,8.1],[143,78,8.4],[126,77,8.8],[90,176,10.1],[106,170,10.3],[116,177,9.9]]);
  stationSide();
+ yield;
+ marketStreet();
  yield
 }

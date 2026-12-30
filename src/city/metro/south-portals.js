@@ -1,7 +1,7 @@
  // South of Huafu Avenue. Portal centres in city metres, yaw toward the
  // open end (+Z). Playable offsets from © OpenStreetMap contributors,
  // ODbL 1.0, www.openstreetmap.org/copyright. See tools/chengdu/README.md.
- const tiles=[570,571,95,124,125,158];
+ const tiles=[550,551,95,124,125,158];
  const south=[
    ['四河',494,[
      ['A',-581,2492,-3.116,'正北下街'],['B',-580,2591,.026,'天府大道西侧'],['D',-470,2531,.026,'新川路']

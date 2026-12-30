@@ -234,7 +234,11 @@ kicks=(()=>{
  }
  function remove(b){
    moving.delete(b.id);
-   if(Online.active&&b.local&&!b.pending)Online.send({t:'kick.release',id:b.id,rev:b.rev})
+   if(Online.active&&b.local&&!b.pending){
+     const msg={t:'kick.release',id:b.id,rev:b.rev};
+     if(b.pitch?.b.reset)msg.resetMs=round(b.pitch.b.reset*1000);
+     Online.send(msg)
+   }
  }
  function intercept(b,x,y,z){
    if(b.skipNPC>0||b.y>player.y+4||b.flat)return;
@@ -318,7 +322,13 @@ kicks=(()=>{
      return
    }
    const id=m.id,p=moving.get(id);
-   if(m.t==='kick.clear'){if(p&&p.rev<=m.rev)moving.delete(id);return}
+   if(m.t==='kick.clear'){
+     if(!Number.isSafeInteger(m.rev)||p&&p.rev>m.rev)return;
+     if(p)moving.delete(id);
+     const ball=pitchIndex(id)?.b;
+     if(ball&&Number.isInteger(m.resetMs)&&m.resetMs>0&&m.resetMs<=1643)ball.reset=m.resetMs*.001;
+     return
+   }
    if(!Array.isArray(m.body)||!['kick.state','kick.start','kick.correct'].includes(m.t)||p&&p.rev>m.rev)return;
    const local=m.owner===Online.me?.id;
    const peer=!local&&m.t==='kick.start'&&Online.peers?.get(m.owner);

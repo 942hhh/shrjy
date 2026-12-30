@@ -92,7 +92,7 @@
    catch{window.parkStep?.('connectFail');return finish('无法建立连接，请检查网络或换个浏览器重试')}
    q.heard=Date.now();
    const current=()=>waiting===q&&q.ws===w;
-   w.onopen=()=>{if(current())w.send(JSON.stringify({t:'queue',key:q.key}))};
+   w.onopen=()=>{if(current())w.send(JSON.stringify({t:'queue',key:q.key,build:window.parkOnline.build}))};
    w.onmessage=e=>{
      if(!current())return;
      const m=JSON.parse(e.data);q.heard=Date.now();
@@ -258,7 +258,7 @@
    const photo='<svg class="bAvatar" viewBox="0 0 116 116" aria-hidden="true"><image width="116" height="116" href="'+CharacterView.portrait(People.of(player,true,{}),true)+'"/></svg>';
    authPage('欢迎，<span translate="no">'+esc(me.name)+'</span>','<div class="onRow onProfile">'+photo+'<div><b>已连接</b><p class="onNote">'+money(me.cash)+'　·　上次位置自动保存</p></div></div>'+
     '<p class="onNote"><span id="onWelcomeKeys">'+openHint()+'</span>，在「找工作」里选「蓉城跑腿」接单赚钱，或约朋友赛车、打麻将。击退异兽后靠近光柱拾取装备。</p>'+
-     '<p class="onNote">倒下后立即在最近医院恢复。保留蓉币和枪械。随机掉落的装备和补给，15 分钟内可拾取。</p>'+
+     '<p class="onNote">倒下后在附近医院恢复。距最近医院 250 米以内时，改送第二近的医院。蓉币和枪械保留，掉落的装备和补给可在 15 分钟内拾取。</p>'+
      '<button class="onBtn primary" id="onGo">进入街区</button>'+
      '<button class="onBtn" id="onEdit" translate="no">'+localName('调整形象','Edit look')+'</button>');
    $('onGo').onclick=goStreet;$('onEdit').onclick=editCharacter;

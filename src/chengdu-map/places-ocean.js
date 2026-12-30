@@ -2,18 +2,20 @@
  // offset street edge rather than the north/south avenue axis.
  function polarCoast(){
    place(30,'成都极地海洋公园 · 鲸豚馆',-185,5000,334,388,0,33,748,2130);
+   model.paved=true;
    pinSite('极地海洋公园','海洋路南侧 · 穿过蓝色门厅，沿海星步道向西北到鲸豚馆',
      80,155,[151,242,86,-2,23,10,64],.11);
+   marks.at(-1).aliases=['海昌极地海洋公园','海昌海洋公园','极地海洋世界','鲸豚馆','Chengdu Polar Ocean Park'];
    const blueIce=0x89d3de,tide=0x17739b,soda=0xdbf2ed,coal=0x344664,coral=0xf77b48;
-   walk(-7,0,272,304,0xcad3c6);walk(76,153,98,33,0xbccfcc);
+   tilePlaza([[76,153,98,33,0xbccfcc],[-7,0,272,304,0xcad3c6]]);
    // Park paths form two loops around the sea-lion pool and the flumes.
    // A central tiled star points at the whale arena and the southern gate.
    const sand=0xf5e1ba;
-   ribbonWalk([[60,168],[67,171],[80,166],[80,152]],7.26,0xe2d5b5,.076,tide,.42);
+   surfaceRibbon([[60,168],[67,171],[80,166],[80,152]],7.26,0xe2d5b5,.076,tide,.42);
    ring(54,185,.094,0,6.1,0x73a358,grass,20);
    for(const k of [-1,1])lampPost(77+9*k,168,5);
    const spine=[[80,166],[80,122],[78,79],[58,50],[24,16],[8,1],[-16,-11],[-52,-19],[-78,-22]];
-   ribbonWalk(spine,11.3,sand,.08,tide,1.34);
+   surfaceRibbon(spine,11.3,sand,.08,tide,1.34);
    for(const [n,points] of [
      [0,[[-76,-26],[-43,-9],[-34,16],[-39,54],[-66,74],[-92,64],[-94,20],[-85,-3],[-72,-21]]],
      [1,[[-51,-19],[-27,-30],[-7,-63],[28,-76],[57,-72],[99,-60],[126,-37],[132,-6],[128,19],[96,29],[64,36],[29,23],[9,2]]],
@@ -21,7 +23,7 @@
      [3,[[128,19],[153,47],[176,63]]],
      [4,[[79,110],[49,105],[19,101],[-14,94],[-54,80],[-86,76]]],
      [5,[[-211,135],[-135,135],[-127,99],[-91,69]]]
-   ])ribbonWalk(points,6.51,0xebdfc9,.061+.002*n,0xfaf4e6,.46);
+   ])surfaceRibbon(points,6.51,0xebdfc9,.061+.002*n,0xfaf4e6,.46);
    ring(8,1,.103,0,21,0x4f9fbc,paver,40);
    ring(8,1,.124,17,18.1,soda,paver,40);
    for(let j=0;j<5;j++){
@@ -38,7 +40,7 @@
      if(r>6)tree(x+r*.57,z+r*.31,5.6,true);
      if(i%3===0)rest(x+.74*r,z-.84*r,.29*i)
    }
-   ribbonWalk([[-183,143],[-110,164],[-29,165],[12,165],[63,161],[80,155]],6.4,0xe4d4bf,.07);
+   surfaceRibbon([[-183,143],[-110,164],[-29,165],[12,165],[63,161],[80,155]],6.4,0xe4d4bf,.07);
    for(let i=0;i<10;i++){
      const x=-128+15*i,z=159+2*cos(i);
      pocket(x,z,3.97,7.5+1.6*sin(i*1.79),i)
@@ -48,6 +50,7 @@
    for(const k of [-1,1]){
      ring(80,127,.057,18,19,tide,0,24,.88,k<0?0:half*2,k<0?half*2:twice);
      for(let j=0;j<5;j++){
+       if(j===2)continue; // through the two ticket halls
        const z=92+15*j;
        box(80+k*17,z,4.2,8,.044,.128,0x668947,grass);
        tree(80+k*17,z,6.8+.5*(j%2),true)
@@ -61,13 +64,13 @@
    section(()=>{
      for(const k of [-1,1]){
        const x=80+31*k;
-       block(x,126,33,15,0,8,blueIce,0,.084*k);
+       haichang.ocean.booth(x,126,.084*k);
        ledge(x,126,34.5,17,7.95,cream,0,.084*k);
        block(x,125,29,11,8.35,10.1,coal,shingle,.084*k);
        drum(x+k*5,127,9,15.7,4.7,4.8,0xc2ded4,pane,8);
        cap(x+k*5,127,5,15.4);
        for(let j=-2;j<=2;j++){
-         box(x+j*5.7,134+j*.48*k,3.26,.44,1.1,5.4,0x38769a,pane,.084*k);
+         if(j)box(x+j*5.7,134+j*.48*k,3.26,.44,1.1,5.4,0x38769a,pane,.084*k);
          box(x+j*5.7,134.4+j*.48*k,4.28,1.6,5.15,5.57,j%2?coral:gold,0,.084*k)
        }
        for(const j of [8,13]){
@@ -89,7 +92,7 @@
        rod([80,18.36,133],[80+k*20,9.45,133],.64,tide,0,6);
        quad([80,18.36,133],[80,18.36,119],[80+k*20,9.45,119],[80+k*20,9.45,133],coal,shingle)
      }
-     screen('成都极地海洋公园',80,9.62,133.55,30.2,3.58,0,0xf7e2a9,0x9f3229);
+     haichang.ocean.gate();
      // A stylised fan shell with ribs at the top of the gable.
      for(let j=-4;j<=4;j++){
        const a=j*.28;
@@ -112,10 +115,7 @@
        const p=path[j],q=path[j+1];
        rod(point(p),point(q),s*(p[2]+q[2])*.47,j===3?0xbed7e3:0x3e7296,0,7,true)
      }
-     for(const k of [-1,1]){
-       quad(point(path[2]),point(path[1]),[x-.87*dir*s,.44+s*.59,z+k*s*.25],null,0x366885);
-       quad(point(path[0]),[x-.41*dir*s,.54,z+k*s*.53],[x+.19*dir*s,.83,z],null,0x5290a9)
-     }
+     fine(()=>haichang.ocean.leaping(x,z,s,dir))
    }
    function pool(x,z,r,k=1){
      // Shallow ornamental basin. The lip is one walkable step high.
@@ -129,15 +129,12 @@
    function arena(x,z,r,k,h,roof){
      section(()=>{
        const levels=[[0,.93],[h,.93],[h+.69,1.025],[h+2,1],[h+6,.89],[h+10,.56],[h+11,.25]];
-       for(let i=0;i<levels.length-1;i++){
+       haichang.ocean.rotunda(x,z,r,k,h);
+       for(let i=1;i<levels.length-1;i++){
          const [lo,a]=levels[i],[hi,b]=levels[i+1];
-         drum(x,z,lo,hi,r*a,r*b,i===0?tide:i===1?blueIce:roof,i===0?mirrorGlass:0,32,k,false)
+         drum(x,z,lo,hi,r*a,r*b,i===1?blueIce:roof,0,32,k,false,-PI/32)
        }
        drum(x,z,h+10.9,h+11.65,r*.266,r*.221,0x84b2bc,mirrorGlass,24,k);
-       for(let j=-3;j<=3;j++){
-         const slice=r*.93/3.5;
-         hit(x+j*slice,z,slice,2*r*k*.93*Math.sqrt(1-(j/3.5)**2),0,h+5)
-       }
        fine(()=>{
          for(let j=0;j<24;j++){
            const a=j*twice/24;
@@ -147,23 +144,22 @@
        })
      })
    }
-   arena(-118,-139,35,.96,10.6,0xcadee3);
+   arena(-126,-146,26.7,.96,10.6,0xcadee3);
    arena(-78,-92,49.5,.97,14.6,0xe9efec);
    section(()=>{
-     block(-78,-47,39,12,.08,10.8,blueIce,mirrorGlass);
-     ledge(-78,-45,43,19,9.2,cream);
-     screen('鲸 豚 馆',-78,13.48,-40.5,24.2,4.9,0,tide,cream)
+     haichang.ocean.lobby()
    });
    pool(-78,-22,12.2,.74);
    // The paired calves share a plinth. The shallow pool itself stays.
    segment('a14301',()=>{dolphin(-83,-22,3.3,1);dolphin(-75,-22,5.3,-1)});
    // Smaller aligned northern exhibits, penguin hall and aquarium.
-   for(const [x,z,w,d,h,a,c] of [[12,-134,49,41,12,0,0x438995],[75,-144,50,39,15,0,0x53819a],
+   for(const [i,[x,z,w,d,h,a,c]] of [[12,-134,49,41,12,0,0x438995],[75,-144,50,39,15,0,0x53819a],
      [119,-111,31,41,12,-.14,tide],[-96,130,42,32,12,.41,0x337292],[-32,125,42,35,11,-.59,0x396b86],
-     [-15,63,25,56,11,0,0x9cc0bd],[30,80,33,25,9,0,0x338199],[-112,-21,31,32,9,0,tide]]){
+     [-15,63,25,56,11,0,0x9cc0bd],[30,80,33,25,9,0,0x338199],[-112,-21,31,32,9,0,tide]].entries()){
      section(()=>{
-       roundBlock(x,z,w,d,5,0,h,c,mirrorGlass,a);
-       shell(fillet(x,z,w+2.6,d+2.6,6,a),h-.64,h+1.24,soda,0,0xe4e6da);
+         haichang.ocean.gallery(x,z,w,d,h,a,c,i);
+         shell(fillet(x,z,w+2.6,d+2.6,6,a),h+.19,h+1.24,soda,0,0xe4e6da);
+         hit(x,z,w,d,h+.23,h+1.24,a);
        box(x,z,w*.49,d*.74,h+1.26,h+2.7,blueIce,0,a);
        fine(()=>{for(const k of [-1,1])box(x+k*w*.18*cos(a),z+k*w*.18*sin(a),1.06,d*.79,h+2.7,h+2.93,soda,0,a)})
      })
@@ -172,14 +168,7 @@
    pool(77,-12,47,.76);pool(-62,30,19,1.31);
    // Two flumes coil down from the stair tower toward the pool.
    section(()=>{
-     block(59,-19,6.3,6.3,.11,13.5,tide,mirrorGlass);
-     ledge(59,-19,9.4,9.4,13.41,soda);
-     for(let k=0;k<2;k++){
-       const point=j=>{
-         const a=j*.35+k*PI;return [59+(8+j*.17)*cos(a),13.2-.197*j,-19+(8+j*.17)*sin(a)]
-       };
-       for(let j=0;j<64;j++)rod(point(j),point(j+1),.77,k?0xfc8343:0xfbc94e,0,6)
-     }
+     haichang.ocean.flume(59,-19);
    });
    for(const [x,z] of [[97,7],[78,-35]]){
      ring(x,z,.447,8.05,9,soda,0,24);
@@ -193,6 +182,7 @@
    // At the east of the water park is a nearly circular pool, enclosed
    // on three sides by a low retail ring. Leave its western access open.
    place(36,'极地公园 · 环池街区',36,5063,194,197,0,19,566,1450);
+   model.paved=true;
    ring(0,0,.038,0,86,0xc3c5b2,paver,48);
    pool(0,0,46.5);
    ring(0,0,.444,4.23,4.6,soda,0,12);
@@ -203,29 +193,24 @@
    for(let i=-5;i<=5;i++){
      const a=i*twice/14,x=69*cos(a),z=69*sin(a),h=10.2+2.9*cos(2*a);
      section(()=>{
-       block(x,z,29.5,19.34,0,h,0x71635b,office,a+half);
-       ledge(x,z,31.8,21.2,h,0x5d5d5b,0,a+half);
-       ledge(58*cos(a),58*sin(a),25.4,4.1,4.2,linen,0,a+half);
+       haichang.ocean.poolShop(x,z,a+half,h,i+5);
+       ledge(x,z,26.66,18.85,h+.23,0x5d5d5b,0,a+half);
        fine(()=>{
          for(const s of [-1,1])box(x+s*7.5*sin(a),z-s*7.5*cos(a),7.2,9,h+.46,h+1.57,0x8d9696,0,a+half)
        })
      });
-     for(const r of [51,84])pocket(r*cos(a),r*sin(a),3.15,r===51?6.2:8.6,i+5)
+     for(const r of [51,84])pocket(r*cos(a+PI/14),r*sin(a+PI/14),3.15,r===51?6.2:8.6,i+5)
    }
    // Curved commercial frontage south of the gate and the two towers
    // of the neighbouring complex, with a continuous way out to the mall.
    place(46,'海洋路 · 滨街商业',-206,5258,358,132,0,104,618,2210);
-   for(const [x,z,w,a] of [[-26,-41,93,.056],[48,-41,54,.047],[106,-53,58,-.81]]){
-     section(()=>{
-       block(x,z,w,19,0,9.6,0x757473,office,a);
-       ledge(x,z,w+1,21,9.4,linen,0,a);
-       block(x,z,w-5,14,10,15,0xdac7a2,pane,a);
-       ledge(x,z,w-3,16,15,0xa37e53,0,a)
-     })
-   }
-   skyHome(-147,20,39,36,97,-.043);skyHome(-97,36,33,29,78,-.043);
-   for(let i=0;i<4;i++)skyHome(-39+56*i,31+9*(i%2),32,27,52+13*(i%3),.082);
+   model.paved=true;
+   for(const [i,[x,z,w,a]] of [[-26,-41,93,.056],[48,-41,54,.047],[106,-53,58,-.81]].entries())
+     section(()=>haichang.ocean.quay(x,z,w,a,i));
+   section(()=>haichang.ocean.officeWing(-147,20,39,36,-.043,17));
+   section(()=>haichang.ocean.officeWing(-97,36,33,29,-.043,6));
+   for(let i=0;i<4;i++)section(()=>haichang.ocean.apartment(-39+56*i,31+9*(i%2),52+13*(i%3),.082,i));
    hedgeLine(-49,-18,100,-18,13,7.1);
    ribbonWalk([[-172,-3],[-83,-8],[9,-4],[61,2],[103,-9],[123,-26]],7.6,0xd8c9b8);
-   for(let j=0;j<=9;j++)pocket(-156+31*j,5,5.09,7.81+j%3,j)
+   for(let j=0;j<=9;j++)pocket(j?-156+31*j:-172,5,5.09,7.81+j%3,j)
  }

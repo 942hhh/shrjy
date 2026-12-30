@@ -22,7 +22,10 @@ const toWorld=([x,z,a],u,v)=>{
  const t=a*PI/180,c=cos(t),s=sin(t);
  return [x+u*c-v*s,z+u*s+v*c]
 };
-function at(x,z){return [x-model.wj.x,z-model.wj.z]}
+// Both campuses share their field, water-edge furniture and paint. Keep
+// their local coordinates and contact records on the owning site.
+function campusPlan(){return model.wj??model.ja}
+function at(x,z){const m=campusPlan();return [x-m.x,z-m.z]}
 function frame(x,z,a=0){return campusFrame(...at(x,z),a)}
 function surface(x,z,w,d,y,tone=walkway,finish=paver,a=0){
  patch(...at(x,z),w,d,y,tone,finish,a)
@@ -44,12 +47,12 @@ function district(name,axis,x,z,w,d,h=36){
  cycleStands(name)
 }
 function drawCampus(g,site,ink,shellTone){
- const {buildings,grounds,ponds,paths}=site.wj;
+ const {buildings,grounds,ponds,paths,track}=site.wj??site.ja;
  for(const [x,z,w,d,a,tone] of grounds)ink(x,z,w,d,a,tone);
  for(const [x,z,w,d,a] of paths)ink(x,z,w,d,a,'#b3ae91');
  for(const [x,z,w,d,a] of ponds)ink(x,z,w,d,a,'#438f9a');
- if(site.wj.track){
-   const [x,z,r,l,a,d]=site.wj.track;
+ if(track){
+   const [x,z,r,l,a,d]=track;
    g.save();g.translate(x,z);g.rotate(a);g.beginPath();
    for(const f of [-1,1])for(let i=0;i<=18;i++){
      const t=PI*(i/18+(f===1?0:1));

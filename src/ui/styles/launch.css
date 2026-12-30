@@ -3,13 +3,19 @@ body.inTransit::before{
  content:"";position:fixed;inset:0;z-index:1000;pointer-events:none;
  background:linear-gradient(100deg,#06152655,#06152626),var(--entry-poster) center 34% / cover no-repeat,#152030
 }
-body.inTransit #sheet:is(.pause,.auth),body.inTransit #sheet{
+body.inTransit #sheet:is(.pause,.auth,.phone),body.inTransit #sheet{
  z-index:1001;background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none
 }
 body.inTransit #sheet .pausePanel:has(.modeSelect){background:linear-gradient(127deg,#112438f7,#0e1c2bee);box-shadow:0 20px 52px #040c1966}
 body.inTransit #sheet .loadProfileNote{position:absolute;bottom:7vh;padding:8px 14px;border-radius:10px;background:#132332;color:#fff}
+body.inTransit #sheet.phone{--ph-x:calc(50vw - var(--ph-w)*.5)}
 body.inTransit #sheet .onAuth{box-shadow:0 22px 60px #050d1970}
 #splash[data-stage="error"]{z-index:1100}
+#graphicsRecovery{margin:auto;padding:22px;border:1px solid #55718b;border-radius:15px;width:min(366px,86vw);background:#112235;color:#f5fbff;text-align:center;box-shadow:0 12px 48px #06112080}
+#graphicsRecovery::backdrop{background:#081729ed}
+#graphicsRecovery strong{font-size:18px;outline:none}
+#graphicsRecovery p{margin:10px 0 18px;font-size:14px;line-height:1.55;color:#cde0ef}
+#graphicsRecovery button{min-height:44px;padding:0 20px;background:#273e55;color:#fff;border:1px solid #66849d;border-radius:10px}
 body.streetLoading #sheet{pointer-events:none}
 #onArrival{display:grid;gap:10px;padding-block:10px 6px;font-size:14px}
 #onArrival button[hidden]{display:none}

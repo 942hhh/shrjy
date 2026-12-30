@@ -554,11 +554,12 @@ const DriveTone=(()=>{
     electric:[3,2.895,.641,.433,1000],dual:[12,2.52,.826,.53,1340],
     rosso:[8,2,1.007,1.052,1850],shuttle:[3,1.872,.569,.36,917],
     limo:[9,1.497,1,.569,633],ekart:[12,4.168,1.02,.61,1431],
-    twincam:[16,2,1,.983,1530]
+    twincam:[16,2,1,.983,1530],
+    diesel4:[2,2,1,.913,604]
  };
  function characterize(c,t,cab,wet,idle=0){
     const rig=c?.support>0,id=c?.style??-1,m=c?hypot(c.sp||0,c.slip||0):0;
-    const heavy=id>=8&&id<=11||id===14,cycle=id===15,ev=!!c?.def?.ev||id===16,drive=c?.dynamics;
+    const heavy=id>=8&&id<=11||id===14||id===47,cycle=id===15,ev=!!c?.def?.ev||id===16,drive=c?.dynamics;
     const sport=id===2||id===5||id===6||id===12||id===22||id===29||id===40;
     const peak=c?.def?.speed||24,gas=clamp(c?.engineLoad||0),v=clamp(m/peak/1.34);
     const pos=v*6.91,gear=c&&c.sp<-.23?-1:drive?.gear??(ev?1:floor(pos)+1);

@@ -8,6 +8,20 @@ const CoastLife=(()=>{
  const Y=dz=>seaStart+dz;
  const coastRd=[[-2113,1790],[-1984,1789],[-1844,1774],[-1726,1778],[-1550,1817],[-1350,1819],[-1150,1819],[-625,1819],[-606,1812],[-589,1780],[-570,1766],[-473,1766],[-380,1776],[-184,1794],[50,1794],[172,1780],[305,1780],[435,1796],[540,1800],[639,1804],[793,1785],[923,1781],[1069,1806]];
  const strip=13.6,road=spline(coastRd,4);
+ // The 525 m bridge used to pull the adjacent 20 m bend back over
+ // itself. Limit its incoming tangent to one short span. The Catmull-Rom
+ // coefficient of the previous x is -t(1-t)^2/2. Only this bend changes,
+ // keeping the original route, deck, lamp positions and other samples.
+ {
+   const [a,b,c]=coastRd.slice(6,9);
+   const start=road.findIndex(([x,z])=>x===b[0]&&z===b[1]);
+   const end=road.findIndex(([x,z])=>x===c[0]&&z===c[1]);
+   const delta=max(0,b[0]-a[0]-24)*.5;
+   for(let i=start+1;i<end;i++){
+     const t=(i-start)/(end-start);
+     road[i][0]-=delta*t*(1-t)**2
+   }
+ }
  const crossPts=[[-1150,1819,.024],[-1120,1819,.914],[-1043,1819,5.83],[-986,1819,7.36],[-916,1819,7.58],[-737,1819,7.58],[-713,1819,6.721],[-641,1819,.68],[-625,1819,.024]];
  const slip=spline([[-39,1794],[-35,1820],[-19,1831],[17,1831],[33,1819],[39,1794]],2);
  const baypath=[[-418,coast-.18],...bayTimingHairpin,[-483,1839]];

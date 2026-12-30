@@ -16,10 +16,11 @@ const scenes=[
   ['moon','锦江 · 夜航','A night cruise on the Jin River']
 ];
 const story=[
-  ['《守护天府》里的成都，整座城都能拆','Guardians of Tianfu · A destructible Chengdu'],
+  ['《守护天府》里的成都','Explore Chengdu in Guardians of Tianfu'],
   ['支持多人在线游玩，也可以单机爽玩','Meet up online or have the whole city to yourself.'],
   ['推荐PC版、PC浏览器、或者至少iPad','For the best experience, use the PC app, a desktop browser or at least an iPad.'],
   ['没事可闲逛、可打卡、可打怪、可借车、可改车、可赛车、可锦江玩快艇、可飞机、可骑龙','Explore, take photos, fight monsters, borrow a car, tune it up and race. Speed down the Jin River, fly a plane or ride a dragon.'],
+  ['全场景可破坏（会自动维修和恢复）','The environment is destructible throughout the game (damage is automatically repaired).'],
   ['可打工、可打骚扰电话、可跑网约车、可外卖、可跑腿、可摆摊卖蛋烘糕','Get a job, make cold calls, drive for hire, deliver meals, run errands or sell Chengdu egg pancakes.'],
   ['有钱了可麻将、可火锅、可钓鱼、可掏耳朵、可买小吃','Spend your pay on mahjong, hot pot, fishing, ear cleaning or street snacks.'],
   ['很有钱还可以买枪、买车、买房、买商铺','Save up for guns, cars, apartments or your very own shop.'],
@@ -37,6 +38,8 @@ export function homePages(version){
   const pictures=folder=>scenes.map(([name])=>picture('scenes/'+folder+name));
   const group=null;
   const files=pictures(''),small=pictures('small/');
+  const iconUrl=name=>'/'+name+'?v='+createHash('sha256').update(read('icons/'+name)).digest('hex').slice(0,16);
+  const icons={icoUrl:iconUrl('favicon.ico'),logoUrl:iconUrl('dragon.svg'),appleUrl:iconUrl('apple-touch-icon.png')};
   const template=read('home.html','utf8'),download=read('pc-download.js','utf8');
   function render(en){
     const copy=story.map(row=>row[+en]);
@@ -47,10 +50,12 @@ export function homePages(version){
     const gallery=scenes.map((row,i)=>['/'+files[i].file,row[1+en],'/'+small[i].file]);
     const platform='Windows 10 / 11 · x64';
     const labels={
+      ...icons,
       lang:en?'en':'zh-CN', title:en?'Guardians of Tianfu':'守护天府', name:en?'Guardians of ':'守护',place:en?'Tianfu':'天府',
       toggle:en?'简体中文':'English', other:en?'zh-CN':'en', url:en?'/':'/?lang=en', launch:en?'/?play=1&amp;lang=en':'/?play=1',
       get:en?'Download for PC':'PC版下载', recommend:en?'Recommended':'推荐', version,
       platform,pcSubtitle:en?platform:'性能最佳，运行稳定',
+      tap:en?'Play on TapTap':'TapTap 游玩', solo:en?'For phones · Solo only':'手机首选 · 暂限单人',
       play:en?'Play online':'网页直接玩', web:en?'In your browser':'无需安装',
       groupCode:group?'/'+group.file:'',join:en?'WeChat':'加交流群',groupTitle:en?'WeChat group':'微信交流群',
       scan:en?'Scan to join our WeChat group':'扫码加入交流群',close:en?'Close':'关闭',

@@ -1,5 +1,5 @@
 // West entrance, surviving masonry sheds and the concert hall fly tower.
-function entry(x,z,side,label){
+function entry(x,z,side){
  const C=cos(side),S=sin(side),p=(u,v)=>[x+u*C-v*S,z+v*C+u*S];
  for(const f of [-1,1]){
    block(...p(f*10.52,0),1.47,2.16,.03,8.65,clay,masonry,side);
@@ -17,19 +17,7 @@ function entry(x,z,side,label){
    const [X,Z]=p(u-.77,-.604),[A,B]=p(u+.77,-.604);
    rod([X,7.01,Z],[A,9.97,B],.107,iron)
  }
- const [U,V]=p(0,-1.1);
- for(let i=0;i<4;i++){
-   const x=(i-1.5)*4.83;
-   for(const s of [-1,1])box(...p(x+s*1.67,.51),.094,.11,6.91,10.97,iron,0,side);
-   for(const h of [7.51,9.17,10.93])box(...p(x,.52),3.43,.14,h,h+.096,iron,0,side);
-   for(let j=0;j<3;j++){
-     const [X,Z]=p(x,.893+.065*j);
-     sign('东郊记忆'[i],X,9.34,Z,3.86,3.996,j===2?0xfc4a2e:0x6a2423,side)
-   }
- }
-
- box(...p(0,-.921),8.9,.28,7.335,9.351,0x372c22,0,side);
- sign(label,U,8.35,V,6.72,1.633,cream,side+PI)
+ gateFascia(x,z,side)
 }
 function flyTower(x,z){
  const y=11.83;
@@ -57,7 +45,7 @@ function* western(){
  avenue();
  destination(146,'西大门','从建设南支路进厂，顺中央大道走到成都舞台。',
    -348,66,-335,66,8,[-364,82,7,-335,6,66,61],.22);
- unit(5,-335,66,2.2,25,(x,z)=>entry(x,z,half,'西大门'));
+ unit(5,-335,66,2.2,25,(x,z)=>entry(x,z,half));
  hall(10,-329,-8,7.6,90,16.4,'brick',[1,3],'红光电子管厂','vault',(x,z)=>{
    for(const f of [-1,1]){
      const wall=facade(x,z,7.6,90,f>0?1:3);
@@ -101,6 +89,7 @@ function* western(){
  }
  yield;
  boulevard();
+ promenade();
  yield
 }
 function streetTables(x,z,side,n){
@@ -134,7 +123,7 @@ function* northStreet(){
    for(const s of [-1,1]){
      const u=x+s*17,v=z+10.72;
      box(u,v,13.27,.28,3.56,4.96,s<0?0x752a26:0x355348);
-     sign(s<0?'小馆子':'深夜食堂',u,4.24,v+.18,7.12,1.07,lemon);
+     stencil(facade(u,v,0,0,0),0,.18,4.24,7.12,1.07,lemon,s);
      for(let j=-2;j<=2;j++){
        const k=u+2.43*j;
        drum(k,v+.44,2.72,3.42,.243,.273,0xd94228,light,8);
@@ -161,6 +150,7 @@ function* northStreet(){
  trees([[-164,-61,8.8],[-124,-62,11],[-82,-60,10.4],[-61,-61,9.4],[-35,-60,9.7],[9,-62,10.3],[32,-61,9.6],
    [64,-62,11.2],[89,-60,9.7],[104,-61,9.1],[113,-18,8.6],[117,8,9.9],[110,29,7.7],
    [77,44,8.8],[99,52,9.2,4],[122,49,8.6],[69,-37,10.2]]);
+ terraceSeats();
  yield
 }
 // Exhibit flags face visitors walking down Memory Lane. Each row of
@@ -179,8 +169,7 @@ function galleryWindows(x,z,side){
    rod([wall,9.17,v],[u-side*1.31,8.17,v],.061,iron,0,4);
    box(u,v,2.67,.081,4.177,8.11,c);
    for(const f of [-1,1]){
-     const a=f>0?0:PI;
-     sign(j%2?'3 号 仓':'创意市集',u,7.13,v+f*.068,2.18,j%2?.786:.572,cream,a);
+     discPrint(facade(u,v,0,0,f>0?0:2),0,.068,7.102,.558,accent,iron);
      trim(u,v+f*.079,2.37,7.81,.069,accent);
      trim(u,v+f*.076,2.37,4.36,.092,accent);
      for(let k=-4;k<=4;k++){
@@ -203,7 +192,7 @@ function galleryWindows(x,z,side){
    for(let k=-2;k<=2;k++)F.line(a+.253*k,.256,.147,1.948,.642+.297*cos(k*1.424+j),warm)
  }
  F.piece(0,.198,7.18,.438,4.093,5.776,iron);
- F.name(side<0?'3 号 仓':'国际艺术展览中心',0,.453,4.912,side<0?4.35:6.76,1.146,lemon)
+ stencil(F,0,.453,4.912,6.76,1.146,lemon,side)
 }
 
 // Upstairs in No. 3 shed. A central slot looks down into the market.
@@ -274,6 +263,7 @@ function* warehouse(){
    hall(id,-203+f*28,126,42,80,14.1,'gallery',[2,0,1,3],f<0?'3 号 仓':'国际艺术展览中心','vault',(x,z)=>gallery(x,z,f));
    yield
  }
+ shadeLane();
  hall(31,-142.8,110,13,60,12.36,'works',[3,2],'2 号馆','saw');
  trees([[-338,88,10],[-323,98,8.3],[-326,91,10.3],[-323,153,8.9],[-335,171,10.1],[-289,92,8.1],[-292,119,8.7],
    [-291,153,8.8],[-254,100,9.4],[-256,156,8.5],[-233,176,9.1],[-177,176,9.2],[-162,175,8.6],[-142,169,9.8]]);

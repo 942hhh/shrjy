@@ -1,15 +1,16 @@
-  function shop(F,l,u,w,h,i,y=0,k=0,n=0){
+  function shop(F,l,u,w,h,i,y=0,k=0,n=0,entry=null){
     const frameColor=[iron,0x73543e,0x465958,bronze,0x454c52][i%5],id=windows[i%windows.length];
     const high=h>6.34,a=high?1.46:1.09;
-    const o=shell(F,l,'wall',u,y+h/2,k-.23,w+.007,h,.441,391,1,2,[W,0xe6deda,0xf9ead7,0xd6e0de][i%4],1.44);
+    const o=entry===null?shell(F,l,'wall',u,y+h/2,k-.23,w+.007,h,.441,391,1,2,[W,0xe6deda,0xf9ead7,0xd6e0de][i%4],1.44):
+      retailEntrance(F,u,w,h,entry,true);
     F.trim(o,u,y+h-a*.52,k+.092,w+.008,a+.044,.512,frameColor,4);
     strip(o,F,u,y+h-.037,k+.411,w+.019,.064,.202,warm,7);
-    strip(o,F,u-w*.5+.105,y+h*.5,k+.028,.211,h,.52,alum);
+    if(!o.retailDoor||o.retailDoor.lo)strip(o,F,u-w*.5+.105,y+h*.5,k+.028,.211,h,.52,alum);
     if(n<2){
-      strip(o,F,u,y+.222,k+.004,w,.446,.521,0x4d5053);
+      if(!o.retailDoor)strip(o,F,u,y+.222,k+.004,w,.446,.521,0x4d5053);
       const logo=min(w*.737,4.927);
       strip(o,F,u,y+h-a*.55,k+.366,logo,a*.854,.097,W,id);
-      if(n===0){
+      if(n===0&&!o.retailDoor){
         const b=min(2.625,.354*w);
         strip(o,F,u,y+1.61,k+.102,b+.22,3.19,.202,iron);
         strip(o,F,u,y+1.582,k+.21,b,3.02,.104,0xa3d0e2,6);

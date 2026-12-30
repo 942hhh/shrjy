@@ -1,8 +1,6 @@
 // Surface only. Stations are in Line 1 north-to-south order. A metro portal
 // faces its own +Z. Walk toward it with player.a = -portal.rot, slightly to
 // the right of the centre rail so W alone cleanly enters its open passage.
-civicSigns[570]=['孵化园','地铁   1   9   18  号线','#02599b','#fffefa'];
-civicSigns[571]=['锦城广场','地铁   1  号线','#02599b','#fffefa'];
 const MetroMap=(()=>{
  const stops=[],bindings=[];
  const defs=[
@@ -47,6 +45,10 @@ const MetroMap=(()=>{
     const {x,z,a}=exits[0];stops.push({name,x,z,a,exits})
  }
  /* @include city/metro/south-portals.js */
+ // The entry signs and the line diagrams use the same two atlas
+ // cells. Keep 570 and 571 available for the lift and D4 room signs.
+ civicSigns[tiles[0]]=[stops[0].name,'地铁   1   9   18  号线','#02599b','#fffefa'];
+ civicSigns[tiles[1]]=[stops[1].name,'地铁   1  号线','#02599b','#fffefa'];
  // Existing stations and Jincheng exits keep their original side walls.
  // Tie signs and paving to existing breakable parts rather than adding a
  // second shelter, hidden volumes, or separate colliders in the footway.
@@ -116,7 +118,7 @@ const MetroMap=(()=>{
     if(i===1){
        band(b,roof,0,3.954,6.303,8.499,1.16,.115,0x093859,4);
        band(b,roof,-3.54,3.963,6.389,1.014,1.028,.057,white,232);
-       band(b,roof,-.32,3.964,6.39,5.117,1.038,.057,white,571);
+       band(b,roof,-.32,3.964,6.39,5.117,1.038,.057,white,tiles[i]);
        band(b,roof,3.253,3.964,6.393,1.651,1.041,.065,0x0c1c2c,4);
        keycap(b,roof,code,3.248,3.957,6.447,.114);
        band(b,roof,0,3.327,6.29,8.502,.083,.301,0xa8f6ff,7);
@@ -145,7 +147,7 @@ const MetroMap=(()=>{
        if(q.south)continue;
        const {i,x0,z0,r,code}=q;
        q.b=houses.find(b=>Math.abs(b.x-x0)<.065&&Math.abs(b.z-z0)<.065&&['station','portal','canopy'].includes(b.kind));
-       if(!q.b&&q.extra)q.b=parkMetro(x0,z0,r,570,stops[i].name+'站',code==='E2'?'':code);
+       if(!q.b&&q.extra)q.b=parkMetro(x0,z0,r,tiles[i],stops[i].name+'站',code==='E2'?'':code);
        faceDetails(q);
     }
  }

@@ -2,9 +2,22 @@
 // construction, adjacent cells with the same history share one immutable
 // chain. A query or edit materialises just that cell, in insertion order.
 class CellChains{
- constructor(){this.pages=[];this.count=0;this.previous=null;this.parent=0}
+ constructor(share=false){
+   this.pages=[];this.count=0;this.previous=null;this.parent=0;
+   if(share)this.recent=new Uint32Array(4096)
+ }
  add(head,item){
    if(this.previous!==item||this.parent!==head){
+     // A slab crosses walls, windows and earlier floors in alternating
+     // order. Equal histories need not appear in consecutive cells.
+     if(this.recent){
+       const slot=head&4095,i=this.recent[slot]-1;
+       if(i>=0){
+         const p=this.pages[i>>>13],j=i&8191;
+         if(p.items[j]===item&&p.links[j]===head)return i+1
+       }
+       this.recent[slot]=this.count+1
+     }
      const offset=this.count++&8191;
      if(!offset)this.pages.push({items:new Array(8192),links:new Uint32Array(8192)});
      const p=this.pages.at(-1);
@@ -29,7 +42,7 @@ class CellChains{
 class ContactGrid{
  constructor(){this.clear()}
  clear(){
-   this.links=new CellChains();this.building=true;
+   this.links=new CellChains(true);this.building=true;
    this.tag=new Uint32Array(8192);this.cache=[];this.open=new Map();
    this.slots=new Uint32Array(8192);this.rows=[];this.count=this.closed=0
  }
@@ -55,7 +68,7 @@ class ContactGrid{
    const i=this.slots[this.slot(key)]-1;
    if(i>=0){
      const page=this.rows[i>>>13],j=(i&8191)*2+1;
-     if(page[j]>0){page[j]=-1;this.closed--}
+     if(page[j]>0){page[j]=-page[j];this.closed--}
    }
    this.open.set(key,value);return this
  }
@@ -68,7 +81,19 @@ class ContactGrid{
    }
    return this.open.delete(key)
  }
- seal(){this.building=false}
+ seal(){this.building=false;this.links.recent=null}
+ // A light arm can overlap the cell that already owns its pole. Inspect
+ // the immutable chain without opening a private array just to check it.
+ appendOnce(key,item){
+   let id=this.head(key);
+   if(id<=0&&this.open.get(key)?.includes(item))return;
+   while(id>0){
+     const p=this.links.pages[(id-1)>>>13],k=(id-1)&8191;
+     if(p.items[k]===item)return;
+     id=p.links[k]
+   }
+   this.append(key,item)
+ }
  append(key,item){
    // Non-grid keys are never truncated into a different physical cell.
    if(!this.building||key!==(key|0)){
@@ -114,6 +139,25 @@ class ContactGrid{
    if(id<=0)return this.open.get(key);
    const result=this.links.list(id);
    this.set(key,result);return result
+ }
+ // A departing road or room can leave an otherwise unedited city cell.
+ // Restore it only when the entire chain, including order, still matches.
+ // A damaged or player-built neighbour therefore keeps its own list.
+ restore(key,list){
+   if(this.building||this.open.get(key)!==list)return;
+   const i=this.slots[this.slot(key)]-1;
+   if(i<0)return;
+   const page=this.rows[i>>>13],j=(i&8191)*2+1;
+   let id=-page[j];
+   if(id<=0)return;
+   for(let n=list.length-1;n>=0;n--){
+     if(!id)return;
+     const p=this.links.pages[(id-1)>>>13],k=(id-1)&8191;
+     if(p.items[k]!==list[n])return;
+     id=p.links[k]
+   }
+   if(id)return;
+   page[j]=-page[j];this.closed++;this.open.delete(key)
  }
  editable(){return this.open.entries()}
  *keys(){

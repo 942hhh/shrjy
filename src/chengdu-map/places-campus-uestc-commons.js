@@ -1,6 +1,26 @@
  // Survey colours and open-space furniture shared between the two sites.
  const moss=0x74984f,brickPath=0xc5b69b,loam=0x9b865e,sward=0x81a45c,teal=0x356860;
  function lawnPatch(x,z,w,d,a=0,tone=moss){patch(x,z,w,d,.041,tone,grass,a)}
+ function pave(strip,w,col,y){
+   inkWalk(strip,w);
+   // Free-standing paths share their crossings with other strips on
+   // this level. Keep a building's private apron in its own damage span.
+   if(model.capture||!model.uestc||y!==.076&&y!==.082){
+     ribbonWalk(strip,w,col,y,0xe5d9bf,.21);return
+   }
+   const layers=model.uestc.paving??=new Map();
+   if(!layers.has(y))layers.set(y,[]);
+   layers.get(y).push([strip,w,col,0xe5d9bf,.21])
+ }
+ function* paveJunctions(){
+   const site=model.uestc;
+   if(!site.paving)return;
+   for(const [y,paths] of site.paving){
+     ribbonCrossings(paths.sort((a,b)=>b[1]-a[1]),y);
+     yield
+   }
+   delete site.paving
+ }
  function path(points,w=7,col=brickPath,y=.076){
    // Separate approaches from the destructible spans. No hidden
    // paving should survive a loss of the deck above a water cut.
@@ -13,15 +33,13 @@
        const a=off/len-(span*.5-.33)/abs(len),b=off/len+(span*.5-.33)/abs(len);
        if(a<=0||b>=1)continue;
        strip.push([x+a*dx,z+a*dz]);
-       inkWalk(strip,w);
-       ribbonWalk(strip,w,col,y,0xe5d9bf,.21);
+       pave(strip,w,col,y);
        strip=[[x+b*dx,z+b*dz]];
        break
      }
      strip.push(points[i])
    }
-   inkWalk(strip,w);
-   ribbonWalk(strip,w,col,y,0xe5d9bf,.21)
+   pave(strip,w,col,y)
  }
  // Large mature trees form two golden corridors with varied silhouette.
  // All component indices stay in a single buffer span so damage has no

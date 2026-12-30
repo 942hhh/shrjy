@@ -34,6 +34,14 @@ const ItemArt=(()=>{
  skewer:wrap(line('M7 33h98',ink,8)+line('M7 33h98','#f2cc86',4)+
    Array.from({length:5},(_,i)=>circle(37+i*14,33,8.2,'#e63821')+circle(35+i*14,30,2.25,'#fffae1','none')).join(''),
    'rotate(-28 56 33)'),
+ plunger:wrap(shell('M10 28H72V38H10Q2 33 10 28Z','#c78b52')+
+   line('M11 31H65','#f7cd8f',2.4)+line('M16 35H40M49 35H62','#955731',1.6)+
+   shell('M65 26H78V40H65Z','#d23128')+
+   shell('M73 25Q80 17 91 17L96 13V53L91 49Q80 49 73 41Z','#f34631')+
+   path('M75 35Q80 42 93 41V49Q82 49 75 40Z','#ad2020')+
+   shell('M92 14Q105 6 105 33T92 52Q85 33 92 14Z','#ff5e43')+
+   path('M97 18Q102 16 102 33T97 48Q91 33 97 18Z','#711c1e')+
+   line('M78 27Q82 22 88 22M68 29H71','#ffd9af',2.6),'rotate(-13 56 33)'),
  pulse:wrap(handle(28,35)+shell('M15 15h13l4-6h13l5 6h37l9 6v13h-8v5H57l-5-4H15Z',panel)+
    path('M16 16h68l7 6v7H16Z')+path('M16 16h68l5 4H16Z',light)+
    shell('M81 22h15v8H81Z',edge,1.6)+line('M88 24h6M55 23H74',ink,3)+groove(24,20,5,5,7)+path('M58 31h26v4H58ZM30 11h12v3H30Z')+
@@ -134,6 +142,11 @@ const ItemArt=(()=>{
  art.rickshaw=shell('M6 45V11h61l13 28 12 5H6Z')+path('M13 16h19v16H13Zm25 0h22l9 16H38Z',panel)+line('M5 9h62m11 12 12 25',steel,5)+wheels(24,90,10);
  art.bumper=shell('M8 35h25l5-19h14l6 14h26l17 11v7H8Z')+line('M21 36 15 5M74 32l-5-12m-6 0h13',steel,4)+shell('M4 46h104v10H4Z',panel)+path('M80 35h8l6 5H82Z',light);
  art.tipper=shell('M3 10h60l-6 24H15ZM65 15h24l14 14v15H65Z')+path('M72 19h15l9 10H72Z',panel)+line('M18 16l6 13m10-13 4 13m12-13v13M13 39h52',steel,4)+wheels(21,84,11)+circle(47,47,11,ink,steel,2.5)+circle(47,47,5,edge);
+ art.qingjiang=shell('M5 29H69V8H74V43H5Z')+shell('M76 9H96L105 24V47H76Z')+
+   path('M80 13H94L100 25H80ZM7 43H74V48H7Z',panel)+
+   line('M7 34H68M7 39H68M11 30V42M31 30V42M50 30V42M65 30V42',steel,1.6)+
+   line('M35 46H62M10 42H18M48 42H59',light,2)+line('M38 46H46M51 46H58','#dc3d34',2.3)+
+   line('M80 30V34M99 18H106V26',ink,2.2)+path('M100 30H105V38H100Z',light)+tire(23)+tire(85);
  art.kayak=shell('M3 33Q54 19 109 33 57 54 3 33Z')+shade('M5 34h102Q56 52 5 34Z')+line('M29 57 83 7',steel,4)+path('M14 57l14-15 10 9-16 10ZM97 8 82 23l-8-9L90 3Z');
  art.raft=shell('M6 31h82l18 16-83 5Z','#ca8c4f')+line('M15 37l78-1M21 44l78-2M31 31l12 18M66 31l13 16',panel,3)+line('M20 53 79 6',steel,4)+path('M9 55 22 41l12 9-18 11Z');
  art.row=shell('M5 26h102L92 45H22Z','#d19962')+shade('M14 36h87l-9 10H23Z')+line('M16 29h79',steel,3)+line('M17 56 56 10M54 56 93 10',tint,5);

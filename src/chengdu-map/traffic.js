@@ -39,22 +39,23 @@
      if(!v){
        // A spread copies own fields only. Keep the derived centre and
        // explicitly reverse the start height and grade with the endpoints.
-       v={...s,x:s.x,z:s.z,original:s,netIndex:-1-s.netIndex,a:s.b,b:s.a,co:-s.co,si:-s.si,
+       v={...s,len:s.len,half:s.half,off:s.off,x:s.x,z:s.z,original:s,netIndex:-1-s.netIndex,a:s.b,b:s.a,co:-s.co,si:-s.si,
          x1:-s.x2,z1:-s.z2,x2:-s.x1,z2:-s.z1,y:s.b[2],dy:-s.dy,next:null,prev:null};
        mirrors.set(s,v)
      }
      return v
    }
-   function next(s){
-     const direct=s.original?reverse(s.original.prev):s.next;
+   function next(s,upstream=false){
+     const direct=upstream?(s.original?reverse(s.original.next):s.prev):s.original?reverse(s.original.prev):s.next;
      if(through(direct)&&s.co*direct.co+s.si*direct.si>.62)return direct;
-     const [x,z,y]=s.b,q=fine.get(cell(x,z));
+     const [x,z,y]=upstream?s.a:s.b,q=fine.get(cell(x,z));
      let best=null,top=.65;
      if(q)for(const raw of q.ways){
        if(raw===(s.original||s)||!through(raw))continue;
-       const v=abs(raw.a[0]-x)+abs(raw.a[1]-z)<=.24?raw:
-         abs(raw.b[0]-x)+abs(raw.b[1]-z)<=.24?reverse(raw):null;
-       if(!v||abs(v.y-y)>.35)continue;
+       const a=upstream?raw.b:raw.a,b=upstream?raw.a:raw.b;
+       const v=abs(a[0]-x)+abs(a[1]-z)<=.24?raw:
+         abs(b[0]-x)+abs(b[1]-z)<=.24?reverse(raw):null;
+       if(!v||abs((upstream?v.b[2]:v.y)-y)>.35)continue;
        const cos=s.co*v.co+s.si*v.si;
        const score=cos+(s.r.name&&s.r.name===v.r.name?.15:0)-(v.r.link?.07:0);
        if(score>top&&cos>.55){top=score;best=v}
@@ -175,22 +176,37 @@
      const d=(s.x-p.x)**2+(s.z-p.z)**2,h=s.len*.5;
      return d>(outer+h)**2||inner>h&&d<(inner-h)**2
    }
+   // Follow both streams into the same bend. Upstream is a search
+   // direction only. Cars on divided roads keep their legal lane and
+   // network id, also when the player is driving against that lane.
+   function corridor(p,r,incoming){
+     const near=fine.get(cell(p.x,p.z)),route=new Set();
+     let lane=null,best=90;
+     if(near)for(const road of near.ways){
+       if(!through(road))continue;
+       const reverseView=(road.co*p.dx+road.si*p.dz<0)!==incoming;
+       const s=reverseView?reverse(road):road;
+       if(!s||abs(s.co*p.dx+s.si*p.dz)<.46)continue;
+       const u=clamp((p.x-s.a[0])*s.co+(p.z-s.a[1])*s.si,0,s.len);
+       const d=hypot(s.a[0]+u*s.co-p.x,s.a[1]+u*s.si-p.z)+abs(p.y-s.y-s.dy*u/s.len)*3;
+       if(d<best){best=d;lane=s}
+     }
+     // A slower vehicle is overtaken from behind. A same-direction car
+     // born at the far front would just drive out of range.
+     const upstream=incoming||p.speed<(lane?.k<2?11:7);
+     for(let d=0;lane&&d<r+80&&!route.has(lane)&&route.size<80;lane=next(lane,upstream)){route.add(lane);d+=lane.len}
+     return route
+   }
    function supply(p,first,range,limit,fast=null){
      const sparse=!fast&&Online.active&&local.length<4;
-     const r=fast?p.spawn+17:range+61,choices=[];
-     const inner=first?42:sparse?82:range+5,route=new Set();
-     if(fast){
-       const near=fine.get(cell(p.x,p.z));
-       let lane=null,best=90;
-       if(near)for(const road of near.ways){
-         const s=!road.r.oneway&&road.co*p.dx+road.si*p.dz<0?reverse(road):road;
-         if(!through(s)||s.co*p.dx+s.si*p.dz<.46)continue;
-         const u=clamp((p.x-s.a[0])*s.co+(p.z-s.a[1])*s.si,0,s.len);
-         const d=hypot(s.a[0]+u*s.co-p.x,s.a[1]+u*s.si-p.z)+abs(p.y-s.y-s.dy*u/s.len)*3;
-         if(d<best){best=d;lane=s}
-       }
-       for(let d=0;lane&&d<r+80&&!route.has(lane)&&route.size<80;lane=next(lane)){route.add(lane);d+=lane.len}
-     }
+     const r=fast?p.spawn+17:range+61,choices=[],incoming=[];
+     const inner=first?42:sparse?82:range+5;
+     const cruise=!fast&&!first&&TrafficLead.cruise;
+     // At city speeds even cars behind the player can travel alongside for
+     // minutes. Count those too before the last free slots are occupied.
+     const plan=fast||cruise&&TrafficLead.demand(cruise,local,limit,null,r+30);
+     const flow=fast?p:cruise;
+     const ahead=flow&&corridor(flow,r,false),against=flow&&corridor(flow,r,true);
      for(let i=floor((p.x-r)/tileSpan)-1;i<=floor((p.x+r)/tileSpan)+1;i++)
      for(let j=floor((p.z-r)/tileSpan)-1;j<=floor((p.z+r)/tileSpan)+1;j++){
        const t=tiles.get(id(i,j));if(!t)continue;
@@ -207,16 +223,22 @@
          for(let u=5+dice()*min(39,s.len-9);u<s.len-3;u+=57.5){
            const x=s.a[0]+u*s.co-p.x,z=s.a[1]+u*s.si-p.z,dist=hypot(x,z);
            if(dist>r||dist<inner)continue;
-           if(fast&&!route.has(s)&&(TrafficLead.sector(p,x+p.x,z+p.z)<0||s.co*p.dx+s.si*p.dz<.43))continue;
-           const w=dice()+(.22*(3-s.k))+(abs(p.y-s.y-s.dy*u/s.len)<2.8?.76:0);
-           const rank=fast?(route.has(s)?6:1.4*(s.co*p.dx+s.si*p.dz))+dist/r-abs(x*p.dz-z*p.dx)*.021:0;
+           const align=flow?s.co*flow.dx+s.si*flow.dz:0;
+           const route=flow&&(ahead.has(s)||against.has(s));
+           if(fast&&!route&&(abs(align)<.43||TrafficLead.sector(flow,x+p.x,z+p.z)<0))continue;
+           const level=abs(p.y-s.y-s.dy*u/s.len);
+           const w=dice()+(.22*(3-s.k))+(level<2.8?.76:0);
+           const rank=fast?(route?6:1.4*abs(align))+dist/r-abs(x*p.dz-z*p.dx)*.021:
+             route?4:0;
            const facing=x*s.co+z*s.si;
-           const focus=!fast&&abs(x*s.si-z*s.co)<s.half+9&&abs(s.y+s.dy*u/s.len-p.y)<2.6;
-           choices.push({s,u,w:w+rank+(first||sparse?1.25*(1-dist/r):0)+(focus?1.45:0)+(!fast&&facing<0?.27:0)})
+           const focus=!fast&&abs(x*s.si-z*s.co)<s.half+9&&level<2.6;
+           const list=flow&&align<0?incoming:choices;
+           list.push({s,u,w:w+rank+(first||sparse?1.25*(1-dist/r):0)+(focus?1.45:0)+(!fast&&facing<0?.27:0)})
          }
          }
        }
      }
+     if(plan)return TrafficLead.fill(plan,choices,incoming,limit-local.length,a=>create(a.s,a.u));
      choices.sort((a,b)=>b.w-a.w);
      let spawned=0;
      for(const a of choices){
@@ -314,10 +336,8 @@
        const limit=clamp(7+budget.tier*2,7,isTouch?11:19);
        for(const fast of TrafficLead.requests){
          const upper=limit+min(13,ceil(fast.speed/9)+3);
-         let ahead=0;
-         for(const c of local)if(TrafficLead.sector(fast,c.x,c.z)>fast.range*.5&&
-           (fast.x-c.x)**2+(fast.z-c.z)**2<(fast.spawn+44)**2)ahead++;
-         if(local.length<upper&&ahead<3+ceil(fast.speed/26))supply(fast,false,fast.display+14,upper,fast)
+         const plan=local.length<upper&&TrafficLead.demand(fast,local,3+ceil(fast.speed/26),fast.range*.5,fast.spawn+44);
+         if(plan)supply(fast,false,fast.display+14,upper,plan)
        }
        if(allowed&&local.length<limit&&!TrafficLead.local)supply(p,start,range,limit);
        if(start)primed=true;

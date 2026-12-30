@@ -18,6 +18,13 @@ function lifeSend(op,extra={}){
   return true
 }
 function lifeMessage(m){
+  if(m.action==='feedbackInvite'){
+    if(m.key===life.key&&m.feedbackInvite==='new'&&!life.feedbackInvite){
+      life.feedbackInvite='new';updateLip(true);
+      if(gate==='phone'&&title==='信息')messages()
+    }
+    return
+  }
   if(m.action==='mail')return cityMail.receive(m);
   if(m.action==='read'){
     life.read|=m.read;

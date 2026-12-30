@@ -12,7 +12,7 @@ const Scenery=(()=>{
  // Some short benches deliberately leave a circulation strip along one edge.
  function orient(o,r){
    if(o.ow||!r)return;
-   const m=r.m.elements,w=hypot(m[0],m[2]),d=hypot(m[8],m[10]);
+   const m=originalElements(r),w=hypot(m[0],m[2]),d=hypot(m[8],m[10]);
    if(w<.04||d<.04||abs(m[12]-o.x)+abs(m[14]-o.z)>.045)return;
    const c=m[0]/w,s=-m[2]/w;
    if(abs(c*s)<.018)return;
@@ -20,25 +20,29 @@ const Scenery=(()=>{
    if(abs(o.w-W)+abs(o.d-D)>.09)return;
    o.ow=w;o.od=d;o.oc=c;o.os=s
  }
+ function sealFurniture(o,first=o.draw[0]){
+   furniture(o);orient(o,first);
+   return o
+ }
  function seal(){for(const _ of sealSteps()){}}
  function* sealSteps(){
    let i=0;
    for(const o of parts){
      if(++i%4096===0)yield;
      Kerbs.classify(o);
-     if(o.dead||o.streetTag||!o.draw.length)continue;
+     if(o.dead||o.streetTag||!rowCount(o))continue;
      if(o.type==='shrub'){
        if(o.gxWet||o.h<.27)continue;
        o.solid=o.lowSolid=true;
        if(!o.fracture)o.fracture='foliage'
-     }else if(o.type==='trim'&&!o.b&&!o.solid&&o.draw[0].t===52&&o.h>.4){
-       o.solid=o.lowSolid=true;o.fracture='foliage';orient(o,o.draw[0])
+     }else if(o.type==='trim'&&!o.b&&!o.solid&&readDraw(o,0).t===52&&o.h>.4){
+       o.solid=o.lowSolid=true;o.fracture='foliage';orient(o,readDraw(o,0))
      }else if(o.type==='pathLight'){
        o.solid=o.lowSolid=true;o.fracture='metal'
-     }else if(o.type==='wallInner'&&o.b&&o.solid&&o.h<=1.54&&o.draw[0].t===51&&o.draw.length>1){
-       furniture(o);orient(o,o.draw[0])
+     }else if(o.type==='wallInner'&&o.b&&o.solid&&o.h<=1.54&&readDraw(o,0).t===51&&rowCount(o)>1){
+       sealFurniture(o,readDraw(o,0))
      }else if(o.solid&&(o.type==='bench'||office.has(o.type)||o.fixture)){
-       furniture(o);orient(o,o.draw[0])
+       sealFurniture(o,readDraw(o,0))
      }else if(o.type==='bollard'||o.type==='crate'||o.type==='lamp'){
        o.lowSolid=true;o.fracture=o.type==='crate'?'wood':'metal'
      }
@@ -50,15 +54,15 @@ const Scenery=(()=>{
    o.fracture='metal';
    form(o,x,y,z,w,h,depth,color,tex,0,0,0,1,1,1,farfield);
    if(top)form(o,x,top,z,lamp,cap,lamp,0xfff5d8,7,0,0,0,1,1,1,farfield);
-   if(!o.draw.length)o.dead=true
+   if(!rowCount(o))o.dead=true
  }
  // Test the actual slats, desk tops, legs and cushions. A ray through the gap
  // below a table should still reach the object behind it. Project into each
  // orthogonal basis directly, without allocating or inverting a matrix per row.
  function ray(o,p,v,dist){
    let axis=0;
-   for(const r of o.draw){
-     const e=r.m.elements;
+   for(let i=0,n=rowCount(o);i<n;i++){
+     const r=readDraw(o,i),e=originalElements(r);
      const x=p.x-e[12],y=p.y-e[13],z=p.z-e[14];
      if(r.range&&x*x+y*y+z*z>r.range)continue;
      if(r.detail>0&&x*x+y*y+z*z>(r.detail===1?33*33:16*16))continue;
@@ -86,8 +90,8 @@ const Scenery=(()=>{
  // or outside the desk's flat top (a monitor). Test the same visible rows.
  function gap(o,p){
    let best=Infinity;
-   for(const r of o.draw){
-     const e=r.m.elements,x=p.x-e[12],y=p.y-e[13],z=p.z-e[14];
+   for(let i=0,n=rowCount(o);i<n;i++){
+     const r=readDraw(o,i),e=originalElements(r),x=p.x-e[12],y=p.y-e[13],z=p.z-e[14];
      let sum=0;
      for(let i=0;i<=8;i+=4){
        const a=e[i],b=e[i+1],c=e[i+2],l2=a*a+b*b+c*c;
@@ -137,5 +141,5 @@ const Scenery=(()=>{
    for(const r of o.draw)if(dist<=r.range)batch.add(r.k.current||r.m,r.c,r.t);
    return !o.falling
  }
- return {seal,sealSteps,furniture,ray,gap,chair,drawChair,buoy}
+ return {seal,sealSteps,sealFurniture,furniture,ray,gap,chair,drawChair,buoy}
 })();

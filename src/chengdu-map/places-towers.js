@@ -87,7 +87,7 @@
    fine(()=>{
      // Site hoarding leaves a pedestrian opening on the east side.
      for(const s of [-1,1])block(s*21,42,34,.38,0,2.93,0x294e67);
-     sign('绿地蜀峰 468',-21,1.69,42.23,14,1.64,cream);
+     sign('~shards',-21,1.69,42.23,14,1.64,cream);
      box(0,42,8.8,.45,5.1,5.86,0x294e67);
      for(const s of [-1,1])block(s*4.1,42,.48,.47,0,5.15,0x173c59);
      for(let j=-3;j<=3;j++)lampPost(j*10,47,5.5);
@@ -155,6 +155,6 @@
        block(x,z,12.08,7.04,0,y,0x384e65,pane,.26);
        box(x,z,12.31,7.33,y,y+.52,0xe3e5d9,0,.26)
      }
-     sign('成都 339',-58,11.25,117.9,23,4.2,cream,.26)
+     sign('~rays',-58,11.25,117.9,23,4.2,cream,.26)
    });
  }

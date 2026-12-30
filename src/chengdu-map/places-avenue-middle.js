@@ -19,8 +19,8 @@ function hope(){
       box(20.36*s,17.88,.14,.46,9,107,lamp,light)
     }
     box(-18.04,17.39,5.21,3.32,50,107.8,cream);
-    for(const [n,word] of Array.from('新希望大厦').entries())
-      sign(word,-20.91,102-n*3.61,17.39,2.67,2.98,0xb7402b,half);
+    for(let n=0;n<5;n++)
+      sign(n%2?'~star':'~petals',-20.91,102-n*3.61,17.39,2.67,2.98,0xb7402b,half);
     pin(12,23,109)
   })
 }
@@ -40,7 +40,7 @@ function kempinski(){
     roundWall(-2,0,34,50,5,93,102,0x594334,mirrorGlass,true);
     roundWall(-2,0,35,52,5,102,103.25,0xe5b982,light);
     roundWall(-2,0,18,41,4,103.25,109,0x473e3d,pane,true);
-    crown('凯宾斯基',-2,0,34,97.3,20,3.24)
+    crown('~petals',-2,0,34,97.3,20,3.24)
   })
 }
 function butterfly(){
@@ -125,25 +125,26 @@ function butterfly(){
 // plane and its own dark diagonal cut facing one of the three pools.
 function raffles(){
   start(21,'成都来福士广场',104.0653363,30.6340789,0,0,133,144,-.026,132,-1,663,3480);
-  stop('来福士广场','一环路与人民南路交会处。沿斜切的白色楼群进入中庭，在三面水池间抬头看天。',[-165,149,78,0,57,0,56],-62,0,.41);
+  stop('来福士广场','一环路与人民南路交会处。沿宽石阶上到三座水庭，走进白色斜切楼群的二层。',[-165,149,78,0,57,0,56],-62,0,.41);
   plaza(0xc2b9a9);
+  const step=(19-.11)/4;
   const cutTower=(x,z,w,d,h,c,flip,bridge)=>{
     section(()=>{
-      const a=w/2,b=d/2,lo=bridge?19:5.41;
-      mallInteriors.space(x,z,w+.3,d+.53,{levels:1,step:5.3,base:.11,
+      const a=w/2,b=d/2,levels=bridge?4:3,lo=.11+step*levels;
+      const side=x>40?3:flip>0?2:0;
+      mallInteriors.space(x,z,w+.3,d+.53,{levels,step,base:.11,links:[{side,gap:6.3}],
         tint:0x355268,trim:0x465764,portal:6.6,roof:0xb2b6b0});
       if(bridge){
-        block(x,z+b*.54*flip,w,d*.45,5.41,19.01,0xe1e1dc,lattice);
-        block(x+a*.58,z-b*.45*flip,w*.37,d*.5,5.41,19.01,0x567685,mirrorGlass);
+        // Keep the old diagonal braces clear of the public floors.
         for(const i of [-1,1]){
-          rod([x-a,5.31,z+i*b*.36],[x-a,19.52,z-i*b*.23],.77,silver);
-          box(x-a-.46,z+i*b*.35,1.47,1.59,5.4,19,0xeee7db)
+          rod([x-a-.51,5.31,z+i*b*.36],[x-a-.51,19.52,z-i*b*.23],.42,silver);
+          box(x-a-.58,z+i*b*.35,.71,1.59,5.4,19,0xeee7db)
         }
-        room(x-a+.26,z-b*.24*flip,12.1,7.71,d*.39,5.12);
+        room(x-a-1.57,z-b*.24*flip,12.1,2.66,d*.39,5.12);
         for(const side of [-1,1]){
           const Z=z-(b*.24+d*.161*side)*flip;
-          rod([x-a-2.9,14.6,Z],[x-a+.46,19.32,Z],.29,0xb98961,bronze);
-          rod([x-a+1.88,9.56,Z],[x-a-.26,5.3,Z],.19,silver)
+          rod([x-a-2.9,14.6,Z],[x-a-.46,19.32,Z],.29,0xb98961,bronze);
+          rod([x-a-2.18,9.56,Z],[x-a-.47,5.3,Z],.19,silver)
         }
       }
       const pts=[[-a,-b+c],[c-a,-b],[a,-b],[a,b],[-a,b]];
@@ -193,21 +194,14 @@ function raffles(){
   cutTower(43,3,25,34,93,8.41,1,false);
   cutTower(25,-43,44,39,132,14.9,-1,true);
   cutTower(-31,-42,39,41,116,12,-1,false);
-  // Shallow water lenses and three broad landing terraces.
-  for(const [x,z,r] of [[-21,9,7.7],[9,-7,9.3],[6,11,5.18]]){
-    drum(x,z,.045,.163,r+.61,r+.61,0x565757,0,14,.74);
-    ring(x,z,.185,0,r,0x398192,water,22,.74);
-    ring(x,z,.207,r,r+.34,0xffd296,light,22,.74);
-    fine(()=>{for(const side of [-1,1])drum(x+side*2.32,z,.19,1.49,.15,.049,0x55abcd,jet,6)})
-  }
-  for(let i=-3;i<=3;i++)curb(-38+i*2.57,0,.51,31);
+  segment('a14023',()=>waterGardens(.11+step));
   for(const k of [-1,1])for(let i=0;i<4;i++)tree(-55.24,k*(11.4+i*4.68),7.77+i*.46,true);
-  // Preserve the lettering atlas order while each sign has its own footing.
+  // Both freestanding light panels have their own footings.
   for(const k of [1,-1]){
     segment(k<0?'a14021':'a14022',()=>{
       block(-58,k*10,1.64,5.4,.05,3.17,0x674a3a,bronze);
-      if(k<0)sign('RAFFLES CITY',-58.92,1.68,-10,4.33,.79,0xffe9c1,half);
-      else sign('来福士',-58.92,1.98,10,4.43,1.31,0xffe9c1,half);
+      if(k<0)sign('~fold',-58.92,1.68,-10,4.33,.79,0xffe9c1,half);
+      else sign('~fold',-58.92,1.98,10,4.43,1.31,0xffe9c1,half);
     });
   }
 }
@@ -224,7 +218,7 @@ function middleAvenue(){
   residences('锦绣花园',0xdac8a1,0x844f40,3,4,25,true);
   hope();
   start(18,'锦官新城 · 西区',104.0679269,30.6210562,-78,0,138,144,-.029,86,-1);
-  stop('锦官新城','新希望路旁的住宅组团，蓝灰顶和竖向阳台环抱中庭。',[-142,126,86,0,34,0,49],-65,0,.31);
+  stop('锦官新城','新希望路旁的住宅组团，蓝灰顶和竖向阳台环抱中庭。',[-96.11,163.71,86,0,34,0,49],-65,0,.31);
   residences('锦官新城',0xd2b899,0x524d58,3,3,58);
   kempinski();butterfly();raffles()
 }

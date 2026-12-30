@@ -91,13 +91,38 @@
        // records keep their addresses and never migrate to a new campus.
        if(!archive&&typeof CDPlaces!=='undefined'&&CDPlaces.schools?.replaced?.(key))continue;
        if(!archive&&typeof EnglandQuarter!=='undefined'&&EnglandQuarter.replaced(key))continue;
+       // Recess the stair facade behind the colonnade. Translate the two
+       // ends equally so all four flats, stairs and their offsets survive.
+       // The street shop, survey anchor and conservative bounds stay put.
+       const yifu=!archive&&key==='l-54.-384.1z';
+       if(yifu){
+         const loop=rings[0];
+         for(const j of [7,8]){loop[j][0]-=10;loop[j][1]-=6.875}
+         perimeter=0;
+         for(let j=0;j<loop.length;j++){
+           const a=loop[j],b=loop[(j+1)%loop.length];
+           perimeter+=Math.hypot(b[0]-a[0],b[1]-a[1])
+         }
+       }
        const lot={x,z,w,d,h,a,co:Math.cos(a),si:Math.sin(a),key,c:swatches[variant][seed%5],
          survey:true,source,model,origin,levels,style,variant,seed,office:variant===4||variant===5,
          rings,tris,perimeter,area:perimeter*h,wallCount,outline,distance,look:-22-variant};
        if(halls?.[index])lot.hall=halls[index];
+       if(yifu){lot.yifu=lot.campusView=true;lot.look=-27}
+       // Keep both the service rooms and the active shop row behind the
+       // campus glazing. Retail parcels still need their frontage flag.
+       if(!archive&&typeof CDPlaces!=='undefined'&&CDPlaces.linyin?.retained.has(key)){
+         lot.linyin=true;lot.look=-27;
+         if(variant!==6)lot.campusView=true
+       }
+       if(!archive&&x> -2980&&x< -1120&&z> -10080&&z< -8260&&typeof CDPlaces!=='undefined'){
+         const skin=CDPlaces.yulin?.wing(lot);
+         if(skin){lot.yulin=skin;if(variant!==6)lot.campusView=true}
+       }
        if(row.postSurvey)lot.postSurvey=true;
        if(row.outer)lot.outer=true;
-       if(x>75&&x<1710&&z> -10700&&z< -9150&&typeof CDPlaces!=='undefined'&&CDPlaces.wangjiangWing){
+       if((x>75&&x<1710&&z> -10700&&z< -9150||x> -8160&&x< -6370&&z> -2590&&z< -1180)&&
+           typeof CDPlaces!=='undefined'&&CDPlaces.wangjiangWing){
          const skin=CDPlaces.wangjiangWing(lot);
          if(skin){lot.wangjiang=skin;lot.campusView=true}
        }
@@ -309,7 +334,7 @@
    }
    return faces.sort((a,b)=>b.score-a.score).slice(0,2)
  }
- function frontage(g,f,b){
+ function frontage(g,f,b,area=null){
    const {a,length,ux,uz,gap}=f;
    // Every surviving facade was already screened against 1.35+ metres
    // of street clearance. Sample the complete outer strip for extra width.
@@ -322,6 +347,15 @@
      }
    }
    const point=(u,d)=>[a[0]+ux*u+uz*d,.016+(b.seed%5)*.001,a[1]+uz*u-ux*d];
+   if(area){
+     // Split the original trapezoid so the walking strip and dark kerb
+     // meet at one edge, including on a skewed return beside a doorway.
+     const line=w-.163,m=.11*line/w;
+     const L=point(m,line),R=point(length-m,line);
+     g.quad(point(0,0),point(length,0),R,L,area.paving,-10,length*2.1,line*2.1);
+     g.quad(L,R,point(length-.11,w),point(.11,w),area.border,-10,length,.5);
+     return
+   }
    const tint=b.variant<3?[0xbfb59f,0xb1aa9b,0xc5bba9][b.seed%3]:0xbec0bb;
    g.quad(point(0,0),point(length,0),point(length-.11,w),point(.11,w),tint,-10,length*3.2,w*3.2)
  }
@@ -437,8 +471,8 @@
      [[0xd1b699,0xc2ae9e,0xc6b293],[0x929797,0xa7aead,0x919ba6]],
      [[0xb0bac2,0xa7b0b2,0xb2bfc6],[0xbc997d,0xc2ad96,0xb59a87]]
    ].map((row,kind)=>row.map((paints,cut)=>({kind,cut,paints})));
-   function pick(b,walk=0){
-     if(b.hall||b.wangjiang||b.residence||b.shunjiang||b.town||b.campusView||
+   function pick(b,walk=0,view=OldCourts.ringView(b)){
+     if(b.hall||b.wangjiang||b.yulin||b.residence||b.shunjiang||b.town||b.campusView||
         b.factory||b.cottage||b.timesMall||b.variant===8)return null;
      const {x,z}=b.relocated||b;
      let n=Math.imul(Math.floor(x/212),73856093)^Math.imul(Math.floor(z/212),19349663);
@@ -457,7 +491,7 @@
        }
      }else if(k<=2&&b.h<27&&(x-8680)**2+(z+29720)**2<136**2)cut=k===2?0:1;
      else if(k===6&&max(b.w,b.d)>32&&(x+140)**2+(z+23780)**2<126**2)cut=1;
-     return sets[k][cut]
+     return view?RingFronts.finish(view,sets[k],cut,n,b.seed):sets[k][cut]
    }
    // Negative fractional part marks an ordinary finish. The seed fits
    // into eight bits, separated from each profile edge by a guard band.
@@ -469,15 +503,19 @@
  })();
  function measuredBlock(g,b,lod){
    const loops=b.outline(),{h,levels,variant,seed}=b;
-   const home=OldHomes.select(b),skin=InfillFronts.pick(b),stamp=InfillFronts.tag(skin,seed);
-   const paint=b.town?[0xe3dbc3,0xd7cfbb,0xdeddd4,0xcfc5b1,0xe1d1bc][seed%5]:skin?skin.paints[seed%3]:b.wangjiang?.paint??(b.hall===2?0xc9aa83:home?OldHomes.tint(home):b.c);
+   const view=OldCourts.ringView(b);
+   const neighbourhood=TongrenFronts.area(b)||HaichangFronts.area(b)||XinchuanFronts.area(b)||(!view&&SouthFronts.area(b));
+   const home=OldHomes.select(b),skin=InfillFronts.pick(b,0,view),stamp=InfillFronts.tag(skin,seed);
+   const paint=neighbourhood?neighbourhood.paints[seed%neighbourhood.paints.length]:
+     b.town?[0xe3dbc3,0xd7cfbb,0xdeddd4,0xcfc5b1,0xe1d1bc][seed%5]:skin?skin.paints[seed%3]:b.wangjiang?.paint??b.yulin?.paint??(b.hall===2?0xc9aa83:home?OldHomes.tint(home):b.c);
    const market=b.hall===2||b.hall===3;
-   const roof=b.town?[0x48545a,0x4b5058,0x535352][seed%3]:b.shunjiang?[0xb2543b,0xbc614b,0xac523e,0x9e4834,0x964533][seed%5]:market?0x4a5253:variant===7?0x8a9fa9:variant===0&&levels<=3?0x986c58:
+   const roof=neighbourhood?neighbourhood.roof:
+     b.town?[0x48545a,0x4b5058,0x535352][seed%3]:b.shunjiang?[0xb2543b,0xbc614b,0xac523e,0x9e4834,0x964533][seed%5]:market?0x4a5253:variant===7?0x8a9fa9:variant===0&&levels<=3?0x986c58:
      variant<3?0x8e8981:variant===8?0x827f77:0xa6aaa6;
    const top=p=>[p[0],h,p[1]],ground=p=>[p[0],0,p[1]];
    const fronts=lod===3?streetSides(loops[0],home?b:null):[];
    OldCourts.pave(g,b,loops,lod);
-   for(const f of fronts)frontage(g,f,b);
+   for(const f of fronts)frontage(g,f,b,neighbourhood||skin?.area);
    b.begin=g.xyz.length;
    const wallIndex=g.index.length,module=b.office?2.28:variant===7?5.66:3.35;
    if(lod===3&&variant<=3)b.walkWall=wallIndex;
@@ -486,7 +524,7 @@
        const p=loop[k],q=loop[(k+1)%loop.length];
        const width=hypot(q[0]-p[0],q[1]-p[1]),bays=max(1,round(width/module));
        const front=loop===loops[0]&&fronts.some(f=>f.i===k);
-       const style=b.look-(home?20:0)-(front?10:0)+stamp;
+       const style=b.look-(home&&!b.yifu&&!b.linyin?20:0)-(front?10:0)+stamp;
        // RubbleNet cuts the first wallCount quads into falling panels.
        g.quad(ground(q),ground(p),top(p),top(q),paint,style,bays,levels)
      }
@@ -521,11 +559,17 @@
      return
    }
    if(b.wangjiang)b.wangjiang.draw(g,b,loops[0],lod);
+   if(b.yulin)b.yulin.draw(g,b,loops[0],lod);
    if(b.residence){
      ResidenceFronts.relief(g,b,loops[0],lod);
      if(!fronts.length)return
    }
+   // This trim follows the original wall and roof range through cuts,
+   // collapse and repair, without taking the first quads used by doors.
+   if(view&&skin?.area)RingFronts.relief(g,b,view,skin.area,loops[0],lod,fronts,home);
+   if(neighbourhood&&(neighbourhood.relief||TongrenFronts.relief)(g,b,lod,fronts,neighbourhood))return;
    if(!fronts.length||h<3.65||variant===8)return;
+   const deckFace=view?.face===fronts[0].i;
    // Profile returns cast real shadows. Keep details within the surveyed
    // street setback and above the walker's head, with no raised floor.
    const {length:longest,mx,mz,ux,uz}=fronts[0];
@@ -566,12 +610,12 @@
      return
    }
    if(variant<3){
-     ledge(0,h-.29,longest+.16,.24,.36,variant===0?0x845944:0x9d9d94);
+     if(!deckFace)ledge(0,h-.29,longest+.16,.24,.36,variant===0?0x845944:0x9d9d94);
      const palette=[0x397c72,0x637d72,0xb45639,0xb07343,0x547686,0x9b4e3e,0x995437];
      const n=min(count,1+seed%3),j=(seed>>>3)%(count-n+1);
      canopy(j,n,palette[seed%7]);
      if(count>5&&j>1)canopy(0,2,palette[(seed+4)%7]);
-     if(!home&&levels>2&&bay>2.5){
+     if(!deckFace&&!home&&levels>2&&bay>2.5){
        const u=((seed%count)+.5)*bay-longest*.5;
        for(let f=1;f<min(levels,4);f++){
          const y=(f+.221)*storey;
@@ -580,7 +624,7 @@
      }
    }else if(variant===3){
      ledge(0,min(3.19,h*.9),min(longest*.86,7.09),.28,.65,0x72655c);
-     if(!b.residence&&levels>7&&longest>13){
+     if(!deckFace&&!b.residence&&levels>7&&longest>13){
        for(const side of [-1,1]){
          const u=side*longest*.357;
          g.quad(P(u+.31,3.55,.146),P(u-.31,3.55,.146),P(u-.31,h,.146),P(u+.31,h,.146),0xa99983);
@@ -612,6 +656,7 @@
      ledge(0,min(4.13,h*.86),min(11.43,longest*.67),.18,.57,0x557784)
    }else{
      ledge(0,min(4.19,h*.87),min(24,longest*.81),.35,.76,variant===4?0x98aeb4:0xddd5bd);
+     if(deckFace)return;
      if(h>28)ledge(0,h-.93,longest+.26,.89,.22,variant===4?0xb69a77:0xdadee0);
      if(variant===4&&longest>14&&h>12)for(const i of [1,count-1]){
        const u=i*bay-longest*.5;

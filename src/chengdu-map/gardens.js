@@ -96,6 +96,7 @@
    }
  }
  function gardensAt(g,t,level){
+   if(t.pockets)PocketGardens.draw(g,t,level);
    const waterBlock=abs(t.x+2410)<431&&abs(t.z+1900)<528;
    const parks=gardens.filter(q=>abs(q[0]-t.x)<q[2]+234&&abs(q[1]-t.z)<q[3]+234);
    const dayuan=abs(t.x+2447)<534&&abs(t.z+981)<460;
@@ -110,7 +111,7 @@
    for(let i=0;i<n;i++)for(let j=0;j<n;j++){
      const x=tileSpan*t.i+(i+.24+rnd()*.52)*b,z=tileSpan*t.j+(j+.24+rnd()*.52)*b;
      const mixSeed=rnd(),u=rnd(),v=rnd(),q=fine.get(cell(x,z));
-     if(tianfuYardArea(x,z,5.5))continue;
+     if(tianfuYardArea(x,z,5.5)||PocketGardens.at(x,z,2))continue;
      if(!q&&!hasPark&&!t.shore||x>21440||!CDTerrain.plain(x,z)||x>west-31&&x<east+31&&z>north-31&&z<coast+30)continue;
      const street=waterBlock&&x> -2588&&x< -2260&&z> -2152&&z< -1736;
      if((street||dayuan)&&waterStreetProps.some(([u,v])=>(x-u)**2+(z-v)**2<35))continue;

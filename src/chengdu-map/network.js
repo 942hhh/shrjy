@@ -50,12 +50,14 @@
    return q[key]
  }
  function visit(x,z,w,h,fn,segment,embedded){
+   if(segment&&fine.span)return fine.span(floor((x-w)/step),floor((x+w)/step),
+     floor((z-h)/step),floor((z+h)/step),segment,embedded);
    for(let i=floor((x-w)/step),e=floor((x+w)/step);i<=e;i++)
     for(let j=floor((z-h)/step),f=floor((z+h)/step);j<=f;j++){
      const key=id(i,j);
      if(segment){fine.add(key,segment,embedded);continue}
      let q=fine.get(key);if(!q)fine.set(key,q={ways:vacantCellList,water:vacantCellList,piers:vacantCellList,lots:vacantCellList});
-     fn(q)
+     fn(q,key)
     }
  }
  function tile(x,z){
@@ -209,7 +211,8 @@
  // them from the final endpoints, including clipped and reversed spans.
  // Most side vectors also follow directly from the adjoining centre lines.
  // Keep explicit vectors only at fitted edges, tapers and irregular joins.
- const compactMitres=!!globalThis.parkMemorySaver;
+ const mobileRoads=!!globalThis.parkMobileDevice;
+ const compactMitres=mobileRoads||!!globalThis.parkMemorySaver;
  let joined=false;
  function mitreFactor(a,b){return max(.73,1+a.co*b.co+a.si*b.si)}
  function mitreX(a,b){return -(a.si+b.si)/mitreFactor(a,b)}
@@ -217,10 +220,21 @@
  function fixedSide(s,key,value){
    Object.defineProperty(s,key,{value,writable:true,enumerable:true,configurable:true})
  }
+ // Keep segment identity in the route graph, wire protocol and spatial
+ // index. On a phone, five numbers per segment would occupy nearly
+ // two million JS heap slots. Use exact doubles in pages instead.
+ // A source slot never moves, even when Xinmu's wire order is reversed.
+ const roadMetrics=[];
  class RoadSegment{
    constructor(r,k,a,b,len,inside,co,si,off,half){
-     this.r=r;this.k=k;this.a=a;this.b=b;this.len=len;this.inside=inside;
-     this.co=co;this.si=si;this.off=off;this.half=half;
+     this.r=r;this.k=k;this.a=a;this.b=b;this.inside=inside;
+     if(mobileRoads){
+       const n=this.metric=segments.length,i=(n&8191)*5;
+       const values=roadMetrics[n>>>13]??=new Float64Array(8192*5);
+       values[i]=len;values[i+1]=co;values[i+2]=si;values[i+3]=off;values[i+4]=half
+     }else{
+       this.len=len;this.co=co;this.si=si;this.off=off;this.half=half
+     }
      if(!compactMitres){this.x1=-si;this.z1=co;this.x2=-si;this.z2=co}
      this.prev=null;this.next=null;this.j0=false;this.j1=false;
      this.piers=null;this.netIndex=segments.length
@@ -240,9 +254,22 @@
    set x2(v){fixedSide(this,'x2',v)}
    set z2(v){fixedSide(this,'z2',v)}
  }
- const CitySegment=compactMitres?LightRoadSegment:RoadSegment;
+ class MobileRoadSegment extends LightRoadSegment{
+   get len(){return roadMetrics[this.metric>>>13][(this.metric&8191)*5]}
+   get co(){return roadMetrics[this.metric>>>13][(this.metric&8191)*5+1]}
+   get si(){return roadMetrics[this.metric>>>13][(this.metric&8191)*5+2]}
+   get off(){return roadMetrics[this.metric>>>13][(this.metric&8191)*5+3]}
+   get half(){return roadMetrics[this.metric>>>13][(this.metric&8191)*5+4]}
+   // The city edge survey tightens a handful of fitted sections later.
+   set half(v){fixedSide(this,'half',v)}
+ }
+ const CitySegment=mobileRoads?MobileRoadSegment:compactMitres?LightRoadSegment:RoadSegment;
  function connect(r,river){
    if(!river&&r.id===43720)r={...r,legacyName:r.name,name:'新兴联络路'};
+   // The two branches meet at different points on the opposite lanes.
+   // Keep their names north of the fork and label only the common section.
+   if(!river&&r.outer&&r.name==='成德大道'&&(r.id===84466||r.id===95850||r.id===86385))
+     r={...r,legacyName:r.name,name:'北星大道'};
    if(!river)r=tianfuProfile(r);
    if(!river&&(r.id===16419||r.id===16458))r={...r,lanes:2,width:6.48};
    const k=river?-1:grade(r);
@@ -346,7 +373,7 @@
      if(k>=0&&k<=3)axes.push(s);
      const m=half*1.5+5;
      const embedded=inside||a.tip||b.tip;
-     if(fine.add)visit(x,z,abs(dx)*.5+m,abs(dz)*.5+m,null,s,embedded);
+     if(fine.span||fine.add)visit(x,z,abs(dx)*.5+m,abs(dz)*.5+m,null,s,embedded);
      else visit(x,z,abs(dx)*.5+m,abs(dz)*.5+m,v=>{cellList(v,river?'water':'ways').push(s);if(embedded)v.embedded=true});
    }
    for(let i=1;i<road.length;i++){

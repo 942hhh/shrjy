@@ -19,6 +19,7 @@ const StreetPlay=(()=>{
  /* @include gameplay/street-play/quay-life.js */
  /* @include gameplay/street-play/quay-terrace.js */
  /* @include gameplay/street-play/quay-drift.js */
+ /* @include gameplay/street-play/river-lamp.js */
  if(typeof DanceHall!=='undefined')DanceHall.wire(register,onReady);
  if(typeof Tennis!=='undefined')Tennis.badminton?.wire(register,onReady);
  return {reset,tick,draw,paint,active,down,up,tap,key,sceneKeys,nativeAction,nativeStop,cancel,site,held,reserved,hands,pose,forPeople,exitMini,

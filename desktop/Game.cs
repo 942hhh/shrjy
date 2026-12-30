@@ -27,6 +27,9 @@ namespace ChengduPark {
         Package package;
         string displayed,notice;
         bool closing,resume,fullscreen;
+        bool triedGraphics;
+        string graphicsSource;
+        long driverLost;
         Rectangle window;
         FormWindowState state;
         ulong navigation;
@@ -94,7 +97,16 @@ namespace ChengduPark {
                     if(a.NavigationId==navigation && (!a.IsSuccess || a.HttpStatusCode>=400) && !closing)Fallback();
                 };
                 web.WebMessageReceived+=Message;
-                web.ProcessFailed+=(s,a)=>ReleaseMouse(true);
+                web.ProcessFailed+=(s,a)=>{
+                    ReleaseMouse(true);
+                    if(a.ProcessFailedKind==CoreWebView2ProcessFailedKind.GpuProcessExited &&
+                       !closing && !triedGraphics && displayed!=null && displayed==package.Identity) {
+                        driverLost=System.Diagnostics.Stopwatch.GetTimestamp();
+                        try{Send("graphics:lost");}
+                        catch(COMException){driverLost=0;}
+                        catch(InvalidOperationException){driverLost=0;}
+                    }
+                };
                 web.AddWebResourceRequestedFilter(Local+"*",CoreWebView2WebResourceContext.All);
                 var root=site.GetLeftPart(UriPartial.Authority);
                 web.AddWebResourceRequestedFilter(root+"/city-*",CoreWebView2WebResourceContext.All);
@@ -146,6 +158,8 @@ namespace ChengduPark {
             Uri uri;
             if(!Uri.TryCreate(e.Uri,UriKind.Absolute,out uri) || uri.AbsolutePath!="/" ||
                !(Same(uri,site)||Same(uri,Local))){e.Cancel=true;return;}
+            driverLost=0;
+            if(graphicsSource!=e.Uri || displayed==null)graphicsSource=null;
             ReleaseMouse(false);Cancel();navigation=e.NavigationId;displayed=null;memory.Stop();startup.Stop();
             if(Same(uri,site))startup.Start();
         }
@@ -185,18 +199,37 @@ namespace ChengduPark {
             if(value.StartsWith("ready:",StringComparison.Ordinal) && displayed==null) {
                 startup.Stop();displayed=value.Substring(6);
                 memory.Start();ReportMemory();ReportDisplay();
-                if(resume && Same(from,site) && displayed==package.Identity)Send("resume");
+                bool safe=graphicsSource==e.Source && displayed==package.Identity;
+                graphicsSource=null;
+                if(safe)Send("graphics:solo");
+                else if(resume && Same(from,site) && displayed==package.Identity)Send("resume");
                 else if(displayed!=package.Identity)Send("new");
                 else if(notice!=null)Send(notice);
                 notice=null;resume=false;
                 if(!diagnostic && ContainsFocus)controller.MoveFocus(CoreWebView2MoveFocusReason.Programmatic);
             } else if(value=="cancel")Cancel();
+            else if(value=="graphics:solo-lost" && displayed!=null)TrySoloGraphics();
+            else if(value=="graphics:reload" && displayed!=null) {
+                Cancel();resume=false;
+                web.Reload();
+            }
             else if(displayed!=null && (value=="display:full" || value=="display:window")) {
                 if(fullscreen!=(value=="display:full"))Toggle();else ReportDisplay();
             }
             else if(displayed!=null && value.StartsWith("mouse:",StringComparison.Ordinal))MouseMessage(value);
             else if((value=="online" || value=="update" || value=="refresh") && displayed!=null && checking==null)
                 CheckEntry(value,Same(from,site));
+        }
+        // Only a recent GPU-process exit and a still-pending solo first
+        // frame may request one same-document-address restart per window.
+        void TrySoloGraphics() {
+            if(closing || triedGraphics || checking!=null || displayed!=package.Identity ||
+               resume || driverLost==0 || System.Diagnostics.Stopwatch.GetTimestamp()-driverLost>
+                  2*System.Diagnostics.Stopwatch.Frequency)return;
+            triedGraphics=true;
+            try{graphicsSource=web.Source;web.Navigate(graphicsSource);}
+            catch(COMException){graphicsSource=null;}
+            catch(InvalidOperationException){graphicsSource=null;}
         }
         void Cancel() {
             if(checking!=null){var old=checking;checking=null;old.Cancel();}

@@ -26,8 +26,8 @@
 }
 @media(orientation:portrait) and (max-width:620px){
  /* Keep the places list visible even with all category filters available. */
- body:has(#hud.touch) #sheet.map #atlasGuide:not(.foodMode) #mapKinds{
-   max-height:clamp(66px,calc(60dvh - 236px),228px);overflow-y:auto;touch-action:pan-y;
+ #sheet.map #atlasGuide:not(.foodMode) #mapKinds{
+   max-height:clamp(66px,calc(60dvh - 212px - var(--map-bottom)),228px);overflow-y:auto;touch-action:pan-y;
    overscroll-behavior:contain;scrollbar-width:thin
  }
  body:has(#hud.touch) #sheet.pack{

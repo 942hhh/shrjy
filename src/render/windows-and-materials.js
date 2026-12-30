@@ -268,7 +268,7 @@ void main(){
        if((q.x< -32.365&&q.x> -47.53&&abs(q.y+27.45)<3.34)||
          (abs(q.x+19.7)<2.56&&abs(q.y)>9.14&&abs(q.y)<15.86))discard;
     }
-    if(${globalThis.parkMobileDevice?'mod(floor(texture2D(channelMask,p).r*255.+.5),128.)>=64.':'texture2D(channelMask,p).g>.501'})discard;
+    if(mod(floor(texture2D(channelMask,p).r*255.+.5),128.)>=64.)discard;
     vec3 paint=groundInk(at,p,dx,dy);
     al.rgb=panelPrism||abs(n.y)>.1?finishGround(paint,at,abs(dx)+abs(dy)):vec3(.42,.35,.29);
     if(n.y>.9){
@@ -305,9 +305,17 @@ void main(){
     float lines=id<128.?8.:23.;
     vec2 off=vec2(mod(num,rows),(lines-1.)-floor(num/rows));
     vec2 inv=1./vec2(rows,lines),p=(off+fract(uv)*.987+.0065)*inv;
-    float filterWidth=(id<80.||id==184.||id==185.||id==399.||id==400.)?1.24:.985;
+    float filterWidth=id==492.?1.37:(id<80.||id==184.||id==185.||id==399.||id==400.)?1.24:.985;
     vec2 dx=dFdx(uv)*inv*filterWidth,dy=dFdy(uv)*inv*filterWidth;
     al=id<128.?textureGrad(facadeMap,p,dx,dy):textureGrad(extraMap,p,dx,dy);
+    if(id==492.){
+      // A branching screen fills each bay. Fade its subpixel wires into
+      // the average pane before they shimmer or pick up adjacent tiles.
+      vec2 pixel=(abs(dx)+abs(dy))/inv/filterWidth*vec2(6.,4.);
+      float span=max(pixel.x,pixel.y);
+      float coverage=.26*smoothstep(.014,.079,span)+.74*smoothstep(.16,.51,span);
+      al=mix(al,vec4(.527,.615,.66,.844),coverage);
+    }
     if(abs(n.y)>.78&&id<80.)al=vec4(.51,.596,.64,1.);
  }
 
@@ -364,7 +372,7 @@ void main(){
    c=mix(c,reflection*(.69+.31*sh),f*(.34+.66*wet)*(id==61.?1.-.977*smoothstep(.015,.087,al.g-min(al.b,al.r)):id<1.5?1.:.43));
    c+=ripple*vec3(.18,.201,.221)*(.43+.57*cycle.x);
    c+=mix(vec3(.465,.64,.997),vec3(1.,.78,.42),cycle.x)*glint*sh*(.024+film*(.22+wet*.45))*(id==61.?1.-.996*smoothstep(.008,.064,al.g-min(al.b,al.r)):1.)+lam*(.019+film*(.6*wet*wet+.061))*pow(1.-nv,2.);
- }else if((id>=8.&&id<=23.&&al.a<.93)||id==6.||(((id>=62.&&id<80.)||id==145.||id==146.||id==362.||id==363.||id==364.||id==381.||id==399.||id==400.||id==407.||id==412.||id==413.||id==436.||id==437.||id==453.||id==454.||id==455.||(id>=390.&&id<=393.)||(id>=180.&&id<=187.&&id!=181.))&&al.a<.97)){
+ }else if((id>=8.&&id<=23.&&al.a<.93)||id==6.||(((id>=62.&&id<80.)||id==145.||id==146.||id==362.||id==363.||id==364.||id==381.||id==399.||id==400.||id==407.||id==412.||id==413.||id==436.||id==437.||id==453.||id==454.||id==455.||id==492.||(id>=390.&&id<=393.)||(id>=180.&&id<=187.&&id!=181.))&&al.a<.97)){
    vec3 wall=c;
    float glass=id==6.?1.:1.-smoothstep(.77,.93,al.a-(id>=8.&&id<=23.?0.:.04));
    float l=smoothstep(-.16,.6,ref.y);
@@ -378,7 +386,7 @@ void main(){
    sk=mix(sk,vec3(.92,.54,.293),cycle.y*max(dot(ref,solar),0.)*.81);
    sk*=mix(vec3(.181,.276,.472),vec3(1.),cycle.x);
    c=mix(c,sk,clamp(.23+.39*k+.15*l,0.,.79))+.36*vec3(1.,.84,.56)*glint;
-   if(((id>=62.&&id<80.)||id==145.||id==146.||id==362.||id==363.||id==364.||id==381.||id==399.||id==400.||id==407.||id==412.||id==413.||id==436.||id==437.||id==453.||id==454.||id==455.||(id>=390.&&id<=393.)||(id>=180.&&id<=187.&&id!=181.))){c*=.93+.085*smoothstep(0.,32.,pos.y);c+=.09*pow(1.-nv,2.)+vec3(.08,.055,.013)*step(.76,hash(floor(pos.xz*.39)+floor(pos.y*.45)))*.26;}if(id==6.){c*=.78+.33*st.y;c+=.126*smoothstep(.72,.82,st.y)+.075*smoothstep(.01,.025,abs(st.x+.48*st.y-.77))+.036*abs(sin(pos.y*15.));}
+   if(((id>=62.&&id<80.)||id==145.||id==146.||id==362.||id==363.||id==364.||id==381.||id==399.||id==400.||id==407.||id==412.||id==413.||id==436.||id==437.||id==453.||id==454.||id==455.||id==492.||(id>=390.&&id<=393.)||(id>=180.&&id<=187.&&id!=181.))){c*=.93+.085*smoothstep(0.,32.,pos.y);c+=.09*pow(1.-nv,2.)+vec3(.08,.055,.013)*step(.76,hash(floor(pos.xz*.39)+floor(pos.y*.45)))*.26;}if(id==6.){c*=.78+.33*st.y;c+=.126*smoothstep(.72,.82,st.y)+.075*smoothstep(.01,.025,abs(st.x+.48*st.y-.77))+.036*abs(sin(pos.y*15.));}
    if(meta.x>=468.&&meta.x<470.){
      bool news=meta.x>=469.;
      vec2 grid=uv*vec2(news?7.:9.,4.);
@@ -529,7 +537,7 @@ void main(){
  }else if(id==5.||id==4.){
    c+=vec3(.17,.192,.21)*pow(1.-nv,3.)+sh*glint*.62;
    if(abs(n.y)<.3&&id==5.){c*=.91+.14*st.y;c+=.081*smoothstep(.895,.956,st.y);}
- }else if(id>=80.&&id<260.||id>=300.&&(id<362.||id>364.)&&id!=381.&&id!=399.&&id!=400.&&id!=401.&&id!=407.&&id!=412.&&id!=413.&&id!=436.&&id!=437.&&id!=453.&&id!=454.&&id!=455.&&id!=456.&&id!=375.&&id!=376.&&(id<390.||id>393.)){c=mix(c,base,(id>=128.&&id<=154.?mix(.73,.56,cycle.x):.56));}else if(id>=24.&&id<48.){c=mix(c,base,.26);}
+ }else if(id>=80.&&id<260.||id>=300.&&(id<362.||id>364.)&&id!=381.&&id!=399.&&id!=400.&&id!=401.&&id!=407.&&id!=412.&&id!=413.&&id!=436.&&id!=437.&&id!=453.&&id!=454.&&id!=455.&&id!=492.&&id!=456.&&id!=375.&&id!=376.&&(id<390.||id>393.)){c=mix(c,base,(id>=128.&&id<=154.?mix(.73,.56,cycle.x):.56));}else if(id>=24.&&id<48.){c=mix(c,base,.26);}
  if(id==52.&&dist<189.){
     // Break sheets of uniform green into flat clusters, avoiding sparkle at distance.
     vec2 p=pos.xz+vec2(.714,-.894)*pos.y;

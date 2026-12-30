@@ -2,7 +2,7 @@
   // fixed 2 m city grid. Coordinates below are already in the world frame.
   const southDrives=[
     [[-567,1767],[-610,1767],[-617,1769],[-622,1774],[-624,1782],[-624,1793],
-      [-622,1801],[-617,1806],[-610,1808],[-567,1808]],
+      [-622,1801],[-617,1806],[-610,1808],[-584,1808],[-567,1805.4]],
     [[-610,1767],[-603,1769],[-598,1774],[-596,1782],[-596,1793],[-598,1801],[-603,1806],[-610,1808]]
   ];
   const parkWays=[
@@ -14,96 +14,129 @@
     [[-732,1858],[-720,1844],[-716,1823],[-719,1804],[-729,1778]],
     [[-611,1847],[-592,1825],[-577,1820]]
   ];
+  // The east-west walk crosses two branches of the existing approach.
+  // Keep the middle of both paths clear, including the new return points.
+  function meadowLoop(){
+    const points=[[-685,1787.5],[-688,1772],[-682,1757],[-671,1748],[-653,1745],[-641,1750],
+      [-635,1760],[-633,1787.5],[-638,1801],[-653,1805.5],[-672,1804.7],[-682,1799]];
+    const ring=[],n=points.length;
+    for(let i=0;i<n;i++){
+      const p=points[(i+n-1)%n],q=points[i],a=points[(i+1)%n],b=points[(i+2)%n];
+      for(let j=0;j<7;j++){
+        const t=j/7,s=1-t;
+        ring.push(q.map((v,k)=>v*s*s*(1+2*t)+a[k]*t*t*(1+2*s)+
+          (a[k]-p[k])*.5*t*s*s-(b[k]-v)*.5*t*t*s))
+      }
+    }
+    return [...ring,ring[0]]
+  }
+  const meadowWays=[
+    [[-729,1778],[-709,1781],[-687,1787.5],[-653,1787.5],[-567,1787.5]],
+    [[-652,1722],[-653,1731],[-653,1740],[-653,1805.5]],
+    meadowLoop(),[[-686,1765.4],[-653,1765.4]],
+    // Cross at the high span. The southbound trail stays beneath the
+    // bridge while the busier crossing at its low end stays on the deck.
+    [[-682,1799],[-691,1803],[-696.5,1809],[-696.5,1833],[-700,1838],[-709,1841],[-719,1840]]
+  ];
+  const meadowSeats=[[-667,1783.5,0],[-645,1791.5,PI],[-648.9,1764,-HPI],
+    [-657.1,1796.9,HPI],[-674,1761.4,0],[-610,1783.6,0],[-580.2,1791.5,PI]];
+  function meadowSurface(g,radar){
+    function oval(x,z,w,d,c,a=0){
+      g.beginPath();g.ellipse(x,z,w,d,a,0,TAU);g.fillStyle=c;g.fill()
+    }
+    if(!radar){
+      for(const [x,z,w,d,a] of [[-682,1769,19,11,-.67],[-669,1797,13,10,.48],[-641,1767,18,12,1.4],
+        [-643,1799,9,10,.16],[-675,1838,17,8,.1],[-607,1786,8.2,16,.16],[-585,1790,11,13,.34]]){
+        oval(x,z,w,d,'#728f55',a);
+        oval(x+2,z,w*.74,d*.78,'#89a954',a-.53)
+      }
+    }
+    for(const [i,p] of meadowWays.entries()){
+      const w=[4.6,3.7,2.54,2.62,3.62][i];
+      cityStroke(g,p,radar?'#907761':i>1?'#ac8e6a':'#968778',w+.59);
+      if(!radar)cityStroke(g,p,i>1?'#e4c897':'#dfd0b3',w)
+    }
+    if(!radar){
+      for(const [x,z,a] of meadowSeats){
+        oval(x+sin(a),z+cos(a),5.91,3.02,'#ac9071',-a);
+        oval(x+sin(a),z+cos(a),5.61,2.74,'#d8bd97',-a)
+      }
+      // Flat inlaid petals in the round paving, in the road canvas itself.
+      const x=-653,z=1787.5;
+      oval(x,z,6.86,6.86,'#96755b');oval(x,z,6.47,6.47,'#debd8d');
+      oval(x,z,5.82,5.82,'#ece1c6');
+      for(let i=0;i<10;i++){
+        const a=TAU*i/10;
+        oval(x+cos(a)*3.63,z+sin(a)*3.63,1.84,.71,i%2?'#9a6854':'#b9905e',a+.33)
+      }
+      oval(x,z,2,2,'#a76952');oval(x,z,1.58,1.58,'#ffdf97')
+    }
+    for(const line of southDrives)cityStroke(g,line,radar?'#777775':'#ebe6d5',8.5);
+    if(!radar)for(const line of southDrives)cityStroke(g,line,'#666a6b',7.5)
+  }
   plantYard(52,...refPixel(52,-884,1697),...refPixel(52,-562,1879),({g,radar})=>{
     cityStroke(g,[[-875,1706],[-577,1706],[-573,1878],[-737,1878],[-797,1808]],radar?'#365746':'#7d9d63',0,true);
     for(const [i,p] of parkWays.entries()){
       cityStroke(g,p,radar?'#706f5b':'#b39e89',i===0?6.7:4.2);
       if(!radar)cityStroke(g,p,i?'#e3d6ba':'#d2c4ae',i===0?5.9:3.5)
     }
-    yard(g,-657,1787,78,102,radar?'#62686a':'#bab7ab',.023);
-    yard(g,-605,1788,61,52,radar?'#606566':'#c6c1ae',.023);
-    for(const line of southDrives){
-      cityStroke(g,line,radar?'#777775':'#ebe6d5',8.5);
-      if(!radar)cityStroke(g,line,'#666a6b',7.5)
-    }
-    if(!radar){
-      for(let j=0;j<11;j++){
-        const z=1743+j*8.7;
-        yard(g,-632,z,10,.12,'#958f85')
-      }
-      g.beginPath();g.ellipse(-610,1787.5,8.3,15.5,0,0,TAU);
-      g.fillStyle='#6c9047';g.fill()
-    }
+    meadowSurface(g,radar)
   });
-  // Three flush volumes reproduce the stepped outline of OSM w656711482.
-  // The height is the matching CMAB model (137970), floors are inferred.
-  function civicBlock(){
-    const angle=.023,base=frame(null,-666,1786.9,angle,49.3);
-    for(const [name,x,z,w,d] of [['四川天府新区管委会',13.15,-.1,22.9,84.6],
-      ['天府新区 · 西翼',-2.4,12.9,8.2,58.6],['天府新区 · 南翼',-15.6,34.15,18.2,16.1]]){
-      const b=site(name,...base.loc(x,z),w,d,22,5,angle);
-      b.storeys=5;b.frame=0xd8cebb;b.tex=68;b.tint=0xe9e4dc;
-      for(let l=0;l<5;l++){
-        const y=4.4*l;
-        boxCore(b,l,0,0,y,4.27,4.2,4.7);
-        shellAll(b,l,y+2.2,4.4,1,68,13,2.14,b.tint);
-        cap(b,l,y+4.28,w,d,.24,0xb4b7b4);
-        const front=plane(b,1),N=ceil(d/13);
-        for(let k=0;k<N;k++){
-          const u=(k+.5-N*.5)*d/N;
-          const o=front.put(l,'trim',u,y+4.08,.13,d/N,.62,.49,chalk,423);
-          front.trim(o,u-d/N*.5+.18,y+2.09,.24,.42,4.18,.56,frost,48)
-        }
-      }
-      plant(b,4,0,d*.18,22,min(5.3,w-.9),4,1.46);
-      if(d<80)continue;
-      const F=plane(b,1),canopy=F.put(0,'trim',-.7,4.06,3.26,16.85,.37,7.42,slate,4);
-      F.trim(canopy,-.7,4.32,3.26,17.12,.22,7.6,alum,4);
-      for(const side of sides){
-        post(F,0,-.7+side*7.4,6.38,0,3.94,.55,alum);
-        F.trim(canopy,-.7+side*4.5,3.84,3.1,.24,.09,5.8,warm,7)
-      }
-      for(let k=-2;k<=2;k++){
-        const u=-.7+k*2.34;
-        const glass=F.put(0,'wall',u,1.86,.34,2.34,3.72,.25,0x365563,6);
-        F.trim(glass,u+1.12,1.86,.51,.122,3.72,.173,alum,5);
-        F.trim(glass,u,2.98,.51,2.36,.14,.188,alum,5);
-        if(abs(k)<2)F.trim(glass,u+.86,1.26,.63,.079,.96,.086,0xe0d6bd,4)
-      }
+  // Road paint runs after the meadow. Add the two crossings in the
+  // final street pass so that each surface has just one visible layer.
+  plantYard(52,...refPixel(52,-629,1784),...refPixel(52,-583,1791),({g,radar})=>{
+    if(radar)return;
+    for(let j=-4;j<=4;j++)yard(g,-624+j*.855,1787.5,.395,3.75,'#e5ded1');
+    for(let j=-8;j<=8;j++)yard(g,-593.34+j*.895,1787.5,.415,3.68,'#eae4d6',-.445)
+  },2);
+  // Preserve the three parcel ordinals. Only the ground and street furniture
+  // are visible. Later clinics and workshops keep their existing numbers.
+  function meadowSlots(){
+    const base=frame(null,-666,1786.9,.023,49.3);
+    for(const [x,z,w,d] of [[13.15,-.1,22.9,84.6],[-2.4,12.9,8.2,58.6],[-15.6,34.15,18.2,16.1]]){
+      const b=site('',...base.loc(x,z),w,d,0,1,.023,'garden');
+      b.serviceHidden=b.streetGarden=b.southGarden=true;
+      b.active=b.levels=b.counts.length=0
     }
   }
-  // Hand-drawn raised lettering, facing east towards Tianfu Avenue.
-  function civicWall(){
-    const F=frame(null,-585,1787.5,HPI+.023,21);
-    const wall=F.put(0,'wall',0,1.11,0,21,2.22,1.12,0xebe2cb,423);
-    F.trim(wall,0,.145,0,21.26,.29,1.36,0x90826c,48);
-    F.trim(wall,0,2.21,0,21.24,.13,1.32,0xf7eedb,48);
-    for(let k=-4;k<=4;k++)F.trim(wall,2.12*k,1.22,.561,.029,1.89,.018,0xb1a690,4);
-    const glyphs=[
-      '11 81 88 18 11|31 35 26|51 55 66 76',
-      '11 16 08|41 47|81 89',
-      '11 81|04 94|41 44 36 18 09|54 65 88',
-      '40 51|92 12 16 08|43 26|34 39|46 96|83 89 79|57 68',
-      '20 21|02 42|13 14|33 34|05 45|25 29|17 08|37 48|91 52 56 49|55 95|75 79',
-      '91 11 18 98|32 77|72 55 27'
-    ];
-    for(let j=0;j<glyphs.length;j++)for(const path of glyphs[j].split('|')){
-      const points=path.split(' ');
-      for(let k=1;k<points.length;k++){
-        const [x,y]=points[k-1].split('').map(Number),[u,v]=points[k].split('').map(Number);
-        F.trim(wall,(j-2.5)*1.96+(x+u-9)*.073,1.25+(9-y-v)*.073,.64,
-          hypot(u-x,y-v)*.146+.108,.13,.17,0xb67b2d,5,1,1,0,street,0,0,atan2(y-v,u-x))
-      }
+  function nearMeadow(paths,x,z,r){
+    for(const path of paths)for(let j=1;j<path.length;j++){
+      const [u,v]=path[j-1],dx=path[j][0]-u,dz=path[j][1]-v;
+      const t=clamp(((x-u)*dx+(z-v)*dz)/(dx*dx+dz*dz));
+      if((x-u-dx*t)**2+(z-v-dz*t)**2<r*r)return true
     }
-    for(const [x,z,w,d] of [[-610,1787.5,5.42,12.35],[-582,1787.5,1.62,8.52]]){
-      for(let i=0;i<22;i++){
-        const a=i*TAU/22,X=x+w*sin(a),Z=z+d*cos(a),l=hypot(w*cos(a),d*sin(a))*TAU/22;
-        const o=anchor(null,'hedge',X,.16,Z,.88,.32,.88,0x636744);
-        const r=atan2(d*sin(a),w*cos(a));
-        form(o,X,.11,Z,l+.19,.22,1.51,0xbab8a4,48,r);
-        form(o,X,.28,Z,l+.08,.25,1.25,0x58733f,52,r);
-        form(o,X,.44,Z,l,.233,1.12,i%3?0xb22e36:0xdf5950,52,r,0,0,1,1,1,greens)
+    return false
+  }
+  function meadowGroves(){
+    // New objects are appended to their repair cells after the older trees.
+    const {flowers,light,tree}=UrbanGreens;
+    const room=(x,z,r)=>!nearMeadow(meadowWays,x,z,r+1.73)&&!nearMeadow(southDrives,x,z,r+4.47)&&clear(x,z,r);
+    for(const [i,[x,z,a]] of meadowSeats.entries()){
+      const co=cos(a),si=sin(a);
+      if(room(x,z,1.35))parkBench(x,z,a).gardenPlot=-1;
+      const X=x+co*2.06,Z=z-si*2.06;
+      if(room(X,Z,.51))light(X,Z,a).gardenPlot=-1;
+      const u=x-co*3.58,v=z+si*3.58;
+      if(room(u,v,1.88))flowers(u,v,{co,si,rot:a},i).gardenPlot=-1
+    }
+    function seedTree(x,z,seed){
+      if(nearMeadow(parkWays,x,z,5.63)||!room(x,z,2.23))return;
+      for(const [u,v,a] of meadowSeats){
+        if(hypot(x-u,z-v)<3.73||hypot(x-u+3.58*cos(a),z-v-3.58*sin(a))<4.06)return
       }
+      const style=seed%5===1?3:(x> -661&&z<1787||seed%6===4)?2:seed%2;
+      const o=tree(x,z,.95+.19*sin(seed*2.29),style,seed);
+      o.gardenPlot=-1;DistrictLight.registerTree(o)
+    }
+    for(let j=0;j<9;j++)for(let i=0;i<9;i++){
+      const seed=j*9+i;
+      if(seed%8!==4)seedTree(-696.2+i*7.86+1.68*cos(seed*3.52),1735+j*8.58+2.13*sin(seed*5.65),seed)
+    }
+    // Small staggered groups shade the north entrance without obscuring
+    // the view of traffic from the eastern walk.
+    for(let i=0;i<6;i++){
+      seedTree(-622+i*7.1,1735+1.72*sin(i*4.31),89+i);
+      seedTree(-619+i*7.1,1743+1.32*cos(i*7.68),103+i)
     }
   }
   function parkTrees(){
@@ -138,6 +171,17 @@
     for(const [x,z,a] of [[-774,1736,-.23],[-755,1785,.52],[-740,1857,-.35],[-664,1859,.2]])
       bench(...refPixel(52,x,z),a)
   }
+  function clearBridgeApproach(){
+    // Older trees were planted independently of the bridge deck and of
+    // the bend onto the avenue. Their repair indices remain vacant.
+    const street=[CoastLife.coastRd];
+    region(-657,1787,100,o=>{
+      if(o.cityProp||o.b||o.type!=='tree'||o.x< -750||o.x> -563||o.z<1748||o.z>1828)return;
+      if(nearMeadow(street,o.x,o.z,8.12)){
+        o.clearedTree=true;o.solid=false;setHidden(o)
+      }
+    })
+  }
   function buildSouth(){
-    civicBlock();civicWall();parkTrees()
+    meadowSlots();parkTrees();clearBridgeApproach();meadowGroves()
   }

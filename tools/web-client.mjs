@@ -103,6 +103,7 @@ export function hosted(html = build(), bases = [], stream = false) {
   // Packaging a different selection of optional deltas does not change the
   // running game. A new shell, loader or game does, even at the same version.
   const sourceLoader = readFileSync(source('loader.js'), 'utf8')
+    .replace('/* @include picture */',()=>readFileSync(source('picture.js'),'utf8'))
     .replace('/* @include peer-distribution */',()=>readFileSync(source('peer-distribution.js'),'utf8'))
     .replace('__PACKAGE_STRIDE__',String(stride));
   const hashes=rows=>JSON.stringify(rows.map(p=>p.digest));

@@ -57,8 +57,8 @@
       (overWater(player.x,player.z)||deckBrowser(player.x,player.z,Circuits.legou.level+.04)>0)))return null;
    const small=[15,16,20,21,41,42,43,44,45,46].includes(style);
    const a=road?.a??player.a,si=sin(a),co=cos(a);
-   const carrier=style===11;
-   const length=carrier?2.84:small?.86:2.02,side=carrier?1.58:small?.45:1.1;
+   const carrier=style===11,dropside=style===47;
+   const length=carrier?2.84:dropside?3.04:small?.86:2.02,side=carrier?1.58:small?.45:1.1;
    let best=null,cost=Infinity;
    function offer(x,z,weight){
      const d=hypot(x-player.x,z-player.z);
@@ -72,9 +72,9 @@
          const X=u+co*edge,Z=v+si*edge;
          if(overWater(X,Z)&&!Circuits.onLegou(X,y,Z))return
        }
-       if(obAt(u,y+.085,v,side,carrier?2.62:2.16)||abs((CDRoads.support(u,v,y,.65)??terrainDeck(u,v,y+.65))-y)>.66)return
+       if(obAt(u,y+.085,v,side,carrier?2.62:dropside?2.52:2.16)||abs((CDRoads.support(u,v,y,.65)??terrainDeck(u,v,y+.65))-y)>.66)return
      }
-     if(carrier&&emptySlot(x,z,{id:11,w:side*2,d:length*2,h:2.62,kind:'ride'},a,false,y).err)return;
+     if((carrier||dropside)&&emptySlot(x,z,{id:dropside?147:11,w:side*2,d:length*2,h:dropside?2.52:2.62,kind:'ride'},a,false,y).err)return;
      for(const c of cars)if(!c.dead&&abs(y-c.y)<2&&hypot(c.x-x,c.z-z)<length+min(4,c.def.d*.5)+.25)return;
      const dot=road?((x-player.x)*sin(player.a)-(z-player.z)*cos(player.a))/d:1;
     const score=d+weight+(CDRoads.onRoad(x,z,y)?0:2.7)+abs(player.y-y)*2+(road?6*(1-dot)+max(0,d-6.5):0);

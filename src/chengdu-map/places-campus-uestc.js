@@ -39,6 +39,8 @@
  function* sections(){
    for(const build of [qingshui,shahe]){
      yield* build();
+     yield* paveJunctions();
+     yield* campusBumps.draw();
      const ink=model.uestc.ink=model.hit.filter(o=>o.parcel&&o.w*o.d>5&&o.top-o.base>=2.1&&!o.roof);
      if(model.avenue===83){
        // Open dormitories have no solid core. Use the envelope of each

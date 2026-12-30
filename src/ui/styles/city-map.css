@@ -55,8 +55,8 @@
  #hud.combat.touch .mini,#hud.touch .mini{left:calc(var(--s) + 65px);top:calc(var(--s) + 64px)}
  #hud.touch #atlasQuick .mapRing{width:clamp(67px,20vh,77px)}
 }
-#sheet.map{display:flex;align-items:center;justify-content:center;padding:2.6vh 2.4vw;touch-action:none}
-#sheet.map .citySheet{width:min(95vw,1480px);height:min(94dvh,1010px);grid-template-columns:minmax(0,1fr) clamp(346px,31vw,404px);background:linear-gradient(150deg,#193244,#0b1929)}
+#sheet.map{display:flex;align-items:stretch;touch-action:none}
+#sheet.map .citySheet{grid-template-columns:minmax(0,1fr) clamp(346px,31vw,404px);background:linear-gradient(150deg,#193244,#0b1929)}
 #sheet.map .chart{position:relative;display:block;background:#153247;isolation:isolate}
 #atlasCanvas{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto;touch-action:none;cursor:grab}
 #atlasPlayers{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
@@ -91,8 +91,8 @@
 #postcard #postVisit:disabled,#sheet.map #travelBtn:disabled{color:#748392;background:#263f52;box-shadow:none}
 :lang(en) #mapKinds button{font-size:11px;gap:2px}
 @media(max-width:925px),(max-height:629px){
- #sheet.map .citySheet{width:98vw;height:97dvh;grid-template-columns:minmax(0,1fr) clamp(294px,41vw,349px)}
- #sheet.map{padding:0}.citySheet .indexPlaces{padding:10px}
+ #sheet.map .citySheet{grid-template-columns:minmax(0,1fr) clamp(294px,41vw,349px)}
+ .citySheet .indexPlaces{padding:10px}
  #mapKinds{margin-bottom:7px;gap:4px}#mapKinds button{min-height:29px;font-size:11px;gap:3px}
  #mapKinds svg{width:14px;height:14px}
  :lang(en) #mapKinds button{font-size:10px}
@@ -101,8 +101,7 @@
  #mapGroup{margin-bottom:3px;padding:3px}
 }
 @media(max-width:680px) and (orientation:portrait){
- #sheet.map{padding:0}
- #sheet.map .citySheet{display:flex;flex-direction:column;width:100%;height:100dvh;border-radius:0;border:none}
+ #sheet.map .citySheet{display:flex;flex-direction:column}
  .citySheet .chart{flex:0 0 clamp(35%,calc(100% - 390px),50%)}
  .citySheet .indexPlaces{flex:1;padding:9px 12px max(9px,env(safe-area-inset-bottom))}
  .citySheet .atlasHeading h2{font-size:18px}
@@ -135,12 +134,13 @@
  #atlasTabs button{font-size:10.5px}
  #mapGroup{padding:2px;min-height:18px;font-size:10px}
 }
-.padMode #sheet.map .citySheet{height:min(calc(100dvh - 55px - env(safe-area-inset-bottom)),1010px)}
-
-.cdCredit{position:absolute;bottom:0;left:0;z-index:3;max-width:calc(100% - 54px);font-size:10px;line-height:1.36;color:#dfedf2;user-select:text}
+.cdCredit{position:absolute;bottom:var(--map-bottom);left:env(safe-area-inset-left);z-index:3;
+ max-width:calc(100% - 56px - env(safe-area-inset-left) - var(--map-right));font-size:10px;line-height:1.36;color:#dfedf2;user-select:text}
 .cdCredit summary{background:#0c202be8;border-radius:0 6px 0 0;padding:3px 7px;cursor:pointer;list-style:none}
 .cdCredit summary b{color:#86f8e4}
-.cdCredit[open]{z-index:7;display:flex;flex-direction:column-reverse;max-width:min(420px,calc(100% - 8px));max-height:96%;overflow:auto}
+.cdCredit[open]{z-index:7;display:flex;flex-direction:column-reverse;
+ max-width:min(420px,calc(100% - 8px - env(safe-area-inset-left) - var(--map-right)));
+ max-height:calc(96% - env(safe-area-inset-top) - var(--map-bottom));overflow:auto}
 .cdCredit[open] summary{color:#95ffe8;background:#0c202b;position:sticky;bottom:0}
 .cdCredit div{padding:12px 16px 1px;background:#0c202bf7;box-shadow:0 6px 21px #0006;border-radius:0 12px 0 0;font-size:12px;line-height:1.45;overflow-wrap:anywhere}
 .cdCredit p{margin:.61em 0}

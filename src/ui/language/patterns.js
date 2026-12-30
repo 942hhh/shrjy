@@ -4,6 +4,10 @@
    const match=matchPhrase(t);
    if(match!==undefined)return match;
    let m;
+   if((m=t.match(/^(避开倒下地点，转至)?(.+医院 · \d+ 号站) · 已恢复体力，保护 15 秒，开枪后结束$/)))
+     return (m[1]?'Rerouted to ':'')+m[2]+' · Healed. Protected for 15 s or until you fire.';
+   if((m=t.match(/^(避开倒下地点，转至|前往)(.+医院 · \d+ 号站)救治，保留本局装备和进度。$/)))
+     return (m[1]==='前往'?'Recover at ':'Leave the area and recover at ')+m[2]+'. Keep your gear and progress.';
    if((m=t.match(/^结构受损 (\d+%)$/)))return 'Structural damage '+m[1];
    if((m=t.match(/^([EFRTG]) 邀请 (.+) 同行$/)))return m[1]+' Invite '+m[2]+' along';
    if((m=t.match(/^走入蓝色站口，或按 ([EFRTG]) 进站$/)))return 'Walk through the blue entrance or press '+m[1];
@@ -88,7 +92,7 @@
    if((m=t.match(/^单排 · (\d+) 场$/)))return 'Solo · '+m[1]+(m[1]==='1'?' match':' matches');
    if((m=t.match(/^真人 (\d+) · AI (\d+)$/)))return 'Players '+m[1]+' · AI '+m[2];
    if((m=t.match(/^淘汰 (\d+) · 异兽 (\d+)$/)))return m[1]+' kills · '+m[2]+' beasts';
-   if((m=t.match(/^存活 (\d+:\d+)(?:\s*\/\s*淘汰 (\d+)\s*\/\s*清剿异兽 (\d+))?$/)))return 'Time '+m[1]+(m[2]?' · '+m[2]+' kills · '+m[3]+' beasts':'');
+   if((m=t.match(/^存活(（含飞行）)? (\d+:\d+)(?:\s*\/\s*淘汰 (\d+)\s*\/\s*清剿异兽 (\d+))?$/)))return (m[1]?'Time including flight ':'Time ')+m[2]+(m[3]?' · '+m[3]+' kills · '+m[4]+' beasts':'');
    if((m=t.match(/^前 (\d+) 名$/)))return 'Top '+m[1];
    if((m=t.match(/^([+−-]?\d+) 分\s*·\s*(.+)$/)))return m[1]+' pts · '+(matchPhrase(m[2])||compose(m[2]));
    if((m=t.match(/^(.+?) 击倒了 (.+)$/)))return m[1]+' eliminated '+m[2];
@@ -104,7 +108,9 @@
    if((m=t.match(/^(回圈|标记|进圈|离地) (\d+) m$/)))return ({回圈:'Return',标记:'Pin',进圈:'Zone',离地:'Alt.'})[m[1]]+' '+m[2]+' m';
    if((m=t.match(/^(?:(空格|[AX])\s+)?(跳机 · (\d+)s|开伞)$/)))return (m[1]?(m[1]==='空格'?'Space':m[1])+' · ':'')+(m[3]?'Jump '+m[3]+'s':'Open chute');
    if((m=t.match(/^(快捷键|背包) (\d+)(?:\s+(.+))?$/)))return (m[1]==='快捷键'?'Hotkey ':'Bag ')+m[2]+(m[3]?' · '+(matchPhrase(m[3])||compose(m[3])):'');
-   if((m=t.match(/^(.+?) · (精制|稀有|史诗|传说)(.*)$/)))return item(m[1])+' · '+item(m[2])+m[3].replace(/　/g,' ');
+   // A live belt can combine a Chinese catalogue name and a quality
+   // already localized by ItemGrade, even inside a hotkey aria-label.
+   if((m=t.match(/^(.+?) · (普通|精制|稀有|史诗|传说|Common|Fine|Rare|Epic|Legendary)(.*)$/)))return item(m[1])+' · '+item(m[2])+m[3].replace(/　/g,' ');
    if((m=t.match(/^(展开|收起)背包 0$/)))return item(m[1]+'背包')+' · 0';
    if((m=t.match(/^未装备(头盔|防弹衣|背包)$/)))return item(m[1])+' · None';
    if((m=t.match(/^Lv\.(\d+)\s+\+(\d+) 格$/)))return 'Lv.'+m[1]+'  +'+m[2];

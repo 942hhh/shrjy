@@ -156,6 +156,24 @@
          vec3 white=vec3(.979,.969,.914)*wear,yellow=vec3(1.,.697,.146)*wear;
          asphalt=mix(asphalt,white,max(boundary,stripe));
          asphalt=mix(asphalt,yellow,line);
+         // Each end of the pass and three straight stretches between
+         // hairpins. The lateral and arc coordinates follow the grade.
+         if(d<92.&&edge<3.25&&abs(road)>.34){
+            bool up=road>0.;
+            float station=s<1450.?(up?312.:432.):s<3250.?(up?2327.:2303.):
+               s<5100.?(up?4007.:4126.):s<6630.?(up?5782.:5806.):(up?7461.:7437.);
+            float v=(up?s-station:station-s)+5.;
+            if(abs(v)<2.14){
+               float x=(abs(road)-1.78)/1.63,y=v/3.92;
+               float soft=max(aa/1.63,along/3.92);
+               float zero=abs(length(vec2(x-.32,max(0.,abs(y)-.206)))-.209)-.07;
+               float four=min(max(abs(x+.174)-.065,abs(y)-.478),
+                  max(abs(x+.328)-.271,abs(y+.146)-.066));
+               four=min(four,max(abs(x+.442-.581*y)-.073,abs(y-.155)-.307));
+               float ink=1.-smoothstep(-soft,soft,min(zero,four));
+               asphalt=mix(asphalt,yellow,ink*(1.-smoothstep(.066,.196,soft))*(1.-smoothstep(51.,92.,d)));
+            }
+         }
          if(road< -3.6&&abs(s-3778.6)<4.8){
             float hatch=repeatBand((s+road*.58)/1.25,.5,.141,along/1.25);
             asphalt=mix(asphalt,yellow,hatch*smoothstep(3.62,4.03,edge));

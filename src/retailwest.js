@@ -1,5 +1,6 @@
 // Retail facades are drawn from the same physical walls, canopy beams and
 // mullions that the collision system indexes when the city is rebuilt.
+/* @include city/retail-crests.js */
 const RetailWest=(()=>{
  const white=0xffffff,ink=0x25333e,warm=0xffd38d,stone=0xe6dcc9,gold=0xc6a475;
  function index(){
@@ -29,17 +30,7 @@ const RetailWest=(()=>{
       g.beginPath();g.arc(x,y,r,from,to);g.lineWidth=w;g.strokeStyle=c;g.stroke()
    }
    if(id===613||id===614){
-      box(0,0,512,512,id===613?grad(0,512,'#e6dccf','#e3dace','#cbc2b7'):grad(0,512,'#3a3536','#27272b','#252730'));
-      g.save();g.translate(id===614?66:17,0);g.scale(id===614?.55:.839,1);
-      box(18,92,91,317,'#d83a24');
-      for(let i=0;i<3;i++){
-         box(29+23*i,134+i*41,10,228-i*41,'#fff0bd');
-         box(29,127+i*82,64-i*21,20,'#ffd789')
-      }
-      g.restore();
-      label('银泰城',304,203,id===613?305:252,240,id===613?'#202a35':'#fffef4');
-      label(id===613?'I N T I M E   C I T Y':'1F   ·   主 入 口',306,386,303,79,id===613?'#33475d':'#ffdf9d');
-      for(let y of [14,487])box(0,y,512,7,'#caba8e')
+      RetailCrests.lantern(g,id===614?'door':'stone')
    }else if(id===615||id===625){
       const tower=id===615,n=tower?8:4;
       box(0,0,512,512,grad(0,512,...(tower?['#748a98','#4e6579','#829aad','#65849b','#5d7689']:
@@ -83,17 +74,7 @@ const RetailWest=(()=>{
       label(['晴 日','城 里','花 信'][i],138,74,179,56,fg);
       label(['SUN  /  CITY','CITY  WALK','IN  BLOOM'][i],242,452,381,31,fg)
    }else if(id<=623){
-      const top=id===623,b=id===622;
-      box(0,0,512,512,top?'#30414b':'#f3ede1');
-      const c=top?'#ff5547':'#a81c30';
-      g.save();g.translate(top?15:5,0);g.scale(top?.7:.9,4.76);
-      arc(52,54,34,-.1,TAU-.72,12,c);box(52,49,37,11,c);g.restore();
-      label('远大购物中心',top?286:257,208,top?355:289,213,c);
-      label('GRAND SHOPPING CENTER',top?287:258,372,top?356:290,72,c);
-      if(!top){
-        box(417,68,4,376,'#ae9b86');
-        label(b?'B':'A',463,261,66,273,c)
-      }
+      RetailCrests.orbit(g,id===623?0:id-620,id===623)
    }else if(id===624){
       box(0,0,512,512,'#e9dec8');
       for(let j=0;j<9;j++)for(let k=-1;k<4;k++){
@@ -115,8 +96,8 @@ const RetailWest=(()=>{
         for(let k=0;k<4;k++)circle(edge?1353-k*44:177+k*44,edge?122+k*36:390-k*36,76-k*7,
            ['#fe9167','#00b7d9','#fb4757','#ffe05d'][k])
       }
-      label('城市漫游',767,230,464,124,'#fffbde');
-      label('CHENGDU    /    GRAND',767,342,412,39,'#ffed94');
+      g.save();g.translate(342,106);g.scale(852/512,300/512);
+      RetailCrests.orbit(g,3);g.restore();
       for(let i=0;i<32;i++)box(0,i*16,1536,1.7,'#05062233');
       g.restore()
    }

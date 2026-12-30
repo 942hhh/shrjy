@@ -103,7 +103,7 @@
      box(u,hd+4.22,.82,.82,3.62,4.05,edges)
    }
    if(k===0||k===1||k===2||k===5||k===6){
-     const title=['香格里拉大酒店','香格里拉中心','中海广场','','','天府国际','阳光新业中心'][k];
+     const title=['~feathers','~feathers','~waves','','','~tiles','~rays'][k];
      box(0,hd+.51,11.1,.35,4.62,6.16,0x47382d);
      sign(title,0,5.4,hd+.718,8.6,1.07,0xffcd67)
    }
@@ -190,13 +190,13 @@
      for(let j=1;j<=4;j++)rod(pos(0,crown+2*j,.06),pos(20-1.22*j,crown+2*j,.06),.085,0x608095);
      if(side===-1){
        const [x,h,z]=pos(7.61,height-6.76,.39);
-       sign('Shangri-La',x,h,z,13.86,3.23,0xffc04c,a);
+       sign('~feathers',x,h,z,13.86,3.23,0xffc04c,a);
        const [u,b,v]=pos(7.61,height-3.05,.4);
        box(u,v,3.09,.17,b-1.17,b+1.17,0xffb029,light,a);
-       sign('S',u-.134*s,b,v+.134*c,2.27,2.21,0x54311a,a)
+       sign('~petals',u-.134*s,b,v+.134*c,2.27,2.21,0x54311a,a)
      }
    }
-   for(const [j,ch] of [...'香格里拉大酒店'].entries())sign(ch,0,crown-4.3-j*4.66,-8.23,3.74,3.74,0xffc256,PI)
+   for(let j=0;j<7;j++)sign(j%2?'~star':'~petals',0,crown-4.3-j*4.66,-8.23,3.74,3.74,0xffc256,PI)
  }
  function towerShell(w,d,height,k,podiumHeight){
    if(k===0)return hotelTower(podiumHeight,height);
@@ -284,7 +284,7 @@
        fine(()=>box(x,v+.86,.092,.089,y+2.61,crown-2,0xf3ba68,light))
      }
      box(-3.68,d*.5+.31,21,.34,crown-1.66,crown+1.63,0x626b71);
-     sign('中海广场',-3.68,crown+.02,d*.5+.526,16.84,2.81,cream)
+     sign('~waves',-3.68,crown+.02,d*.5+.526,16.84,2.81,cream)
    }
    fine(()=>{
      for(let j=-2;j<=2;j++){

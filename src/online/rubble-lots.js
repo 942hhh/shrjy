@@ -433,6 +433,10 @@ const Lots=(()=>{
      const score=floor(id/v.step);
      if(score<=v.score)continue;
      const mark=id%v.step,amount=score-v.score;
+     // Older rooms can still replay a retired face. Even an exact hit
+     // position needs a valid panel normal when the chips are projected.
+     if(j.k[0]==='a'&&(!Number.isSafeInteger(id)||score>v.limit||
+       !b?.skins?.[floor(mark/1048576)]))continue;
      const c=m.cuts?.find(q=>q[0]===score);
      const exact=c?.length===4&&c.every(Number.isSafeInteger)?{x:c[1]/50,y:c[2]/50,z:c[3]/50}:null;
      v.score=score;v.hits.push({mark,amount,at:exact,breath});

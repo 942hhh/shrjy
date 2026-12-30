@@ -29,7 +29,7 @@ canvas.addEventListener('pointerdown',e=>{
  if(e.pointerType==='mouse'&&touchUI&&!touchPinned&&!window.parkMobileDevice&&!pressing&&stickID===null)useMouseLayout()
 });
 function mouseLookBlocked(){
- return padActive||paused||director||freeCursor||cursorPanel||usingHud||hudPause||gate||
+ return padActive||paused||director||freeCursor||cursorPanel||usingHud||hudPause||gate||dialogBlocked()||
    guard?.awaitStart||document.hidden||Online.writingChat||pressing||stickID!==null
 }
 // Chromium can aggregate several hardware reports into one large mousemove.
@@ -130,7 +130,7 @@ canvas.addEventListener('mousedown',e=>{
  if(fromTouch(e)||(e.button!==0&&e.button!==2))return;
  e.preventDefault();
  if(director){endDemo();return}
- if(paused||pressing||guard?.awaitStart)return;
+ if(paused||pressing||guard?.awaitStart||dialogBlocked())return;
  canvas.focus({preventScroll:true});
  const resume=freeCursor||usingHud||cursorPanel||mouseDetached()||pcMouse&&!capturedMouse();
  usingHud=false;hideCursorPanel();

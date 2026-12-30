@@ -126,26 +126,37 @@
      })
    },n%4?'#a69789':'#b0a795')
  }
+ // These three parcels stream independently. Resolve common edges in
+ // the street frame, then emit each tile only in its owning parcel.
+ function laneCourt(owner){
+   tilePlaza([
+     [...point(336,-183),99,148,0xb2aaa1,false,'temple'],
+     [...point(330,-276),54,37,0xaea599,false,'temple'],
+     [...point(438,-133),70,345,0xd1c9be,false,'east'],
+     [...point(488,4),50,91,0xd1c9be,false,'east'],
+     [...point(333,-87),70,39,0xbcb3a8,false,'middle'],
+     [...point(349,-22),225,151,0xb4afa8,false,'middle'],
+     [...point(258,-195),38,195,0xb4afa8,false,'middle'],
+     [...point(342,-197),137,198,0xb4afa8,false,'middle'],
+     [...point(399,-86),41,24,0xb4afa8,false,'middle']
+   ],.036,owner)
+ }
  function* lanes(){
    district(28,'成都太古里 · 春熙路商圈',345,-21,242,169,24,317,2010);
    destination('成都太古里','顺着章华里走过暖色橱窗和灰瓦屋檐。沿北糠市街北行，在水景广场可见大慈寺的红墙。',
      ['太古里','成都远洋太古里','欣庐','章华里','笔帖式街','太古里水景广场','Taikoo Li'],
      244,29,279,36,8,[228,39,21,301,-22,6.7,53],.14);
-   court(349,-22,225,151,0xb4afa8);
-   court(258,-195,38,195,0xb4afa8);
-   court(342,-197,137,198,0xb4afa8);
-   court(399,-86,41,24,0xb4afa8);
-   court(333,-87,70,39,0xbcb3a8);
+   laneCourt('middle');
    // Address suffixes 1–6 retain the relative order of the original
    // north and south rows. No through route is taken up by a building.
    const row=[
-     [1,251,-71,19,33,3,10.28,'TAIKOO LI'],
+     [1,251,-71,19,33,3,10.28,'~tiles'],
      [2,316,-44,30,16,2,11.2],
      [3,387,-45,28,15,0,10.4],
-     [4,279,36,16,24,3,9.64,'成都太古里'],
+     [4,279,36,16,24,3,9.64,'~tiles'],
      [5,312,32,39,28,2,11.6],
      [6,402,39,35,15,2,9.6],
-     [7,248,-19,15,42,3,11.3,'成都太古里'],
+     [7,248,-19,15,42,3,11.3,'~tiles'],
      [8,281,-34,18,16,2,8.7],
      [9,281,-9,18,21,0,8.6],
      [10,315,-12,31,30,3,10.9],
@@ -199,8 +210,7 @@
      [27,255,-230,15,46,3,11.92],[28,269,-273,39,24,0,9.73]])tenant(...r);
    yield;
    district(28,'太古里 · 东里',437,-130,151,366,22,305,1590);
-   court(438,-133,70,345);
-   court(488,4,50,91);
+   laneCourt('east');
    const east=[
      [29,416,-128,21,26,1,10.73],[30,416,-157,23,22,1,11.27],
      [31,416,-184,23,19,1,10.4],[32,416,-215,23,29,1,11.08],
@@ -225,9 +235,8 @@
    destination('大慈寺','从红墙的三道拱门入寺，穿过弥勒殿和观音殿之间的庭院，北侧是大雄宝殿与藏经楼。',
      ['大慈寺','大圣慈寺','弥勒殿','大雄宝殿','大慈寺路','Daci Temple'],
      331,-93,331,-108,5.52,[329,-70,6,332,-115,6,55],.19);
-   court(336,-183,99,148,0xb2aaa1);
-   court(330,-276,54,37,0xaea599);
-   court(331,-181,6.4,140,0xc2c1b7,.049);
+   laneCourt('temple');
+   tilePlaza([[...point(331,-181),6.4,140,0xc2c1b7]],.049);
    const ochre=0xac493b,clay=0x786953,timber=0x653624,roof=0x564b45;
    parcel(1,331,-109,43,3.82,(x,z)=>{
      block(x,z,43,2.51,5.61,8.41,ochre);

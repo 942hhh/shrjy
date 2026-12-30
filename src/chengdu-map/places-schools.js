@@ -17,7 +17,7 @@
      // The red gate has only thin side walls and a broad, shallow roof.
      // Include its roof projection without filling the opening in physics.
      model.school.ink=model.hit.filter(o=>o.parcel&&
-       (o.top-o.base>2.2&&(o.w*o.d>1.6||o.parcel.fence)||o.base>=6&&o.top-o.base>1&&o.w*o.d>12||o===model.school.bridge));
+       (o.planView||o.top-o.base>2.2&&(o.w*o.d>1.6||o.parcel.fence)||o.base>=6&&o.top-o.base>1&&o.w*o.d>12||o===model.school.bridge));
      campuses.push(model);yield
    }
    yield* wenmiaoShops()

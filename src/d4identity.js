@@ -119,7 +119,7 @@ const D4Identity=(()=>{
  function makeLight(){
    const sheet=(w,h)=>{
      const c=document.createElement('canvas');c.width=w;c.height=h;
-     return c.getContext('2d')
+     return c.getContext('2d',{willReadFrequently:true})
    };
    const g=sheet(1536,448);
    g.translate(768,224);g.scale(2.645,2.645);g.translate(-230,-50);

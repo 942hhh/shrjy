@@ -131,6 +131,7 @@
    const guided=s.guidance&&!zone&&style>0;
    const phase=guided?s.arrowOffset:s.off;
    if(guided)style+=65536*s.guidance.id;
+   const speed=!guided&&!zone&&style>0?s.speedInk||0:0;
    const i=g.xyz.length/3;
    for(const p of poly){
      g.xyz.push(p[0],p[1],p[2]);
@@ -139,7 +140,7 @@
      // each side, including at newly clipped intersection vertices.
      const w=s.taper?widthAt(s,p[4]):s.half;
      const v=s.taper?across(s,p[0],p[2]):p[3];
-     g.attr.push(v,zone>=2?abs(p[4]-origin):phase+p[4],w,style+zone*2048)
+     g.attr.push(v,zone>=2?abs(p[4]-origin):phase+p[4],w+speed,style+zone*2048)
    }
    for(let j=2;j<poly.length;j++)g.index.push(i,i+j-1,i+j)
  }
@@ -262,6 +263,7 @@
    const lo=min(s.y,s.y+s.dy)-.87,hi=max(s.y,s.y+s.dy)+.87;
    roadNeighbours(s,b=>{
      if(!pieces.length||min(b.y,b.y+b.dy)>hi||max(b.y,b.y+b.dy)<lo)return;
+     if(b.r.kind==='pedestrian'&&(!b.r.ruyi||b.r.id>=s.r.id))return;
      for(const face of pavement(b)){
        const next=[];
        for(const p of pieces){
@@ -271,9 +273,14 @@
        }
        pieces=next
      }
-   });
+   },!!s.r.ruyi);
    for(const p of pieces){
-     writePavement(g,s,p,style);
+     if(s.r.ruyi){
+       // One coloured tread, cut against shared landings before shading.
+       const start=g.attr.length;
+       writePavement(g,s,p,-10);
+       for(let i=start;i<g.attr.length;i+=4){g.attr[i]+=s.half;g.attr[i+2]=0xc04b39}
+     }else writePavement(g,s,p,style);
      if(lod<2)continue;
      const q=p.map(v=>[v[0],v[1]-.43,v[2]]);
      for(let i=2;i<q.length;i++)g.triangle(q[0],q[i],q[i-1],0x9a9c93)

@@ -50,14 +50,54 @@
    }
    detailBook.spare=page
  }
+ function newDetailPage(){
+   const spare=detailBook?.spare;
+   if(spare)detailBook.spare=null;
+   return spare?spare.fill(0):new Float64Array(2048)
+ }
+ // Survey measurements and damage panels need exact doubles, including
+ // signed zeros. Share the writer, never a live page, with the detail plan.
+ class PlaceRows{
+   constructor(width){this.width=width;this.pages=[];this.size=0}
+   append(...row){
+     const n=this.size++,offset=(n&127)*this.width;
+     if(!offset)this.pages.push(newDetailPage());
+     const data=this.pages[this.pages.length-1];
+     for(let i=0;i<row.length;i++)data[offset+i]=row[i];
+     if((n&127)===127)this.finish(128);
+     return n
+   }
+   finish(rows=this.size&127){
+     if(!rows)return;
+     packDetail(this.pages,rows*this.width);
+     const page=this.pages.at(-1);
+     if(page.ids)page.values=new Float64Array(page.bits.buffer,0,page.bits.length/2)
+   }
+   at(n,column){
+     const page=this.pages[n>>>7],i=(n&127)*this.width+column;
+     return page.ids?page.values[page.ids[i]]:page[i]
+   }
+ }
+ const contactRows=new PlaceRows(10);
+ class LandmarkContact{
+   constructor(x,z,w,d,base,top,round,c,t,rx,rz){
+     this.row=contactRows.append(x,z,w,d,base,top,c,t,rx,rz);
+     this.round=round
+   }
+ }
+ // Keep the original object for doors, roof slopes, parcel repairs and
+ // seats. A fitted roof can override a dimension without editing its page.
+ for(const [column,key] of ['x','z','w','d','base','top','c','t','rx','rz'].entries()){
+   Object.defineProperty(LandmarkContact.prototype,key,{
+     get(){return contactRows.at(this.row,column)},
+     set(value){Object.defineProperty(this,key,{value,enumerable:true,writable:true,configurable:true})}
+   })
+ }
  function reserveDetail(quads,triangles,...row){
    const offset=(target.rows++&127)*16;
-   if(!offset){
-     const spare=detailBook?.spare;
-     if(spare)detailBook.spare=null;
-     target.plan.push(spare?spare.fill(0):new Float64Array(2048))
-   }
-   target.plan.at(-1).set(row,offset);
+   if(!offset)target.plan.push(newDetailPage());
+   const data=target.plan[target.plan.length-1];
+   for(let i=0;i<row.length;i++)data[offset+i]=row[i];
    if(offset+16===2048)packDetail(target.plan,2048);
    target.v.length+=12*quads+9*triangles;
    target.i.length+=6*quads+3*triangles
@@ -101,6 +141,7 @@
  }
  function queueDetail(job){
    const {site,mesh}=job;
+   job.built=job.check=null;
    job.cursor=0;site.pending=job;
    awaiting.add(job);
    // A repair or a collapse can arrive before a remote detail is visible.
@@ -129,7 +170,7 @@
      const geo=geometry({v:target.v.data,c:target.c.data,uv:target.uv.data,i:target.i.data});
      Object.defineProperty(mesh,'geometry',{value:geo,writable:true,configurable:true});
      awaiting.delete(job);site.pending=null;scene.add(mesh);
-     if(phoneView()){job.buf=null;residentDetails.add(job)}
+     if(phoneView()){job.buf=null;job.built=geo;residentDetails.add(job);revisitDetails=true}
    }finally{model=previous;target=dest}
  }
  // Distance to the visibility threshold matters more than centre distance
@@ -137,15 +178,71 @@
  function distanceToDetail(s,x,z){return Math.hypot(s.x-x,s.z-z)-s.near}
  // A tile jump cancels unfinished distant work as well as already drawn
  // close-ups. Keep edited meshes (including remote multiplayer cuts) live.
- let lastDetailX=Infinity,lastDetailZ=Infinity,lastView;
+ let lastDetailX=Infinity,lastDetailZ=Infinity,lastView,lastLight,nextTrim=0,revisitDetails=false;
  function trimDetails(x,z){
-   const view=phoneView();
-   if(!view||lastView===view&&Math.abs(x-lastDetailX)+Math.abs(z-lastDetailZ)<64)return;
-   lastDetailX=x;lastDetailZ=z;lastView=view;
+   const view=phoneView(),light=!!globalThis.parkMemorySaver;
+   if(!view)return;
+   // A remote repair or a respawn may finish while this player stands
+   // still. Revisit distant edits even if we never cross a tile boundary.
+   if(lastView===view&&lastLight===light&&Math.abs(x-lastDetailX)+Math.abs(z-lastDetailZ)<64){
+     if(!revisitDetails&&!SurfacePages.revisit)return;
+     const now=performance.now();
+     if(now<nextTrim)return;
+     nextTrim=now+1200
+   }
+   revisitDetails=false;
+   lastDetailX=x;lastDetailZ=z;lastView=view;lastLight=light;
    SurfacePages.trim(x,z,view.retain);
    retiringDetails.clear();
    for(const job of awaiting)if(job.buf&&distanceToDetail(job.site,x,z)>view.retain)retiringDetails.add(job);
    for(const job of residentDetails)if(distanceToDetail(job.site,x,z)>view.retain)retiringDetails.add(job)
+ }
+ // Detail meshes have no second copy of the full arrays. Repaint just
+ // sixteen stored primitives at a time into reusable local columns. The
+ // indices are relative to this slice. Compare float words, not floats.
+ let checkColumns;
+ function equalRange(a,b,n,start,base=0){
+   if(start+n>b.length)return false;
+   for(let i=0;i<n;i++)if(a[i]+base!==b[start+i])return false;
+   return true
+ }
+ function restoredDetail(job,end){
+   const {mesh,site,plan}=job,g=mesh.geometry;
+   if(g!==job.built)return false;
+   if(!SurfacePages.changed(mesh))return true;
+   if(!g.attributes||mesh.children.length||site.plots?.some(t=>t.lots.some(b=>b.down||b.near?.collapse)))return false;
+   const {position:p,ink:c,uv}=g.attributes,I=g.index;
+   const version=[p.version,c.version,uv.version,I.version].join('.');
+   const n=plan.v.length/3;
+   if(p.array.BYTES_PER_ELEMENT!==4||(p.array.byteOffset&3)||p.array.length!==3*n||
+      c.array.length!==4*n||uv.array.length!==2*n||I.array.length!==plan.i.length)return false;
+   if(!job.check||job.check.version!==version){
+     job.check={version,row:0,vertices:0,indices:0,words:new Uint32Array(p.array.buffer,p.array.byteOffset,p.array.length)}
+   }
+   const q=job.check;
+   if(q.rejected)return false;
+   const previous=model,dest=target;
+   try{
+     model=site;
+     const out=target=checkColumns??={v:new Column(Float32Array),c:new Column(Uint8Array),
+       uv:new Column(Uint8Array),i:new Column(Uint32Array)};
+     while(q.row<plan.rows){
+       out.v.length=out.c.length=out.uv.length=out.i.length=0;
+       const next=Math.min(q.row+16,plan.rows);
+       paintDetail(plan.plan,q.row,next);
+       if(out.words?.buffer!==out.v.data.buffer)out.words=new Uint32Array(out.v.data.buffer);
+       const v=q.vertices;
+       if(!equalRange(out.words,q.words,out.v.length,3*v)||
+          !equalRange(out.c.data,c.array,out.c.length,4*v)||
+          !equalRange(out.uv.data,uv.array,out.uv.length,2*v)||
+          !equalRange(out.i.data,I.array,out.i.length,q.indices,v)){
+         q.rejected=true;return false
+       }
+       q.row=next;q.vertices+=out.v.length/3;q.indices+=out.i.length;
+       if(q.row<plan.rows&&performance.now()>=end)return null
+     }
+     return q.vertices===n&&q.indices===I.array.length
+   }finally{model=previous;target=dest}
  }
  // Marking old pages is cheap. Driver disposal and re-arming the lazy
  // geometry getters belong after input, simulation and the visible draw.
@@ -159,7 +256,9 @@
      if(distanceToDetail(job.site,x,z)<=view.retain)continue;
      if(job.site.pending){job.buf=null;job.cursor=0;continue}
      const mesh=job.mesh,geo=mesh.geometry;
-     if(SurfacePages.changed(mesh))continue;
+     const clean=restoredDetail(job,end);
+     if(clean===null){retiringDetails.add(job);return}
+     if(!clean){revisitDetails=true;continue}
      mesh.visible=false;scene.remove(mesh);geo.dispose();
      residentDetails.delete(job);queueDetail(job)
    }
@@ -168,6 +267,7 @@
    const view=phoneView();
    if(view){
      margin=Math.min(margin,view.prepare);
+     if(typeof warmContacts==='function'&&warmContacts(x,z))return true;
      if(SurfacePages.needed(x,z,margin))return true
    }
    for(const {site} of awaiting)if(distanceToDetail(site,x,z)<margin)return true;
@@ -177,6 +277,7 @@
    const view=phoneView();
    if(view){
      margin=Math.min(margin,view.prepare);
+     if(typeof warmContacts==='function'&&warmContacts(x,z,end))return;
      if(SurfacePages.needed(x,z,margin,end,local))return
    }
    while(awaiting.size&&performance.now()<end){
@@ -191,9 +292,12 @@
  }
  function arrival(x,z,end=0,local=false){
    trimDetails(x,z);
-   const margin=local?0:80;
+   // Count precisely what pump can serve. A short profile must not wait
+   // for a distant detail beyond its own preparation radius.
+   const view=phoneView(),margin=local?0:Math.min(80,view?.prepare??80);
    if(end)pump(x,z,end,margin,local);
-   let count=phoneView()?SurfacePages.needed(x,z,margin,0,local):0;
+   let count=view?SurfacePages.needed(x,z,margin,0,local):0;
+   if(view&&typeof warmContacts==='function')count+=warmContacts(x,z);
    for(const {site} of awaiting)if(distanceToDetail(site,x,z)<margin)count++;
    return count
  }

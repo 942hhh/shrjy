@@ -19,7 +19,9 @@
    wall(0,26.45,21.13,12.28,10.04,10.86,0x3c4562);
    bar(0,32.56,12.76,.36,6.65,8.93,0x4e4143);
    label('宣邦楼',0,32.76,6.87,7.86,1.59,gold);
-   path([pos(0,20.56),pos(0,41.14)],5.42);
+   // A shallow step belongs to the building. The continuous lakeside
+   // path below it must remain intact when this parcel is removed.
+   path([pos(0,20.56),pos(0,41.14)],5.42,brickPath,.094);
    for(const f of [-1,1])for(let i=0;i<8;i++){
      const x=f*(16.84+3.43*i);
      bar(x,20.78,.26,.491,1.25,h-1.47,0xf2dfc2)

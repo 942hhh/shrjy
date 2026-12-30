@@ -33,7 +33,7 @@ const Suites=(()=>{
   if(b.kind==='royal'||b.name==='软件园 D4')return;
   p.hotel=/酒店|饭店|宾馆/.test(n);
   p.store=!p.hotel&&(/百货|购物中心|购物公园|商业|商城|街区|商场|底商|万达广场|美食街|潮流街|复悦荟|港汇天地|商店|商铺|商街|皇庭里|店街/.test(n)||
-   b.kind==='mall'||p.center);
+   /^蓝润置地广场 · (天府里|悠客大街|赏味市集)$/.test(n)||b.kind==='mall'||p.center);
   p.home=!p.store&&(p.hotel||['house','suburb','expoGarden'].includes(b.kind)||
    /公寓|住宅|小区|英郡|半岛城邦|青年城|香悦城|和郡|南苑|天悦府|华府西苑|凤凰城|天府天玺|翡翠兰庭|珺临阁|绿水康城|佳园|府河人家|誉峰|中海 ·|中海国际|怡丰花园|鹭瑞苑|天鹅湖花园|十八步岛|嘉年华|锦江岸|D1 · 青年|航天城上城/.test(n));
   if(p.home||p.store)p.office=false;
@@ -133,29 +133,39 @@ const Suites=(()=>{
    return
   }
   const type=seed%6;
+  // These street doors meet an odd row of shops in the middle of a
+  // solid fitting. Keep the floor and all furniture addresses, and
+  // open only the matching ground-floor axis of each public hall.
+  const street=!n&&H>2.76;
+  const passage=street&&abs(x)<.1&&X>3&&(b.name==='港汇天地 · 东廊'||
+    b.name==='红唐购物中心 · 西座'||b.name==='交子大道 · 商业街'&&b.w>100||
+    b.name==='蓝润置地广场 · 悠客大街'||b.name==='蓝润置地广场 · 赏味市集');
+  const cross=street&&abs(z)<.1&&(b.name==='港汇天地 · 西廊'||b.name==='东方希望 · 天府店街'||
+    b.name==='保利时光里 · 文化商业'||b.name==='蓝润置地广场 · 天府里');
   const W=2*X,R=Z-.48;
   const facade=piece(0,H-.281,Z,W,.557,.203,color);
   detail(facade,0,H-.27,Z+.113,min(3.55,W-.17),.557,.029,0xffffff,557+type);
   detail(facade,0,H-.572,Z,W,.042,.243,0xffdfa9,7);
   for(let side of [-1,1]){
-   const end=piece(X*side,H*.5,0,.137,H,2*Z,0xe1d4be,48);
+   const end=piece(X*side,cross?H-.325:H*.5,0,.137,cross?.59:H,2*Z,0xe1d4be,48);
    detail(end,X*side,H*.5,Z,.21,H,.234,color,4);
    detail(end,X*side,H-.66,Z+.126,.137,.087,.023,0xffefad,7)
   }
-  const wall=piece(0,H*.49,-Z,W,H*.98,.146,color);
+  const wall=piece(0,passage?H-.325:H*.49,-Z,W,passage?.59:H*.98,.146,color);
   detail(wall,0,H-.514,-Z+.081,W-.16,.077,.082,0xffebbd,7);
   // Back shelving. Book spines, bread, screens, mixed flowers, garments and tea.
-  const K=X>2.7?4:3,palette=[0xb14242,0xfeba4f,0x5189a3,0xe8d7b9,0x4b8770];
+  const inset=passage?1.54:0,span=X-inset;
+  const K=span>2.7?4:3,palette=[0xb14242,0xfeba4f,0x5189a3,0xe8d7b9,0x4b8770];
   for(let sign of [-1,1]){
-   const k=sign*(X*.5-.114);
-   const shelf=piece(k,1.005,-R,X-.291,2.01,.561,0x63402c,51,true,false);
-   detail(shelf,k,1,-R-.229,X-.34,1.98,.104,ink);
+   const k=sign*((X+inset)*.5-.114);
+   const shelf=piece(k,1.005,-R,span-.291,2.01,.561,0x63402c,51,true,false);
+   detail(shelf,k,1,-R-.229,span-.34,1.98,.104,ink);
    for(let j=0;j<3;j++){
     const y=.28+j*.568;
-    detail(shelf,k,y,-R,X-.292,.093,.582,0xe6ba85,51);
+    detail(shelf,k,y,-R,span-.292,.093,.582,0xe6ba85,51);
     if(type===4&&j===1)continue;
     for(let a=0;a<K;a++){
-     const u=k+(a-(K-1)*.5)*(X-.393)/K;
+     const u=k+(a-(K-1)*.5)*(span-.393)/K;
      const color=palette[(seed+sign*3+j*3+a+5)%5];
      if(type===2){
       detail(shelf,u,y+.28,-R,.425,.321,.179,0x788491,5,1);
@@ -182,18 +192,20 @@ const Suites=(()=>{
   detail(till,U+.373,Y+.26,V+.186,.359,.21,.02,0x70ddc4,7,1);
   detail(till,U-.17,Y+.24,V,.245,.375,.242,0xffdda1,4,1);
   if(type===5||type===1){
-   const table=piece(-U,.365,.18,1.02,.73,.94,copper,51,true,false);
-   detail(table,-U,.71,.18,.994,.089,.94,0xe9bf90,51);
-   detail(table,-U,.35,.18,.184,.68,.185,ink,5);
-   detail(table,-U,.867,.11,.211,.248,.179,color,4,1);
-   for(let j of [-1,1])piece(-U,.229,.18+j*.879,.574,.451,.578,ink)
+   const v=cross?V:.18;
+   const table=piece(-U,.365,v,1.02,.73,.94,copper,51,true,false);
+   detail(table,-U,.71,v,.994,.089,.94,0xe9bf90,51);
+   detail(table,-U,.35,v,.184,.68,.185,ink,5);
+   detail(table,-U,.867,v-.07,.211,.248,.179,color,4,1);
+   for(let j of [-1,1])piece(-U,.229,v+j*.879,.574,.451,.578,ink)
   }else if(X>=2.37){
-   const K=-U+.214,o=piece(K,.348,.24,1.372,.7,1.431,0x7d563f,51);
-   detail(o,K,.733,.24,1.482,.098,1.533,pale,5);
+   const v=cross?V:.24;
+   const K=-U+.214,o=piece(K,.348,v,1.372,.7,1.431,0x7d563f,51);
+   detail(o,K,.733,v,1.482,.098,1.533,pale,5);
    for(let a of [-1,1])for(let z of [-1,1]){
     const w=type===2?.162:.424,h=type===4?.427:.274;
-    detail(o,K+.338*a,.778+h*.5,.24+.334*z,.446,h,w,a<0?color:0xfbb24f);
-    if(type===2)detail(o,K+.338*a,.928,.34+.334*z,.39,.205,.031,0x68b4ca,7,1)
+    detail(o,K+.338*a,.778+h*.5,v+.334*z,.446,h,w,a<0?color:0xfbb24f);
+    if(type===2)detail(o,K+.338*a,.928,v+.1+.334*z,.39,.205,.031,0x68b4ca,7,1)
    }
   }
  }

@@ -55,7 +55,7 @@
      purge(b.all);
      if(b.indoorStops?.length)b.indoorStops=b.indoorStops.filter(p=>!release.has(p.o))
    }
-   for(const k of keys){const a=grid.get(k);if(!a)continue;purge(a);if(!a.length)grid.delete(k)}
+   for(const k of keys){const a=grid.get(k);if(!a)continue;purge(a);if(!a.length)grid.delete(k);else grid.restore?.(k,a)}
  }
  function draw(){
    tick++;

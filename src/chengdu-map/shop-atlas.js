@@ -2,7 +2,7 @@
  // lettering out of the random pool of ordinary neighbourhood signs.
  function shopAtlas(){
    const a=document.createElement('canvas');a.width=512;a.height=560;
-   const g=a.getContext('2d',{alpha:false});
+   const g=a.getContext('2d',{alpha:false,willReadFrequently:true});
    const names=['桐巷鲜果','蓉城百货','锦江小卖部','安逸茶铺','幺妹蔬菜','槐树便利','川味干杂','竹里茶行'];
    const trim=['#963932','#256158','#2b5e80','#665444','#a14a2a','#39685d','#803830','#55633d'];
    const stock=['#b74c3c','#73995c','#e3bb5d','#8597ad','#ead9b2','#4e6944','#ba7443','#abada0'];

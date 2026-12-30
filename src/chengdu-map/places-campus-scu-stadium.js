@@ -1,7 +1,7 @@
 // Three outdoor pitches. The western and southern grounds also have
 // separate asphalt straights, two semicircles and staggered starting marks.
-function goal(x,z,a){
- const {wall,bar}=campusFrame(x,z,a),done=schools.fixture(ivory);
+function goal(x,z,a,side){
+ const {wall,bar}=campusFrame(x,z,a),done=schools.fixture(ivory),first=model.hit.length;
  for(const s of [-1,1]){
    wall(s*3.66,0,.146,.143,.072,2.627,ivory);
    bar(s*3.66,1.748,.107,.104,.072,2.51,ivory);
@@ -9,13 +9,20 @@ function goal(x,z,a){
  }
  wall(0,0,7.41,.155,2.477,2.63,ivory);
  wall(0,1.78,7.39,.057,.106,2.505,0x607260,mirrorGlass);
- fine(()=>{
+ const net=()=>{
    for(let j=-14;j<=14;j++)bar(j*.252,1.75,.019,.083,.107,2.53,ivory);
    for(let j=0;j<10;j++)bar(0,1.75,7.267,.08,.148+.258*j,.177+.258*j,ivory)
- });
- done()
+ };
+ // The active net must disappear and repair with its posts. Keep the
+ // decorative nets on the other pitches in the close-up batch.
+ if(side)net();else fine(net);
+ done();
+ if(side){
+   const [X,Z]=world(x,z),post=model.hit[first].accessory;
+   return {s:side,x:X,z:Z,poles:post?[post]:[]}
+ }
 }
-function field(x,z,a,track=true){
+function field(x,z,a,track=true,tag=''){
  const {pos}=frame(x,z,a),chalk=0xf3ecd7;
  const paint=(u,v,w,d,y=.164,c=chalk)=>patch(...pos(u,v),w,d,y,c,0,a);
  if(track){
@@ -41,11 +48,11 @@ function field(x,z,a,track=true){
        }
      }
    });
-   model.wj.track=[...at(x,z),r+n*q*.5,l,a,n*q]
+   campusPlan().track=[...at(x,z),r+n*q*.5,l,a,n*q]
  }else paint(0,0,80,127,.103,0x529068);
- const w=track?31:33,d=51;
- model.wj.pitch=[...at(x,z),cos(a),sin(a),w,d,track];
- for(let i=0;i<16;i++)paint(0,(i-7.5)*d/8,w*2+1,d/8+.001,.132,i%2?0x558d53:0x639958);
+ const w=track?31:33,d=51,turf=.132,ends=[];
+ campusPlan().pitch=[...at(x,z),cos(a),sin(a),w,d,track];
+ for(let i=0;i<16;i++)paint(0,(i-7.5)*d/8,w*2+1,d/8+.001,turf,i%2?0x558d53:0x639958);
  paint(0,0,w*2,.152);
  ring(...pos(0,0),.169,9.056,9.218,chalk,0,32);
  ring(...pos(0,0),.177,0,.226,chalk,0,8);
@@ -59,14 +66,16 @@ function field(x,z,a,track=true){
    ring(...pos(0,s*(d-11)),.173,0,.218,chalk,0,8);
    const start=a-s*half;
    ring(...pos(0,s*(d-11)),.172,9.075,9.207,chalk,0,17,1,start-.923,start+.923);
-   goal(...pos(0,s*d),a+(s>0?0:PI))
+   const end=goal(...pos(0,s*d),a+(s>0?0:PI),tag?s:0);
+   if(end)ends.push(end)
  }
- model.wj.grounds.push([...at(x,z),w*2+2,d*2+3,a,'#538d59'])
+ if(tag)campusPlan().football={ends,width:w,turf,tag};
+ campusPlan().grounds.push([...at(x,z),w*2+2,d*2+3,a,'#538d59'])
 }
 function hoops(x,z,n,m,a=0){
  const {pos}=frame(x,z,a);
  surface(x,z,n*16.73,m*30.86,.111,0x9b4b3c,0,a);
- model.wj.grounds.push([...at(x,z),n*16.73,m*30.86,a,'#967560']);
+ campusPlan().grounds.push([...at(x,z),n*16.73,m*30.86,a,'#967560']);
  for(let j=0;j<m;j++)for(let i=0;i<n;i++){
    const [u,v]=pos(16.73*(i-(n-1)/2),30.86*(j-(m-1)/2));
    schools.basketball(u,v,a,(i+j)%2?0x55968b:0x499494)
@@ -88,7 +97,7 @@ function swimming(x,z,a=0){
    }
    done()
  }
- model.wj.ponds.push([...at(x,z),50,24,a])
+ campusPlan().ponds.push([...at(x,z),50,24,a])
 }
 function flood(x,z,a){
  const [u,v]=at(x,z),done=schools.fixture(0x697177,'pillar');

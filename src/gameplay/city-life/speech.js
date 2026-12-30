@@ -69,6 +69,8 @@ function neighbors(p,range,includeOld=true){
  return list
 }
 function previousLine(line,n,time){
+ // On a phone call each brief answer replaces the current bubble.
+ if(n?.gathering?.phoneCall)return null;
  if(!line||line.n!==n||!(line.end>time)||line.at>time||!line.text)return null;
  return {text:line.text,tone:line.tone,at:time,end:min(line.end,time+2.15)}
 }

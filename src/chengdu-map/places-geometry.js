@@ -3,28 +3,35 @@
  // Walls are indexed in metre precision before vertices become float32.
  class Column{
    constructor(Type,size=1024){this.length=0;this.data=new Type(size)}
+   room(n){
+     const old=this.data,end=this.length+n;
+     this.length=end;
+     if(end<=old.length)return old;
+     const v=this.data=new old.constructor(Math.max(end,old.length*2));
+     v.set(old);return v
+   }
    push(a,b,c,d,e,f){
-     const i=this.length,n=arguments.length;
-     let v=this.data;
-     if(i+n>v.length){v=new v.constructor(v.length*2);v.set(this.data);this.data=v}
+     const i=this.length,n=arguments.length,v=this.room(n);
      v[i]=a;v[i+1]=b;
      if(n>2)v[i+2]=c;
      if(n>3)v[i+3]=d;
      if(n===6){v[i+4]=e;v[i+5]=f}
-     this.length=i+n
    }
    pack(Type){return new Type(this.data.subarray(0,this.length))}
+   // The source column is finished. Its replacement is no wider than
+   // the original, so writing in ascending order never touches an unread
+   // value. This view is only for the paving pass and synchronous encoder.
+   view(Type){
+     const src=this.data,out=new Type(src.buffer,0,this.length);
+     if(!(src instanceof Type))for(let i=0;i<this.length;i++)out[i]=src[i];
+     return out
+   }
  }
  const scratch=[];
  function arrays(){
    return scratch.pop()||{v:new Column(Float64Array),c:new Column(Uint8Array),uv:new Column(Uint8Array),i:new Column(Uint32Array)}
  }
- function seal(buf,standalone=true){
-   if(!(buf.v instanceof Column))return buf;
-   // Match BufferGeometry.setIndex, including the primitive-restart
-   // sentinel. Every vertex is referenced by its triangle or quad.
-   const index=buf.v.length/3>65535?Uint32Array:Uint16Array;
-   const packed={v:buf.v.pack(Float32Array),c:buf.c.pack(Uint8Array),uv:buf.uv.pack(Uint8Array),i:buf.i.pack(index),props:buf.props};
+ function recycleColumns(buf){
    if(!material){
      buf.v.length=buf.c.length=buf.uv.length=buf.i.length=0;
      // One large campus can grow the scratch columns to tens of MiB.
@@ -32,6 +39,18 @@
      buf.props=null;
      if(!recordDetails||!phoneView()||buf.v.data.byteLength<=4194304)scratch.push(buf)
    }
+ }
+ function seal(buf,standalone=true){
+   if(!(buf.v instanceof Column))return buf;
+   // Match BufferGeometry.setIndex, including the primitive-restart
+   // sentinel. Every vertex is referenced by its triangle or quad.
+   const index=buf.v.length/3>65535?Uint32Array:Uint16Array;
+   const borrow=recordDetails&&phoneView()&&buf.i.length&&buf.v.length>=8192;
+   const copy=borrow?'view':'pack';
+   const packed={v:buf.v[copy](Float32Array),c:buf.c[copy](Uint8Array),uv:buf.uv[copy](Uint8Array),i:buf.i[copy](index),props:buf.props};
+   // A close-up may be built before the base has been encoded. Don't
+   // return its writer to the pool until the last reader has detached.
+   if(borrow)packed.writer=buf;else recycleColumns(buf);
    // A grove is already complete here. The site's own surfaces still
    // supply coordinates to the paving index below.
    return standalone&&recordDetails&&phoneView()?SurfacePages.prepare(packed):packed
@@ -84,13 +103,20 @@
    if(!buf.plan)scene.add(mesh);
    return mesh
  }
+ function placeVertex(index,p,tint,m,u,v){
+   const x=p[0],z=p[2],xyz=target.v.data,ink=target.c.data,uv=target.uv.data;
+   xyz[3*index]=model.x+x*model.c-z*model.t;xyz[3*index+1]=p[1];xyz[3*index+2]=model.z+z*model.c+x*model.t;
+   ink[4*index]=tint>>16&255;ink[4*index+1]=tint>>8&255;ink[4*index+2]=tint&255;ink[4*index+3]=m;
+   uv[2*index]=u;uv[2*index+1]=v
+ }
+ function reserveVertices(n){
+   target.v.room(3*n);target.c.room(4*n);target.uv.room(2*n)
+ }
  function vertex(p,c,m,u=0,v=0){
    // Bespoke strips may write their own indices instead of using quad().
    if(target.plan)expandDetail(target);
-   const x=p[0],z=p[2];
-   target.v.push(model.x+x*model.c-z*model.t,p[1],model.z+z*model.c+x*model.t);
-   target.c.push(c>>16&255,c>>8&255,c&255,m);
-   target.uv.push(u,v)
+   const j=target.v.length/3;
+   reserveVertices(1);placeVertex(j,p,c,m,u,v)
  }
  function quad(a,b,c,d,tint,m=0){
    if(target.plan)return reserveDetail(d?1:0,d?0:1,d?FACE:TRIANGLE,a[0],a[1],a[2],b[0],b[1],b[2],c[0],c[1],c[2],d?.[0],d?.[1],d?.[2],tint,m);
@@ -102,13 +128,19 @@
      if(w>=(model.raked?.31:2.25)&&Math.min(h0,h1)>(model.shortPanels?.25:1.98))
        model.capture.push({offset:start*3,w,h0,h1,tint,m})
    }
-   vertex(a,tint,m);vertex(b,tint,m,255);vertex(c,tint,m,255,255);
-   target.i.push(start,start+1,start+2);
-   if(d){vertex(d,tint,m,0,255);target.i.push(start,start+2,start+3)}
+   // All channels grow once per face, retaining their original vertex order.
+   reserveVertices(d?4:3);
+   placeVertex(start,a,tint,m,0,0);placeVertex(start+1,b,tint,m,255,0);
+   placeVertex(start+2,c,tint,m,255,255);
+   if(d){
+     placeVertex(start+3,d,tint,m,0,255);
+     target.i.push(start,start+1,start+2,start,start+2,start+3)
+   }else target.i.push(start,start+1,start+2)
  }
  function hit(x,z,w,d,base,top,rot=0,round=false){
    const c=Math.cos(rot),t=Math.sin(rot),rx=(Math.abs(c)*w+Math.abs(t)*d)*.5,rz=(Math.abs(c)*d+Math.abs(t)*w)*.5;
-   model.hit.push({x,z,w:w*.5,d:d*.5,base,top,round,c,t,rx,rz});
+   model.hit.push(recordDetails&&phoneView()?new LandmarkContact(x,z,w*.5,d*.5,base,top,round,c,t,rx,rz):
+     {x,z,w:w*.5,d:d*.5,base,top,round,c,t,rx,rz});
    // Include overhangs of pavilion roofs and approach steps even if they
    // sit beyond the building reservation used by the procedural blocks.
    model.rx=Math.max(model.rx,Math.abs(x*model.c-z*model.t)+Math.abs(model.c)*rx+Math.abs(model.t)*rz);

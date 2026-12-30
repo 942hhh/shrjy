@@ -15,7 +15,7 @@ if(typeof window.parkRecord==='function')(()=>{
    if(c.jinjiang&&crafts.includes(c.jinjiang))return 45+crafts.indexOf(c.jinjiang);
    if(c.rig&&Number.isInteger(c.support)&&c.support>=0&&c.support<=3)return 40+c.support;
    // Activity IDs 40..49 already refer to support vehicles, the dragon and boats.
-   if(Number.isInteger(c.style)&&c.style>=40&&c.style<=46)return c.style+10;
+   if(Number.isInteger(c.style)&&c.style>=40&&c.style<=47)return c.style+10;
    return Number.isInteger(c.style)&&c.style>=0&&c.style<40?c.style:-1
  }
  function record(event,detail){

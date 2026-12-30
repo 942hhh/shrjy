@@ -128,7 +128,7 @@ function* composeRegion(){
  for(let k=0;k<2;k++){
    const a=k?chartTexture:roadTexture,f=k?.25:.5;
    a.width=mapW*f;a.height=mapH*f;
-   const g=a.getContext('2d',{alpha:false});g.setTransform(f,0,0,f,-west*f,-north*f);
+   const g=a.getContext('2d',{alpha:false,willReadFrequently:true});g.setTransform(f,0,0,f,-west*f,-north*f);
    yield* terrainPaint(g,west,north,east,coast,!!k);
    yield
  }
@@ -161,10 +161,8 @@ function* composeRegion(){
  for(let row of riverRows)cityStroke(wc,row.outline,'#ff0',0,true);
  yield* scan(true);
  CDRoads.oldCuts(wc);yield;CDTerrain.lineTunnels(wc);
- if(globalThis.parkMobileDevice){
-   uniforms.channelMask={value:yield* packChannelMask(wc,water.width,water.height)};
-   water.width=water.height=1
- }else uniforms.channelMask={value:inkTexture(water,true)};
+ uniforms.channelMask={value:yield* packChannelMask(wc,water.width,water.height)};
+ water.width=water.height=1;
  // Snap both ground and water to the same columns as the retaining wall.
  uniforms.channelMask.value.minFilter=uniforms.channelMask.value.magFilter=T.NearestFilter;
  for(const [j,r] of RoadReal.roads.entries())roadways.push({j,w:r.width/4.94,p:roadPoints[j],road:r});
@@ -193,6 +191,12 @@ const LaneTiles=(()=>{
        t.m=m;t.u.w=m*.34;return t
     }
  );
+ // Repaint the moving street sheets from their original map coordinates
+ // even when the player hasn't moved since the device reset.
+ renderer.domElement?.addEventListener('webglcontextrestored',()=>{
+   district.u.z=0;
+   for(const t of tiles)t.u.z=0
+ });
  let redraws=0;
  function paint(t,x,z,w,h){
     const {g,tex,u}=t,sx=g.canvas.width/w,sz=g.canvas.height/h;

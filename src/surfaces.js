@@ -10,8 +10,8 @@ const districtSigns=[
  ['皇庭国际中心','ROYAL PALACE','#443f43','#efd096'],
  ['办公区','OFFICES','#e8f5fb','#2162a0'],
  ['成达大厦','CHENGDA','#0a4957','#fdffed'],
- ['环球中心','GLOBAL CENTER','#173549','#f3deb3'],
- ['SKP','C H E N G D U','#252833','#fcf8ea'],
+ g=>RetailCrests.wave(g,true),
+ g=>RetailCrests.springs(g,'plinth'),
  ['世纪城国际会议中心','CENTURY CITY CONFERENCE','#2a3b4e','#eecb98'],
  ['新国际会展中心','CENTURY CITY　 EXPO','#275279','#ebf5ff'],
  ['世纪城','地铁　1　18   号线','#02599b','#fffefa'],
@@ -100,7 +100,9 @@ function* districtTextures(){
    g.putImageData(p,(i%8)*n,floor(i/8)*n);yield
  }
  for(let j=0;j<districtSigns.length;j++){
-   let [a,b,bg,fg]=districtSigns[j];panel(j+16);box(0,0,384,384,bg);
+   const label=districtSigns[j];panel(j+16);
+   if(typeof label==='function'){g.scale(.75,.75);label(g);g.restore();yield;continue}
+   const [a,b,bg,fg]=label;box(0,0,384,384,bg);
    box(4,8,376,4,fg);box(4,368,376,5,fg);
    function words(t,y,h,w,bold){g.save();g.translate(192,y);g.fillStyle=fg;g.font=(bold?'900':'600')+' 84px "Microsoft YaHei UI","Microsoft YaHei",Arial,sans-serif';g.scale(w/g.measureText(t).width,h/84);g.fillText(t,0,0);g.restore()}
    words(a,155,a.length>6?135:167,min(333,67*a.length+67),true);

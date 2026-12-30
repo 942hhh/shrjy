@@ -123,7 +123,7 @@
    section(()=>{
      block(-3,-207,24,34,.025,5.39,0x5a7b81,mirrorGlass);
      ledge(-3,-207,28,39,5.38,whiteRim);
-     screen('湖 滨 广 场',9.5,4,-207,18,2,-half,deep)
+     screen('~waves',9.5,4,-207,18,2,-half,deep)
    });
 
    // The bookshop is on the southeast lip of the sheltered inlet.
@@ -162,15 +162,19 @@
        rod([27,.08,p[2]],p,.26,lightOak,bronze)
      }
      quad([27,.08,-16.4],eave(20,0),eave(20,1),[27,.08,6.4],0x395963,mirrorGlass);
-     screen('浮 响 书 店',27.39,4.6,-4.3,10.7,1.43,-half,0x584939,cream)
+     screen('~tiles',27.39,4.6,-4.3,10.7,1.43,-half,0x584939,cream)
    });
-   approach([[-111,29],[-93,25],[-76,16],[-65,13]],4.22,0xc5bba1,.073);
+   const entry=[[-111,29],[-93,25],[-76,16],[-65,13]];
+   reserveApproach(entry,4.22);
+   ribbonCrossings([
+     [entry,4.22,0xc5bba1],
+     [[[-65,13],[-44,7],[-22,9],[-2,12],[32,12],[51,14],[81,8]],4.27,0xc7bda8]
+   ],.073);
    for(let j=0;j<4;j++){
      const x=-95+10*j,z=19.86-j*3.61;
      lampPost(x,z,3.5);
      if(j%2===0)rest(x,9+z,-.36)
    }
-   ribbonWalk([[-65,13],[-44,7],[-22,9],[-2,12],[32,12],[51,14],[81,8]],4.27,0xc7bDA8,.073);
    for(let j=0;j<7;j++){
      pocket(-33+j*10,21+4.9*sin(j),3.2,5.5+j%3,j);
      if(j%2)rest(-26+j*10,14,0)

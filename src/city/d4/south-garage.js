@@ -49,10 +49,13 @@ function southGarage(b,{p,f,round}){
  // walls and ceiling are separate from the ramp collider.
  const span=(a,b)=>(a+b)*.5;
  p(0,'floor',span(end,7),H-.112,41.5,7-end,.224,10.2,0x777e81,48,0,4,3);
- p(0,'floor',span(roof,7),-.136,41.5,7-roof,.25,10.2,0x858983,48,0,4,3);
+ // Keep the original clearance under the southern apron. Its top and
+ // the adjoining wall caps sit below the same paving as the central garage.
+ const fill=.11,slab=.261-fill;
+ p(0,'floor',span(roof,7),-fill-slab*.5,41.5,7-roof,slab,10.2,0x858983,48,0,4,3);
  for(const [x,z,a,d] of [[6.9,41.48,.21,10.28],[span(end,6.94),46.64,6.94-end,.21],
     [end,37.62,.21,2.52]]){
-   const wall=p(0,'wallInner',x,H*.5,z,a,depth,d,0xc5c5ba,48);
+   const wall=p(0,'wallInner',x,(H-fill)*.5,z,a,depth-fill,d,0xc5c5ba,48);
    f(wall,x,H+1.18,z,a+.04,.91,d+.04,teal);
    f(wall,x,H+1.74,z,a+.054,.095,d+.054,yellow,7)
  }
@@ -65,7 +68,7 @@ function southGarage(b,{p,f,round}){
  for(const sign of [-1,1]){
    const z=Z+sign*(w+.083);
    for(let i=0;i<14;i++){
-     const step=(end-X)/14,x=X+(i+.5)*step,h=southGrade(x+step*.51),top=x<roof?.53:0;
+     const step=(end-X)/14,x=X+(i+.5)*step,h=southGrade(x+step*.51),top=x<roof?.53:-fill;
      const side=p(0,'trim',x,(top+h)*.5,z,step+.01,top-h,.207,white,48);
      f(side,x,top-.32,z-.111*sign,step,.21,.021,i%2?ink:yellow,4);
      for(let j=0;j<3;j++){

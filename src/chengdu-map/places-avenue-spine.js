@@ -29,7 +29,7 @@
      pinSite(short,hint,front*(w/2-2.1),v,camera,h>120?.24:.15);
      // Keep this plaza clear at the mark. Facade ornaments and their
      // own canopies belong to the same destructible unit as the shell.
-     walk(0,0,w-.12,d-.12,id===62?0xb5937d:0xc0b9af);
+     if(id!==63)walk(0,0,w-.12,d-.12,id===62?0xb5937d:0xc0b9af);
      if(id!==63)fine(()=>{
        for(const end of [-1,1]){
          const x=front*(w/2-3.87);
@@ -42,16 +42,16 @@
        case 51:dental();break;
        case 52:case 67:airChina(id===52);break;
        case 53:renaissance();break;
-       case 54:shopping();break;
+       case 54:avenueOpen.suning();break;
        case 55:dading();break;
        case 56:investment();break;
        case 57:bank();break;
        case 58:colonnade();break;
        case 59:guangdu();break;
        case 60:cascade();break;
-       case 61:yueMall();break;
+       case 61:avenueOpen.bay();break;
        case 62:artMuseum();break;
-       case 63:courtyards();break;
+       case 63:courtyards(w,d);break;
        case 64:cartier();break;
        case 65:businessCentre();break;
        case 66:bamboo();break
@@ -107,7 +107,7 @@
        for(const y of [18,78,139,156,165])rim(-5,0,55,33,y,.56,silver,y>140?whiteLight:bronze);
        fine(()=>{
          fins(1,0,69,32,14,156,18,silver,.81);
-         screen('航天科技',-35,10.3,0,9.4,1.62,half,carbon,cream)
+         screen('~star',-35,10.3,0,9.4,1.62,half,carbon,cream)
        })
      })
    }
@@ -159,26 +159,7 @@
        box(6.51,-7,.32,5.28,13.24,105,carbon);
        fine(()=>{
          for(let y=16;y<108;y+=3.52)drum(1,16,y,y+.46,12.31,12.31,0xcbac8c,bronze,16,1,false);
-         for(const [i,l] of [...'首座万丽'].entries())sign(l,6.74,99-6.38*i,-7,4.57,5,cream,-half)
-       })
-     })
-   }
-   function shopping(){
-     section(()=>{
-       roundBlock(-1,0,110,139,15,0,8,0x36505d,office);
-       roundBlock(-1,0,114,144,17,8,29,0xc6c2b0,236);
-       roundBlock(-19,0,61,108,11,29,34,0x929391);
-       block(-19,-22,25,41,34,42,0x64717b,office);
-       for(const y of [8,28.5])shell(fillet(-1,0,115.5,145.5,17.6),y,y+.71,silver,whiteLight);
-       porch(-1,0,110,65,5.73);
-       for(const v of [-1,1]){
-         box(56.13,35*v,.51,21,9,26,0x313b45);
-         for(let i=-2;i<=2;i++)box(56.46,35*v+i*3.92,.55,2,12-1.45*i,22-1.45*i,
-           [0xd5794d,0xfdc276,0xb5e9d7,0x5490a0,0x46697c][2+i],light)
-       }
-       fine(()=>{
-         screen('成都苏宁广场',56.5,17.42,0,19,3.31,-half,0x493d35,cream);
-         for(let i=-10;i<=10;i++)box(54.25,5.13*i,.41,.38,.06,7.84,0xb69b76,bronze)
+         for(let i=0;i<4;i++)sign(i%2?'~petals':'~star',6.74,99-6.38*i,-7,4.57,5,cream,-half)
        })
      })
    }
@@ -227,7 +208,7 @@
        box(-21.22,0,.51,58,16.69,17.21,0xef3126,light);
        porch(3,0,48,57,5.7);
        fine(()=>{
-         screen('SCB  四川银行',3,103.6,29,28.1,3.87,0,0x3f3f45,cream);
+         screen('~rings',3,103.6,29,28.1,3.87,0,0x3f3f45,cream);
          for(let y=21;y<98;y+=3.96)box(-21.24,y<44?-8:0,.52,y<44?39:57,y,y+.58,ash,bronze)
        })
      })
@@ -313,51 +294,6 @@
      lawn(12,52,68,11);
      hedgeLine(-26,52,43,52,8,8.4)
    }
-   function yueMall(){
-     section(()=>{
-       roundBlock(-2,0,79,220,21,0,9,0x364a51,office);
-       roundBlock(-2,0,84,224,23,9,32,0x79b7af,236);
-       // Thin white lines wrap the same circular fillets as the mesh.
-       for(const y of [8.78,31.7])shell(fillet(-2,0,85,224.7,23.4),y,y+.89,silver,whiteLight);
-       for(const z of [-67,0,67])porch(-2,z,79,35,5.04,0x897d63);
-       const x=-15,z=70;
-       drum(x,z,32.57,84,19,19,0x334953,office,20,1.12);
-       hit(x,z,38,42.56,32,84,0,true);
-       drum(x,z,84,86,19.16,19.16,0xe1ded4,bronze,20,1.12);
-       hit(x,z,37,41,84,86,0,true);
-       for(let j=0;j<32;j++){
-         const a=twice*j/32;
-         box(x+19.2*cos(a),z+21.45*sin(a),.73,.51,32.12,85,silver,bronze,a)
-       }
-       fine(()=>{
-         // Planters stay on the visible roof. Avoid adding street tree
-         // collisions at y=0 through a shop or floating after destruction.
-         for(let j=-4;j<=4;j++)for(const u of [-28,24]){
-           const v=-23+j*17;
-           box(u,v,9,12,32.27,33.43,ash);
-           box(u,v,8.51,11.48,33.43,33.82,0x608251,grass);
-           drum(u,v,33.82,35.86,.24,.14,0x6e5237,0,5);
-           drum(u,v,34.87,36.62,1.32,2.97,0x47684d,grass,7);
-           drum(u,v,36.62,39.3,2.97,.56,0x69965b,grass,7)
-         }
-         screen('湾悦城',-1,18.13,112.41,26,5.27,0,0xf6c055,0x372a21);
-         for(let j=-8;j<=8;j++){
-           box(37.45,10*j,.49,.51,.16,8.59,silver,bronze);
-           const height=16.25+2.9*cos(j*.57);
-           box(40.27,10*j,.37,1.02,9.63,height,0xafcec2,bronze);
-           box(40.27,10*j,.37,1.02,height+.27,31.24,0x96b7ba,bronze)
-         }
-       })
-     });
-     lawn(44.32,-55,3.24,79);
-     lawn(44.32,54,3.24,79);
-     fine(()=>{
-       for(const end of [-1,1]){
-         hedgeLine(44,19*end,44,94*end,7,6.1,true);
-         for(let j=0;j<5;j++)pocket(-30+j*15,end*116,1.76,6.76+cos(j),j+3)
-       }
-     })
-   }
    function artMuseum(){
      // 10:34. Red sandstone galleries curl around a small open court.
      // Each pitched plane is a separate facet, anchored into its wall.
@@ -383,7 +319,7 @@
              a[1]+=.045;b[1]+=.045;
              rod(a,b,.061,0xd18070,bronze)
            }
-           if(z===-4)screen('麓湖艺展中心',35.37,3.67,-5,12.24,1.75,-half-.09,deep,cream);
+           if(z===-4)screen('~prism',35.37,3.67,-5,12.24,1.75,-half-.09,deep,cream);
            box(edge[0],edge[2],.38,d*.77,.65,y*.63,0x263d47,mirrorGlass,a);
            for(let j=-6;j<=6;j++){
              const fin=up(e+.25,d*j*.057,0);
@@ -436,28 +372,33 @@
        for(let i=0;i<6;i++)curb(36.7+i*1.2,4,.78,10.62)
      })
    }
-   function courtyards(){
+   function courtyards(w,d){
      // Eleven pavilions, three open courts, and a continuous north-south
      // walk. Each deep colonnade stands in front of a recessed glass box.
-     lawn(-1,0,33,160);
-     walk(0,0,8,170,0xdbcdb7);
+     tilePlaza([
+       ...[-55,0,55].map(z=>[0,z,136,9,0xe8d8bd]),
+       [0,0,8,170,0xdbcdb7],[-1,0,33,160,0x669251,.048],
+       [0,0,w-.12,d-.12,0xc0b9af]
+     ]);
      fine(()=>{
        for(const f of [-1,1])for(const u of [-1,1])
          hedgeLine(f*65,11*u,f*65,78*u,7,6.76,true)
      });
      for(let i=0;i<3;i++){
        const z=(i-1)*55;
-       walk(0,z,136,9,0xe8d8bd);
        for(const s of [-1,1]){
          for(const j of [-1,1]){
            if(i===1&&s===1&&j===-1)continue;
            const x=s*(i===1?43:40),v=z+j*15,h=20+4*((i+1+s+2*j+5)%5);
+           const index=model.plots.length,sides=[];
            section(()=>{
              block(x,v,37,16,0,h,0x38586b,office);
              block(x,v,38.66,17.82,h,h+1.3,0xd9d2bc);
              box(x,v,39.4,18.6,h+1.16,h+1.64,0x7e886c,grass);
              for(const k of [-1,1]){
-               box(x+k*19.56,v,1.22,18.4,.15,h+1.5,0x999486,bronze);
+               const plate=[x+k*19.56,v,1.22,18.4,.15,h+1.5];
+               sides.push(plate);
+               box(...plate,0x999486,bronze);
                box(x,v+8.88*k,39.6,.69,4.29,h-.75,0x66797e,mirrorGlass)
              }
              fine(()=>{
@@ -465,7 +406,8 @@
                  box(x+u*4.8,v+9.28*k,.54,1.58,.1,h+1.7,0xddd7bd,bronze);
                for(let y=4.2;y<h;y+=4.61)box(x,v,40.33,20.31,y,y+.47,0xd7cfb5,bronze)
              })
-           })
+           });
+           courtyardSight.add(model,model.plots[index]?.lots[0],sides)
          }
          fine(()=>pocket(s*11,z+11*s,2.63,7.47,i+2+s))
        }

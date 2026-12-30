@@ -23,9 +23,10 @@ body.padMode #sheet .padFocus:is([data-card],[data-tile]){
  color:#d2fff7;background:#091827ed;border:1px solid #8ee9eb55;box-shadow:0 4px 18px #0004;
  font:700 clamp(11px,1.04vw,15px)/1.4 system-ui,sans-serif;letter-spacing:.03em;white-space:nowrap;padding:6px 16px;border-radius:8px}
 #padGuide[data-scene=mahjong],#padGuide[data-scene=landlord]{top:6px;bottom:auto;font-size:clamp(11px,1vw,14px)}
-.padMode #sheet.map{padding:6px 0 max(42px,calc(env(safe-area-inset-bottom) + 37px))}
-.padMode #sheet.map .citySheet{height:min(calc(100dvh - 55px - env(safe-area-inset-bottom)),890px)}
-#padGuide[data-scene=map]{bottom:max(6px,env(safe-area-inset-bottom))}
+.padMode #sheet.map{--map-bottom:calc(46px + env(safe-area-inset-bottom))}
+#padGuide[data-scene=map]{bottom:max(6px,env(safe-area-inset-bottom));width:max-content;
+ max-width:calc(100% - 2 * max(8px,env(safe-area-inset-left),env(safe-area-inset-right)));white-space:normal;text-align:center}
+@media(max-width:540px){.padMode #sheet.map{--map-bottom:calc(54px + env(safe-area-inset-bottom))}}
 .pausePanel #padConfig,.pausePanel #padInvert,.pausePanel #padFeedback{width:100%;font-size:13px;min-height:36px;margin-top:9px;padding:6px 12px;color:#b9ede8}
 .pausePanel #padConfig{justify-content:space-between;background:#16364d}
 .pausePanel #padConfig:after{content:'＋';font-weight:700}

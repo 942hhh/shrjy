@@ -48,6 +48,11 @@ const MotorNet=(()=>{
      if(!c||c.dead||!d.hp||d.cab||d.id===own)continue;
      const dx=x-c.x,dz=z-c.z,dy=y-c.y;
      if(Math.abs(dx)>reach+5||Math.abs(dz)>reach+5||dy< -reach||dy>reach+3.1)continue;
+     if(d.style===47){
+       const gap=StreetDamage.truckGap(c,x,y,z);
+       if(gap<=(radius?reach:.02))hits.push([d.id,gap<.12?0:Math.round(gap*1e5)/1e5]);
+       continue
+     }
      const bike=[15,16,20,21,23,32,33,41,42,43,44,45,46].includes(d.style),heavy=[8,9,10,13,14].includes(d.style);
      const width=bike?.46:heavy?1.4:1.1;
      const length=bike?1.1:d.style===8?4.6:heavy?3.55:2.56;

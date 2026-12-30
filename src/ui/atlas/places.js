@@ -205,8 +205,10 @@ const AtlasPlaces=(()=>{
    }
    hospitalSites=clinics();
    if(hospitalSites)for(const q of hospitalSites){
+     const en=window.parkLanguage.en;
+     const service=Online.active?(en?'Street respawn':'街区复活点'):(en?'Collapse rescue':'倒塌救援点');
      const d=extra(q.pin,'hospital',q.name,q.name.replace('成都市第','市第').replace('四川大学',''),q.x,q.z,q.x,q.z,
-       window.parkLanguage.en?'Online respawn point · In-game location only':'Online 复活点 · 仅限游戏内使用');
+       service+(en?' · Within 250 m, use the next hospital · In-game only':' · 250 米内倒下会转送次近医院 · 仅限游戏内使用'));
      d.yaw=Online.active?q.a:q.a+PI;d.hospital=q.id;
      d.shot=[q.x+q.si*17+q.co*6,q.z-q.co*17+q.si*6,6,q.x-q.si*5,q.z+q.co*5,5,57]
    }

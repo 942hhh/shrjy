@@ -282,6 +282,7 @@ body:not(.padMode) .ios-pages::after{content:attr(data-hint);position:absolute;r
 }
 #sheet #phoneSettings [role=switch]{touch-action:pan-y;gap:6px;user-select:none;min-height:50px}
 #phoneSettings [role=switch] small{color:#c6dae7;font-weight:500;margin-left:auto}
+#sheet [data-go=lite] em:not([hidden]){display:block;font-size:11px;font-style:normal;color:#ffe0a3}
 #phoneSettings [role=switch] i{
  display:block;flex:none;box-sizing:border-box;width:40px;height:24px;border-radius:20px;
  padding:3px;background:#536f85;box-shadow:inset 0 0 0 1px #acc6d9
@@ -369,6 +370,13 @@ body:not(.padMode) .ios-pages::after{content:attr(data-hint);position:absolute;r
  #sheet #phoneSettings section button{padding:7px 8px;min-height:38px}
  #sheet #phoneSettings .settingsList button,#sheet #phoneSettings [role=switch]{padding-block:5px;min-height:42px}
  #phoneSettings{gap:10px}
+ /* The title bar already says Graphics. Leave the first screen for all
+    four controls, with the readouts and explanation immediately below. */
+ #phoneSettings[data-page=display] h3{display:none}
+ #sheet #phoneSettings [data-go=lite]{flex-wrap:wrap}
+ #sheet #phoneSettings .pictureChoice{padding-block:4px;min-height:44px}
+ #phoneSettings .pictureChoice>span{gap:1px}
+ #sheet #phoneSettings #pictureResult{margin:4px 0 0;padding:3px 5px;line-height:1.35}
 }
 
 #sheet #onQuickCash{display:none}

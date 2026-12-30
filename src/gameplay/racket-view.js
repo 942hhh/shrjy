@@ -77,17 +77,24 @@
    return true
  }
  function ring(m){
-   const {s,you}=m,q=r.cue(s,you),el=$('tcRing');
-   if(!q||q.t<-.035||q.t>(s.table?.49:.98)){el.hidden=true;return}
+   const {s,you}=m,lead=responseLead(m),q=r.cue(s,you,lead),el=$('tcRing');
+   if(!q?.legal||!q.height||q.t<-.035||q.t>(s.table?.66:1.32)){el.hidden=true;return}
    const a=world(q.x,q.y,q.z).project(camera);
-   const v=(a.x+1)*.5*innerWidth,w=(1-a.y)*.5*innerHeight;
-   if(a.z>=1||abs(a.y)>1.06||abs(a.x)>1.06){el.hidden=true;return}
-   el.hidden=false;el.classList.toggle('tcNow',q.close&&q.reachable);
+   const v=clamp((a.x+1)*.5*innerWidth,24,innerWidth-24),w=(1-a.y)*.5*innerHeight;
+   if(a.z>=1||abs(a.y)>1.06){el.hidden=true;return}
+   el.hidden=false;el.classList.toggle('tcNow',q.close&&q.reachable&&!q.armed);
+   el.classList.toggle('tcArmed',q.armed&&q.reachable);
    el.classList.toggle('tcFar',!q.reachable);
    el.style.transform='translate('+round(v)+'px,'+round(w)+'px) translate(-50%,-50%)';
-   const d=clamp((q.t-r.dims(s).wind)/(s.table?.36:.78));
+   const tag=world(you.x,2.01,you.side*r.dims(s).base).project(camera);
+   const dx=v-(1+tag.x)*.5*innerWidth,dy=w-(1-tag.y)*.5*innerHeight;
+   const beside=abs(dx)<min(124,innerWidth*.105+24)&&dy>-24&&dy<77&&v>85&&v<innerWidth-85;
+   el.classList.toggle('tcBefore',beside&&dx<0);
+   el.classList.toggle('tcAfter',beside&&dx>=0);
+   const d=clamp((q.t-r.dims(s).window-lead)/(s.table?.35:.935));
    el.firstElementChild.style.transform='scale('+(1+1.36*d)+')';
-   el.lastElementChild.textContent=q.reachable?(q.fore?tr('正手','FH'):tr('反手','BH')):(q.x-you.x)*you.side>0?'→':'←'
+   const hint=!q.reachable?((q.x-you.x)*you.side>0?'→':'←'):q.armed?'✓':q.fore?tr('正手','FH'):tr('反手','BH');
+   if(el.lastElementChild.textContent!==hint)el.lastElementChild.textContent=hint
  }
  // Side order changes with admission. Use the actual match bodies for the
  // two tags and the street renderer only for people outside the match.
@@ -110,8 +117,10 @@
    const {s,you,c}=m,{b,table:k}=s,d=r.dims(s),f=you.side,x=you.x;
    if(k){
      const waiting=m.mode==='waiting';
-     camera.position.copy(world(x*.64+f*(waiting?.67:.15),3.58,f*(waiting?4.65:2.95)));
-     camera.lookAt(world(x*.28,.95,f*(waiting?.48:.166)));
+     // Look past the racket shoulder. A centred view puts the player's
+     // head between the camera and the ball just as it meets the paddle.
+     camera.position.copy(world(waiting?f*.67:x*.92+f*1.74,waiting?3.58:4.12,f*(waiting?4.65:2.30)));
+     camera.lookAt(world(x*.28,.95,f*(waiting?.48:.22)));
      camera.fov=clamp(58+max(0,1.16-camera.aspect)*35,58,86)
    }else{
      camera.position.copy(world(x*.73,4.06,f*16.45));
@@ -124,19 +133,24 @@
    for(const [i,p] of s.p.entries()){
      const a=world(p.x,0,p.side*d.base),o=m.bodies[i],h=r.head(s,p);
      if(!o)continue;
-     Object.assign(o,{x:a.x,y:c.floorY||0,z:a.z,a:c.a+(p.side===1?PI:0)-atan2(p.v*p.side,16)+h.turn*(p.swing?.86:.2),
+     // Feet and bat stay on their exact paths. Let the torso turn into a
+     // forehand or backhand instead of snapping through the stance change.
+     const elapsed=s.clock-o.courtTime,goal=h.turn*(p.swing?.86:.2)-atan2(p.v*p.side,16);
+     const turn=elapsed>=0&&elapsed<.2?o.courtYaw+
+       clamp((goal-o.courtYaw)*(1-Math.exp(-36*elapsed)),-8*elapsed,8*elapsed):goal;
+     Object.assign(o,{x:a.x,y:c.floorY||0,z:a.z,a:c.a+(p.side===1?PI:0)+turn,courtTime:s.clock,courtYaw:turn,
         step:p.step,speed:abs(p.v),racket:p});
      personMesh(o);
-     wheel.add(trs(matrix,a.x,.018,a.z,.78,.016,.442,c.a),0x293c50)
+     wheel.add(trs(matrix,a.x,(c.floorY||0)+.018,a.z,.78,.016,.442,c.a),0x293c50)
    }
    if(b||s.phase==='toss'||s.phase==='ready'){
      const p=s.p[s.serve>0?0:1];
      const h=b||(s.phase==='toss'?r.toss(s,p):{x:p.x+(k?.105:.285)*p.side,y:k?1.005:1.29,z:p.side*(k?d.z:d.l+.1)});
      const a=world(h.x,h.y,h.z);
      const overTable=k&&abs(h.x)<d.w&&abs(h.z)<d.l;
-     wheel.add(trs(matrix,a.x,overTable?.782:.021,a.z,k?.085:.199,.008,k?.064:.159),0x142938);
+     wheel.add(trs(matrix,a.x,(c.floorY||0)+(overTable?.782:.021),a.z,k?.085:.199,.008,k?.064:.159),0x142938);
      if(b)for(let i=1;i<m.trail.length;i++){
-       const n=m.trail[i],size=d.r*1.31*(1-i/8),v=world(n.x,n.y,n.z);
+       const n=m.trail[i],size=d.r*1.31*clamp(1-(s.clock-n.at)/.115),v=world(n.x,n.y,n.z);
        frag.add(trs(matrix,v.x,v.y,v.z,size,size,size),0xffefb3,7)
      }
      frag.add(trs(matrix,a.x,a.y,a.z,d.r*2,d.r*2,d.r*2),k?0xff9f20:0xddff32,7);

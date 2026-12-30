@@ -2,10 +2,10 @@
 // original oriented footprint, never a whole vegetation tile or a nearby post.
 const Kerbs=(()=>{
  function classify(o){
-   if(o.dead||!o.draw.length||o.b&&!o.flowerBase)return;
+   if(o.dead||o.b&&!o.flowerBase)return;
    const hedge=o.roadLow||o.type==='hedge',curb=o.roadPiece==='curb';
-   if(!hedge&&!curb&&!o.flowerBase)return;
-   const v=o.draw[0].m.elements;
+   if(!hedge&&!curb&&!o.flowerBase||!rowCount(o))return;
+   const v=originalElements(readDraw(o,0));
    const width=hypot(v[0],v[2]),depth=hypot(v[8],v[10]);
    if(width<.025||depth<.025||abs(v[5])<.047)return;
    const h=abs(v[5])+(hedge?.064:0);

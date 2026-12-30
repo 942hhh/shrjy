@@ -4,8 +4,32 @@
 // its explored area only has to walk the already settled predecessor chain.
 const CDTrip=(()=>{
  let active=false,cache=null,roadCount=0,head,ways,to,from,next,sense,weight,X,Z,Y,oldMap;
- const routeSegs=new Map();
- let driveReach,arcCount=0;
+ // Network segments already have a dense, stable ordinal. Keep the
+ // smaller object map for survey, mountain and footpath segments only.
+ function segmentIndex(){
+   const extra=new Map();
+   let slots=null;
+   return {
+     init(){slots=new Uint32Array(CDRoads.segments.length)},
+     clear(){slots=null;extra.clear()},
+     set(s,arc){
+       const i=s.netIndex;
+       if(i>=0&&CDRoads.segments[i]===s)slots[i]=arc+1;
+       else extra.set(s,arc)
+     },
+     get(s){
+       const i=s?.netIndex;
+       if(i>=0&&CDRoads.segments[i]===s)return slots?.[i]?slots[i]-1:undefined;
+       return extra.get(s)
+     }
+   }
+ }
+ const routeSegs=segmentIndex();
+ // The bus-only bridges meet both carriageways. Keep them in the walking
+ // graph, but never offer their ramps as a U-turn for a car or taxi.
+ const busOnly=r=>r?.name?.includes('公交专用')||r?.name?.includes('快速公交');
+ const closedToCars=r=>r.kind==='pedestrian'||busOnly(r);
+ let driveReach,reserved,arcCount=0;
  // The pass already owns a terrain mesh, road guards and a collision
  // heightfield. Use its surveyed line in the graph only. Including the two
  // aprons (outside the timed race) makes the foot a true city junction.
@@ -95,8 +119,33 @@ const CDTrip=(()=>{
    }
    return hit
  }
- function setup(old,edges){
-   if(active)return;
+ // Food previews may yield between batches. Navigation, driver actions
+ // and taxi quotes drain the very same iterator synchronously if needed.
+ // Only a completed graph can be queried by a route or a cab search.
+ let assembling=null;
+ function setup(old,edges,preview){
+   if(active)return true;
+   if(preview&&!preview.until)return false;
+   const plan=assembling??=buildGraph(old,edges);
+   if(preview&&!preview.cancel)preview.cancel=()=>{
+     if(assembling!==plan)return;
+     assembling=null;
+     paths.length=0;passCells.clear();routeSegs.clear();
+     oldMap=head=ways=to=from=next=sense=weight=X=Z=Y=reserved=driveReach=null;
+     roadCount=arcCount=0
+   };
+   // Always advance one batch on a scheduled turn, even if checking
+   // the destination already used up a slow device's time allowance.
+   do{
+     if(plan.next().done){
+       assembling=null;
+       if(preview)preview.cancel=null;
+       return true
+     }
+   }while(!preview||performance.now()<preview.until);
+   return false
+ }
+ function* buildGraph(old,edges){
    const all=CDRoads.segments.concat(CDRoads.surveyed,passSurvey(),campusPaths());
    const walks=typeof CDPlaces==='undefined'?[]:CDPlaces.wen?.walkLinks?.()||[];
    const extra=walks.reduce((n,path)=>n+path.length,0);
@@ -104,29 +153,49 @@ const CDTrip=(()=>{
    X=new Float32Array(cap);Z=new Float32Array(cap);Y=new Float32Array(cap);
    head=new Int32Array(cap);head.fill(-1);
    const links=all.length*2+edges.length*4+extra*2+8192;
+   reserved=new Uint8Array(links);
    to=new Int32Array(links);from=new Int32Array(links);next=new Int32Array(links);weight=new Float32Array(links);sense=new Uint8Array(links);ways=new Array(links);
+   routeSegs.init();
    let v=0,u=0;
-   const ix=new Map();
+   // Bounded scratch space avoids rehashing hundreds of thousands of
+   // boxed numbers. The full key decides equality, including road level.
+   const ix=new Uint32Array(2**Math.ceil(Math.log2(cap+1))),mask=ix.length-1;
+   const coords=new Float64Array(cap);
    function vertex(x,z,y){
      // Values are rounded at source to 10 cm horizontally. A coincident
      // centreline at a different height is deliberately a separate node.
-     const hash=(round(x*10)*1048576+round(z*10))*128+round(y*2);
-     let n=ix.get(hash);if(n!==undefined)return n;
-     n=v++;X[n]=x;Z[n]=z;Y[n]=y;ix.set(hash,n);return n
+     const key=(round(x*10)*1048576+round(z*10))*128+round(y*2);
+     const mixed=Math.imul((key|0)^floor(key/4294967296),0x9e3779b1);
+     let slot=(mixed^(mixed>>>16))&mask;
+     while(ix[slot]){
+       const n=ix[slot]-1;
+       if(coords[n]===key)return n;
+       slot=(slot+1)&mask
+     }
+     if(v>=cap)throw Error('Road index overflow');
+     const n=v++;X[n]=x;Z[n]=z;Y[n]=y;
+     ix[slot]=v;coords[n]=key;return n
    }
    function arc(a,b,cost,r,tag){
+     if(busOnly(r))reserved[u]=1;
      from[u]=a;to[u]=b;next[u]=head[a];ways[u]=r;weight[u]=cost;sense[u]=tag;head[a]=u++
    }
+   yield;
    oldMap=new Map();
    for(const a of old)oldMap.set(a,vertex(a.x,a.z,0));
    for(const a of old)for(const l of a.out)arc(oldMap.get(l.to),oldMap.get(a),l.cost,l.r,l.exit?1:0);
    const borders=[],landings=new Set();
+   let count=0,tail=null,end=-1;
    for(const s of all){
+     if((++count&1023)===0)yield;
      if(s.k<0)continue;
-     const a=vertex(...s.a),b=vertex(...s.b),r=s.r;
+     const a=s.a===tail?end:vertex(s.a[0],s.a[1],s.a[2]);
+     const b=vertex(s.b[0],s.b[1],s.b[2]),r=s.r;
+     tail=s.b;end=b;
      const cost=s.len*(r.link?1.14:s.k<=1?.94:s.k===2?1:s.k===3?1.045:s.k>=5?1.34:1.12);
      routeSegs.set(s,u);
-     arc(b,a,cost,r,r.kind==='pedestrian'?2:0);arc(a,b,cost,r,r.kind==='pedestrian'?2:r.oneway?1:0);
+     const foot=r.kind==='pedestrian';
+     arc(b,a,cost,r,foot?2:0);arc(a,b,cost,r,foot?2:r.oneway?1:0);
      if(r.id===30023&&s.a[1]===-4018.9){borders.push(a);landings.add(a)}
      if(s.inside&&s.a[2]===0&&(!s.prev||s.b[2]!==0||s.j0))borders.push(a);
      if(s.inside&&s.b[2]===0&&(!s.next||s.a[2]!==0||s.j1))borders.push(b);
@@ -137,7 +206,10 @@ const CDTrip=(()=>{
      const u=vertex(...a),v=vertex(...b),cost=hypot(a[0]-b[0],a[1]-b[1])+.12;
      // The tree grows backwards. A mid-block junction on a one-way
      // carriageway is still walkable in both directions.
-     if(u!==v){arc(u,v,cost,r,directed?1:0);arc(v,u,cost,r,0)}
+     if(u!==v){
+       const foot=r.kind==='pedestrian';
+       arc(u,v,cost,r,foot?2:directed?1:0);arc(v,u,cost,r,foot?2:0)
+     }
    }
    // Ground-level approaches between the Wenweng footbridge stairs and
    // the adjoining pavements. Never create a drivable edge, lane or deck.
@@ -150,6 +222,7 @@ const CDTrip=(()=>{
      }
    }
    for(const n of new Set(borders)){
+     if((++count&31)===0)yield;
      if(abs(Y[n])>1.1&&!landings.has(n))continue;
      let best=46,join=-1;
      for(const o of old)if(o.main){
@@ -162,17 +235,37 @@ const CDTrip=(()=>{
    if(u>links||v>cap)throw Error('Road index overflow');
    roadCount=v;arcCount=u;
    // The route tree runs backward. A compact forward pass marks the
-   // roads actually enterable by car from the main network. Some park
+   // roads reachable by motor vehicles from the main network. Some park
    // paths have valid pavement but no connection to the city streets.
    driveReach=new Uint8Array(v);
    const out=new Int32Array(v),chain=new Int32Array(u),queue=new Int32Array(v);
    out.fill(-1);
-   for(let e=0;e<u;e++)if(!sense[e]){chain[e]=out[to[e]];out[to[e]]=e}
+   for(let e=0;e<u;e++){
+     if(!(e&32767))yield;
+     if(!sense[e]){chain[e]=out[to[e]];out[to[e]]=e}
+   }
    let size=0;
+   // Keep the one-way topology of service roads. First visit streets a
+   // private car can reach, then continue from the bus-only approaches.
+   // A taxi must not stop on a spur accessible only via a bus corridor.
+   const transit=[];
    for(const [o,n] of oldMap)if(o.main&&!driveReach[n]){driveReach[n]=1;queue[size++]=n}
-   for(let j=0;j<size;j++)for(let e=out[queue[j]];e>=0;e=chain[e]){
-     const n=from[e];if(driveReach[n])continue;
-     driveReach[n]=1;queue[size++]=n
+   for(let j=0;j<size;j++){
+     if(!(j&8191))yield;
+     for(let e=out[queue[j]];e>=0;e=chain[e]){
+       const n=from[e];if(driveReach[n])continue;
+       if(reserved[e]){transit.push(n);continue}
+       driveReach[n]=1;queue[size++]=n
+     }
+   }
+   const privateCount=size;
+   for(const n of transit)if(!driveReach[n]){driveReach[n]=2;queue[size++]=n}
+   for(let j=privateCount;j<size;j++){
+     if(!(j&8191))yield;
+     for(let e=out[queue[j]];e>=0;e=chain[e]){
+       const n=from[e];if(driveReach[n])continue;
+       driveReach[n]=2;queue[size++]=n
+     }
    }
    active=true
  }
@@ -185,7 +278,7 @@ const CDTrip=(()=>{
      target.drivable||target.layer||target.swim||abs(y)>1.2||!CDTerrain.plain(x,z))return null;
    function reachable(p){
      const i=routeSegs.get(p.s);
-     return i!=null&&(driveReach[to[i]]||!p.s.r.oneway&&driveReach[from[i]])
+     return i!=null&&!closedToCars(p.s.r)&&(driveReach[to[i]]===1||!p.s.r.oneway&&driveReach[from[i]]===1)
    }
    // The nearest stop can sit across the Jinjiang. Another spot even
    // a few metres along the same road may line up with the entrance.
@@ -228,8 +321,13 @@ const CDTrip=(()=>{
    const directed=side&&driving&&playerRef&&playerRef===vehicle&&CDRoads.drivingSnap(x,z,y,playerRef.a);
    const level=side&&arrival&&(arrival.layer||arrival.drivable)&&Number.isFinite(arrival.yaw)&&CDRoads.drivingSnap(x,z,y,arrival.yaw);
    const teaStop=driving&&arrival&&abs(y)<1.2&&typeof CDPlaces!=='undefined'&&CDPlaces.park?.teaDropOff?.(x,z);
-   const snap=directed||level||teaStop||passAt(x,z,y)||(!driving&&campusAt(x,z,y))||(arrival&&streetAccess(arrival))||CDRoads.surveyedRoad(x,z,y)||
-     (side?CDRoads.nearest(x,z,y,227,s=>!driving||s.r.kind!=='pedestrian'):null);
+   // A position or a tagged map pin can itself lie on a restricted deck.
+   // Match the graph's access rules at the first and last segment, too.
+   const allowed=s=>!driving||!closedToCars(s.r);
+   const eligible=p=>p&&allowed(p.s)?p:null;
+   const snap=eligible(directed)||eligible(level)||teaStop||passAt(x,z,y)||(!driving&&campusAt(x,z,y))||
+     (arrival&&streetAccess(arrival))||eligible(CDRoads.surveyedRoad(x,z,y))||
+     (side?CDRoads.nearest(x,z,y,227,allowed):null);
    if(snap){
      const {s}=snap,i=routeSegs.get(s);
      if(i==null)return null;
@@ -251,12 +349,12 @@ const CDTrip=(()=>{
    let limit=Infinity;
    for(let e=0;e<arcCount;e++){
      const a=to[e],b=from[e],r=ways[e];
-     if(!r||sense[e]||!driveReach[a]||r.kind==='pedestrian'||r.kind==='walk')continue;
+     if(!r||sense[e]||reserved[e]||driveReach[a]!==1||r.kind==='pedestrian'||r.kind==='walk')continue;
      const u=X[a],v=Z[a],dx=X[b]-u,dz=Z[b]-v,L=dx*dx+dz*dz;
      if(L<.05)continue;
      const t=clamp(((x-u)*dx+(z-v)*dz)/L),p=u+t*dx,q=v+t*dz;
      const gap=(p-x)**2+(q-z)**2;
-     if(gap>=limit||r.name?.includes('快速公交')||r.name?.includes('公交专用'))continue;
+     if(gap>=limit)continue;
      // Keep one projection per approach, not six samples of a short bend.
      const near=out.findIndex(h=>(h.a-p)**2+(h.b-q)**2<225);
      if(near>=0){
@@ -293,8 +391,10 @@ const CDTrip=(()=>{
    offer(goal.a,goal.t*goal.len,-1);
    const tail=(1-goal.t)*goal.len;
    if(!goal.one||tail<.08)offer(goal.b,tail,-1);
-   function grow(a,b){
+   function grow(a,b,preview){
+     let steps=0;
      while(queue.length&&(!closed[a]||!closed[b])){
+       if(preview&&!(++steps&1023)&&performance.now()>=preview.until)return false;
        const item=queue[0],end=queue.pop();
        if(queue.length){
          let l=0;
@@ -308,10 +408,11 @@ const CDTrip=(()=>{
        const {n,d}=item;if(closed[n])continue;
        closed[n]=1;
        for(let e=head[n];e>=0;e=next[e]){
-         if(veh&&sense[e])continue;
+         if(veh&&(sense[e]||reserved[e]))continue;
          offer(to[e],d+weight[e],e)
        }
      }
+     return true
    }
    return {target,goal,veh,cost,link,grow}
  }
@@ -324,19 +425,26 @@ const CDTrip=(()=>{
    const b=CDRoads.drivingSnap(t.a,t.b,t.feet??0,t.yaw)?.s;
    return b?.r.oneway&&a.co*b.co+a.si*b.si<-.64
  }
- function path(p,target,old,edges,nearest,veh=p===vehicle&&!p.rig){
-   setup(old,edges);
-   if(cache?.target!==target||cache?.veh!==veh)cache=tree(target,veh,nearest);
-   if(!cache)return null;
+ function path(p,target,old,edges,nearest,veh=p===vehicle&&!p.rig,preview=null){
+   // Pinning an unfinished preview promotes its existing search to the
+   // live route. As with a direct navigation request, finish it now.
+   if(preview?.until===Infinity){if(preview.branch)cache=preview.branch;preview=null}
+   if(!setup(old,edges,preview))return;
+   // A far-away food counter may need a large search even on a warm
+   // graph. Keep its queue separate while the live HUD follows a pin.
+   const previous=preview?.branch||cache;
+   const branch=previous?.target===target&&previous.veh===veh?previous:tree(target,veh,nearest);
+   if(!preview)cache=branch;
+   if(!branch)return null;
    const direct=hypot(p.x-target.a,p.z-target.b),different=abs((target.feet??0)-p.y)>2.4;
    // After getting out of the car the final dashed leg must continue
    // towards the door instead of suggesting a return to the last road.
-   if(!veh&&!different&&cache.goal.access&&direct<=cache.goal.gap+24&&walkable(p,target,direct)){
+   if(!veh&&!different&&branch.goal.access&&direct<=branch.goal.gap+24&&walkable(p,target,direct)){
      return {pts:[{x:p.x,z:p.z}],dx:target.a-p.x,dz:target.b-p.z,dist:direct,turn:''}
    }
    const start=at(p.x,p.z,p.y,nearest,veh,p);
    if(!start)return null;
-   const {goal,cost,link,grow}=cache;
+   const {goal,cost,link,grow}=branch;
    let a=start.a,b=start.b;
    const pts=[{x:start.x,z:start.z,y:start.y,road:start.r}];
    function add(x,z,y,r){
@@ -346,7 +454,7 @@ const CDTrip=(()=>{
    }
    if(a!==goal.a||b!==goal.b||start.one&&start.t>goal.t){
      if(start.one&&start.t*start.len>=.08)a=b;
-     grow(a,b);
+     if(!grow(a,b,preview)){preview.branch=branch;return}
      const flip=n=>veh&&abs(ang(p.a,atan2(X[n]-start.x,start.z-Z[n])))>2.35?91:0;
      let n=cost[a]+start.t*start.len+flip(a)<cost[b]+(1-start.t)*start.len+flip(b)?a:b;
      if(!Number.isFinite(cost[n]))return null;
@@ -404,6 +512,7 @@ const CDTrip=(()=>{
       !(veh&&start.one&&goal.one&&acrossMedian(p,target)))return null;
    if(veh&&!turn&&goal.gap>12&&dist-goal.gap<105)turn='靠边停车 · 步行 '+StreetNav.metres(goal.gap);
    if(!turn&&goal.r.id===51999&&dist>40)turn='沿沪聂线盘山公路行进 '+StreetNav.metres(dist);
+   if(preview&&!cache)cache=branch;
    return {pts,dx,dz,dist,turn,corner,action,turnMetres}
  }
  return {path,acrossMedian,cabStops}

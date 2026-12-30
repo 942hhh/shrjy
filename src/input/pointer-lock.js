@@ -1,5 +1,6 @@
 let freeCursor=false,mouseMode=!touchUI,armed=false,requesting=false,denied=false;
-let hudPause=false,cursorPanel=false,usingHud=false;
+let hudPause=false,cursorPanel=false,usingHud=false,dialogResume=null;
+function dialogBlocked(){return typeof MiniExit!=='undefined'&&MiniExit.blocking||!!dialogResume}
 // The Esc card is non-modal. It shares the menu's actions and styling, but
 // never owns the simulation gate or a full-screen mouse hit target.
 function hideCursorPanel(){
@@ -12,7 +13,7 @@ function hideCursorPanel(){
  syncLook()
 }
 function showCursorPanel(){
- if(!guard||guard.awaitStart||gate||paused||director||touchUI||padActive)return;
+ if(!guard||guard.awaitStart||gate||paused||director||touchUI||padActive||dialogBlocked())return;
  cursorPanel=true;pausePage='main';pauseParent='';
  const sheet=$('sheet');
  sheet.className='pause quickCursor';sheet.hidden=false;
@@ -84,7 +85,7 @@ function restoreCompatibleLook(){
 function mouseStreet(){
  return mouseMode&&!touchUI&&!padActive&&!touchPinned&&!pressing&&stickID===null&&
    guard&&!guard.awaitStart&&!guard.ended&&!paused&&!hudPause&&!gate&&!director&&!viewer&&
-   !document.hidden&&!Online.writingChat&&
+   !document.hidden&&!Online.writingChat&&!dialogBlocked()&&
    !(Online.arena&&ArenaFlight.choosing)&&!window.parkViewport?.blocked
 }
 function mouseDetached(){
@@ -175,18 +176,53 @@ function syncLook(){
  $('hud').classList.toggle('aimReady',!menu&&mouseMode&&!held&&!touchUI);
  syncSight();
  const label=$('releaseNote');
- label.hidden=!freeCursor||paused||!!director||!mouseMode||cursorPanel||usingHud;
+ label.hidden=!freeCursor||paused||!!director||!mouseMode||cursorPanel||usingHud||dialogBlocked();
  if(!label.hidden&&label.dataset.stopped!==String(hudPause)){
    label.dataset.stopped=String(hudPause);
    label.innerHTML=hudPause?'<b>已暂停</b> 点击场景继续':'<b>鼠标已释放</b> 点击界面操作 · Esc 或点击场景继续'
  }
 }
 function leaveLook(showCursor=true){
+ dialogResume=null;
  ++captureSeq;clearTimeout(captureTimer);requesting=unlockedChoice=false;
  freeCursor=showCursor;armed=false;resetMouseDelta();clearButtons();fireKey=false;
  releaseNativeMouse();
  if(document.pointerLockElement===canvas)document.exitPointerLock?.();
  syncLook();
+}
+// A live street dialog has no sheet to release capture for it. Invalidate
+// in-flight requests too, and give control back only to this same session.
+function holdDialogLook(){
+ if(gate||paused){
+   // The underlying sheet keeps the cursor. A late grant from the street
+   // must not pin it on a menu or start a held gamepad action on close.
+   if(requesting||capturedMouse())leaveLook();
+   return ()=>Controller.requireNeutral()
+ }
+ const owner=guard,actor=player,wasPad=padActive,street=Online.active;
+ // Compatibility mode already has a free pointer. Preserve that explicit
+ // choice even if an unfocused WebView cannot restore a normal capture.
+ const take=mouseMode&&!touchUI&&!padActive&&!freeCursor&&!usingHud&&(armed&&!unlockedChoice||requesting||capturedMouse());
+ cancelInput();
+ if(cursorPanel){usingHud=!touchUI;hideCursorPanel()}
+ if(take||requesting||capturedMouse())leaveLook();
+ else syncLook();
+ function restore(){
+   if(guard!==owner||player!==actor||guard?.ended||guard?.awaitStart||gate||paused||director||viewer||
+      document.hidden||!document.hasFocus()||Online.writingChat||street&&!Online.connected||window.parkViewport?.blocked||
+      globalThis.parkDistricts&&typeof WorldStream!=='undefined'&&WorldStream.cursor||dialogBlocked())return;
+   canvas.focus({preventScroll:true});
+   if(padActive)Controller.resume();
+   else if((take||wasPad)&&!touchUI&&mouseMode&&!usingHud)playMouse(true);
+   else syncLook()
+ }
+ return ()=>{
+   Controller.requireNeutral();
+   // Escape can arrive before the browser acknowledges exitPointerLock.
+   // Let that unlock retire before arming the new request.
+   if(take&&locked&&!desktopHost)dialogResume=restore;
+   else restore()
+ }
 }
 function repeatUnlockEscape(e){
  return e.code==='Escape'&&e.isTrusted&&performance.now()<blockEscape
@@ -218,6 +254,7 @@ function lockDenied(seq=captureSeq){
  }
 }
 function playMouse(force=false){
+ if(dialogBlocked())return;
  if(!padActive&&(touchUI||window.parkMobileDevice))return;
  if(usingHud&&guard&&!guard.awaitStart&&!padActive&&!touchUI){
    if(!gate&&!paused)leaveLook();
@@ -274,6 +311,7 @@ function captureChanged(){
 }
 document.addEventListener('pointerlockchange',()=>{
  if(!desktopHost)captureChanged();
- else if(document.pointerLockElement===canvas)document.exitPointerLock?.()
+ else if(document.pointerLockElement===canvas)document.exitPointerLock?.();
+ if(dialogResume&&!locked){const resume=dialogResume;dialogResume=null;resume()}
 });
 document.addEventListener('pointerlockerror',()=>{if(!desktopHost)lockDenied(captureSeq)});

@@ -67,7 +67,7 @@ function kiosk(id,u,v,face,title,color){
    F.piece(0,0,6.46,3.07,3.01,3.29,color,0,true);
    F.piece(0,1.34,6.19,.24,2.47,3.32,color);
    F.piece(0,1.49,6.17,.109,2.47,2.58,warm,light);
-   F.name(title,0,1.51,2.934,3.83,.49,lemon);
+   stencil(F,0,1.51,2.934,3.83,.49,lemon,title.length);
    for(let j=-4;j<=4;j++){
      F.piece(j*.69,1.85,.679,.82,2.384,2.52,j%2?cream:color);
      F.piece(j*.69,2.231,.68,.081,2.207,2.38,j%2?cream:color)

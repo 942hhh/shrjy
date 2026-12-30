@@ -45,7 +45,7 @@ function westSideBlocks(row,array){
 
 Object.assign(civicSigns,{
  507:['复城国际','F U   C I T Y   /   PLAZA','#34383c','#f5e2a6'],
- 508:['银　泰　城','I N T I M E   C I T Y','#1c292d','#f7ffff'],
+ 508:g=>RetailCrests.lantern(g,'post'),
  509:['天府软件园 G 区','T I A N F U   S O F T W A R E   P A R K','#5f5050','#fffdf7'],
  510:['文化方洲','C U L T U R E   /   P A R K','#296358','#e2feea'],
  511:['南郡七英里','SEVEN    MILES','#675042','#f7ddaa'],

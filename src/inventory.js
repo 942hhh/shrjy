@@ -4,6 +4,7 @@ const parkedRigs=[],deliveries=[],playerSites=[];
 const stockSlots=[0,2,0,1,3,2,2,2,2,0],isPlacing=g=>!!g&&(g.slot===5||g.slot===7||g.slot===8);
 /* @include gameplay/items/solo-rides.js */
 /* @include gameplay/stalls/skewer.js */
+/* @include gameplay/combat/plunger.js */
 /* @include gameplay/stalls/tofu-booth.js */
 /* @include gameplay/stalls/tofu.js */
 const rideName=i=>i>=100?SoloRides.name(i):i>=15?rigs[i-14].name:carNames[i];

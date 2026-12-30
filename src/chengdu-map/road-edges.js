@@ -165,6 +165,7 @@
      emit(1);
      if(side<0)s.leftWall.reverse()
    }
+   if(s.r.name==='二环高架路'||s.r.id===8609||s.r.id===8610)brt.trimRails(s)
  }
  // Test the rendered line itself, including its end discs. A mitred corner
  // can lie outside [0,len] when projected onto the road centreline.
@@ -201,6 +202,12 @@
    for(const [i,j] of span){
      const t=clamp(u,i,j)/s.len,yy=s.y+s.dy*t;
      if(y>=yy+.946||y+h<=yy-.08)continue;
+     if(s.brtRecess&&y>=yy+.173){
+       // A boarding kerb and its visible parapet share one whole
+       // damage section, including the short spans beside a door.
+       const n=max(1,round((j-i)/3.6)),k=clamp(floor((t*s.len-i)*n/(j-i)),0,n-1);
+       if(brt.recessed(s,side,mix(i,j,(k+.5)/n)))continue
+     }
      const d=(x-ax-dx*t)**2+(z-az-dz*t)**2;
      // The vehicle envelope may graze an end while its centre is safely
      // on a through lane. Never waive contact with the actual wall.
@@ -235,6 +242,7 @@
    const h0=top(lo),h1=top(hi);
    roadNeighbours(s,(other,cross)=>{
      if(max(other.y,other.y+other.dy)<min(lo,hi)-2.46||min(other.y,other.y+other.dy)>max(h0,h1))return;
+     if(other.r.kind==='pedestrian'&&(!other.r.ruyi||other.r===s.r))return;
      const u0=along(other,a[0],a[2]),u1=along(other,b[0],b[2]);
      const v0=across(other,a[0],a[2]),v1=across(other,b[0],b[2]);
      const connected=other===s.prev||other===s.next;
@@ -257,10 +265,14 @@
      if(!clip(u0,u1)||!clip(other.len-u0,other.len-u1)||!clip(w0-v0,w1-v1)||!clip(w0+v0,w1+v1))return;
      const y0=other.y+other.dy*u0/other.len,y1=other.y+other.dy*u1/other.len;
      if(!clip(y0-lo+2.46,y1-hi+2.46)||!clip(h0-y0-.02,h1-y1-.02))return;
-     const margin=connected?.22:1.68;
+     const margin=connected?.22:s.r.ruyi&&other.r.ruyi?.57:1.68;
      gaps.push([low*d-margin,high*d+margin])
-   });
+   },!!s.r.ruyi);
    if(s.r.id===15195&&s.a[1]<-4003)gaps.push([0,11.5]);
+   if(s.r.id===22238||s.r.id===22239){
+     const landing=brt.landingGap(s,side);
+     if(landing)gaps.push(landing)
+   }
    // Do not place exposed, short fence teeth at a branching joint.
    const trim=min(w*.81,d*.46);
    if(s.j0)gaps.push([0,trim]);

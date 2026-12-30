@@ -40,14 +40,15 @@ async function finishPrograms(){
 // background tab or slow driver, let the existing recovery path take over.
 async function settleGraphics(ms){
  if(document.hidden)return;
+ const generation=StreetGraphics.generation;
  const gl=renderer.getContext(),ticket=gl.fenceSync?.(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
  if(!ticket)return;
  try{
    gl.flush();
    const until=performance.now()+ms;
-   while(!document.hidden&&performance.now()<until&&gl.clientWaitSync(ticket,0,0)===gl.TIMEOUT_EXPIRED)
+   while(!document.hidden&&generation===StreetGraphics.generation&&performance.now()<until&&gl.clientWaitSync(ticket,0,0)===gl.TIMEOUT_EXPIRED)
      await new Promise(done=>setTimeout(done,8))
- }finally{gl.deleteSync(ticket)}
+ }finally{if(generation===StreetGraphics.generation)gl.deleteSync(ticket)}
 }
 
 // Understory has painted the final tree layer. Keep gameplay on the
@@ -57,7 +58,7 @@ async function shrinkRoadMap(tex){
  const small=document.createElement('canvas');
  small.width=roadTexture.width/2;small.height=roadTexture.height/2;
  try{
-   const g=small.getContext('2d',{alpha:false});
+   const g=small.getContext('2d',{alpha:false,willReadFrequently:true});
    if(!g){small.width=0;return false}
    await StreetStart.slice(PebbleSpots.bake());
    g.drawImage(roadTexture,0,0,small.width,small.height)
@@ -73,7 +74,7 @@ async function shrinkRoadMap(tex){
 // Allocate the complete mip chain but upload the 4K CPU canvas a narrow
 // band at a time. Preserve the source for context restore. The last copy
 // alone generates the final mip chain. Texture rows run bottom to top.
-async function uploadDistrict(tex,read=null){
+async function uploadDistrict(tex,read=null,valid=()=>true){
  const image=tex.image,w=image?.width,h=image?.height;
  if(!tex.isCanvasTexture||!tex.flipY||!tex.generateMipmaps||!tex.source?.dataReady||
     w*h<3800000||max(w,h)>renderer.capabilities.maxTextureSize||!renderer.copyTextureToTexture)
@@ -83,19 +84,41 @@ async function uploadDistrict(tex,read=null){
  if(!g)return renderer.initTexture(tex);
  const strip=new T.CanvasTexture(canvas);
  try{
+   // During allocation there are no pixels to filter yet. Explicit
+   // level dimensions keep storage complete without generating a blank
+   // chain. Release the descriptors before any yield or source copy.
+   const levels=tex.mipmaps,empty=Array.isArray(levels)&&levels.length===0;
    tex.source.dataReady=false;
-   try{renderer.initTexture(tex)}finally{tex.source.dataReady=true}
+   try{
+     if(empty){
+       tex.generateMipmaps=false;
+       tex.mipmaps=[image];
+       for(let a=w,b=h;a>1||b>1;){
+         a=max(1,a>>1);b=max(1,b>>1);
+         tex.mipmaps.push({width:a,height:b})
+       }
+     }
+     renderer.initTexture(tex)
+   }finally{
+     tex.source.dataReady=true;
+     if(empty){tex.mipmaps=levels;tex.generateMipmaps=true}
+   }
    for(let y=0;y<h;){
+     if(!valid())return;
      const rows=min(192,h-y);
      if(rows!==canvas.height)canvas.height=rows;
      g.globalCompositeOperation='copy';g.drawImage(image,0,y,w,rows,0,0,w,rows);
      read?.(g,y,rows);
+     // A device reset may start another upload while this one yields.
+     // Never leave a partially copied texture's flags on the shared source.
      y+=rows;tex.generateMipmaps=y===h;
-     renderer.copyTextureToTexture(strip,tex,null,{x:0,y:h-y});
+     try{renderer.copyTextureToTexture(strip,tex,null,{x:0,y:h-y})}
+     finally{tex.generateMipmaps=true}
      await StreetStart.yieldToUI()
    }
  }catch{
    // A device may expose canvas upload but reject copying subimages.
+   if(!valid())return;
    tex.generateMipmaps=true;tex.needsUpdate=true;renderer.initTexture(tex)
  }finally{strip.dispose();tex.generateMipmaps=true}
 }

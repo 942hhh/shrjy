@@ -1,11 +1,9 @@
 // A call occupies one existing pavement spot. Its citizen keeps the ordinary
 // street identity, collisions, capture record and alarm response.
 const PhoneUncle=(()=>{
- const lines=[
-   ['算了嘛警官','Let it slide, officer.'],
-   ['有有有，有有有。','I do, I do, I do. Yes, I do.'],
-   ['有有有，算了嘛，警官，有有有。','Yes, I do. Let it slide, officer. I do, I do.']
- ];
+ const plea=['算了嘛警官','Let it slide, officer.'];
+ const beats=[plea,['有','I do.'],plea,['有有','I do, I do.']];
+ const pauses=[.74,1.08,.81];
  const busy=['别打扰我，正在处理罚款。','Not now, I’m sorting out a fine.'];
  function choose(at,stage,spice){
    return at.solo&&at.nearStreet&&!at.lawn&&!at.bank&&!at.petWalk&&at.petGuide==null&&
@@ -42,23 +40,35 @@ const PhoneUncle=(()=>{
      if(near(.12)!==o.stop)return false
    }else if(sim<q.next||heard.get(n)>sim||!nearView(n.x,n.z,.08))return false;
    if(!visibleFrom(player,n))return false;
-   const reply=manual&&q.turn%3===0;
-   if(!speak(n,reply?busy:lines[q.line%lines.length],reply?'fineCall':'phoneCall',manual?2:1))return false;
-   if(!manual&&q.line%lines.length===0)voice.followUp=sim+.94;
+   if(!manual)return beat(n,0);
+   const reply=q.turn%3===0;
+   if(!speak(n,reply?busy:beats[q.line%beats.length],reply?'fineCall':'phoneCall',2))return false;
    if(!reply)q.line++;
-   if(manual){q.turn++;q.again=voice.end}
+   q.turn++;q.again=voice.end;
    q.next=voice.end+4+unit(o.key+q.line*41)*4;
    return true
  }
- // A brief second breath, bound to this utterance. An interruption discards
- // it together with the first line, even if the caller later returns.
+ // Each scheduled beat belongs to the current utterance, so a new
+ // speaker, manual answer or interruption drops the remaining sequence.
+ function beat(n,index){
+   if(!speak(n,beats[index],'phoneCall',1))return false;
+   const q=n.gathering.phoneCall;
+   voice.beat=index;
+   if(index<pauses.length)voice.followUp=sim+pauses[index];
+   else{
+     // Leave the street's shared nextLine and all other callers intact.
+     q.next=voice.end+3.15;
+     heard.set(n,q.next)
+   }
+   return true
+ }
  function followUp(line){
-   if(sim<line.followUp)return;
+   if(!line?.followUp||voice!==line||sim<line.followUp)return;
    const at=line.followUp,n=line.n;
    line.followUp=0;
-   if(sim>at+.65||!ready(n)||spotDistance(n,player)>13**2||!nearView(n.x,n.z,.08)||
+   if(sim>at+.48||!ready(n)||spotDistance(n,player)>13**2||!nearView(n.x,n.z,.08)||
      !visibleFrom(player,n)||Online.writingChat)return;
-   if(speak(n,['有有','I do, I do.'],'phoneCall',1))n.gathering.phoneCall.next+=sim-line.at
+   beat(n,line.beat+1)
  }
  // The earpiece follows the cheek. Derive the wrist from the same handset
  // transform so that breathing, looking aside and nodding never break grip.

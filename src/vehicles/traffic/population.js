@@ -97,7 +97,7 @@
     return true
  }
  const styles=[0,0,0,0,0,0,0,0,1,1,1,1,1,2,2,2,3,3,4,5,6,7,7,7,7,24,24,25,26,27,27,27,28,28,29,30,31,22,23];
- const buds=[],shuttle=[],runIn=[];
+ const buds=[],shuttle=[],runIn=[],meetIn=[];
  let travelZ=0,advance=0;
  const south=[],northbound=[],inlets=[northbound,south];
  // Supply the two approaches separately. Without this, the unseen half of
@@ -117,12 +117,12 @@
  }
  // Use the actual lane geometry in both directions, including elevated
  // ramps and curved connectors. Resolve speed before picking a birth cell.
- function replenish(p,k){
-    const r=p.spawn+24,choices=[];
-    let ahead=0;
-    for(const c of live)if(TrafficLead.sector(p,c.x,c.z)>p.range*.57&&dist(p,c.x,c.z)<r*r)ahead++;
+ function replenish(p,k,room){
+    const r=p.spawn+24;
     const goal=2+floor(min(4,p.speed/26))+floor(k*.42);
-    if(ahead>=goal)return;
+    const plan=TrafficLead.demand(p,live,goal,p.range*.57,r);
+    if(!plan)return;
+    const choices=[],incoming=[];
     for(let i=floor((p.x-r)/80);i<=floor((p.x+r)/80);i++)for(let j=floor((p.z-r)/80);j<=floor((p.z+r)/80);j++){
        const list=birthCells.get(i*8192+j);if(!list)continue;
        for(const b of list){
@@ -131,19 +131,14 @@
          const d=dist(p,b.x,b.z);
          if(d<(p.display+20)**2||d>r*r)continue;
          const pt=at(b.lane,b.s),align=pt.dx*p.dx+pt.dz*p.dz;
-         if(align<.52)continue;
+         if(abs(align)<.52)continue;
          const side=abs((pt.x-p.x)*p.dz-(pt.z-p.z)*p.dx);
-         const rank=align*4-side*.028+u/r+dice()*.72;
-         choices.push({b,rank})
+         const w=abs(align)*4-side*.028+u/r+dice()*.72;
+         (align<0?incoming:choices).push({b,w})
        }
     }
-    choices.sort((a,b)=>b.rank-a.rank);
-    let count=0;
-    for(let i=0;i<min(32,choices.length)&&count<3&&ahead<goal;i++){
-       const {lane:l,s}=choices[i].b;
-       if(!junctionFree(at(l,s),l)||s>l.end-24)continue;
-       if(spawn(l,s,styles[floor(dice()*styles.length)],false)){count++;ahead++}
-    }
+    TrafficLead.fill(plan,choices,incoming,room,({b:{lane:l,s}})=>
+       s<=l.end-24&&junctionFree(at(l,s),l)&&spawn(l,s,styles[floor(dice()*styles.length)],false),32)
  }
  function refresh(first){
     const k=sat(budget.tier|0,0,6),r=budget.carRange+55,R=r+79;
@@ -157,8 +152,8 @@
     advance=first||!center||abs(dz)>25?0:advance*.45+dz*2.23;
     const dir=advance>7?1:advance< -7?-1:0;
     const express=dir&&abs(x-ap.avenueX(z))<17.24;
-    let inFront=0;
-    buds.length=shuttle.length=northbound.length=south.length=runIn.length=0;
+    let inFront=0,frontBias=0;
+    buds.length=shuttle.length=northbound.length=south.length=runIn.length=meetIn.length=0;
     for(let i=floor((x-R)/80);i<=floor((x+R)/80);i++)for(let j=floor((z-R)/80);j<=floor((z+R)/80);j++){
        const row=birthCells.get(i*8192+j);if(!row)continue;
        for(const p of row){
@@ -167,7 +162,8 @@
           weight+=l.road.freq;dist0=min(dist0,d);
           if(d<(first?13:37)**2)continue;
           if(center&&intake(l,p.z))inlets[+(l.dir>0)].push(p);
-          if(dir&&l.ax&&l.dir===dir&&(p.z-z)*dir>r+23&&abs(p.x-x)<14.87&&!!l.main===!!express)runIn.push(p);
+          if(dir&&!TrafficLead.local&&l.ax&&(p.z-z)*dir>r+23&&!!l.main===!!express)
+            (l.dir===dir?runIn:meetIn).push(p);
           buds.push(p);if(l.bus&&l.stops.some(o=>o.s>p.s+17&&o.s-p.s<481&&o.stop.actual&&!o.stop.anchor?.dead))shuttle.push(p)
        }
     }
@@ -183,7 +179,9 @@
           live.splice(i,1);continue
        }
        if(center&&intake(f.l,c.z))countIn[+(f.l.dir>0)]++;
-       if(dir&&(c.z-z)*dir>8&&abs(c.x-x)<14.87&&(express?!!f.l.main:abs(c.y)<1.29)&&d<(r+47)**2)inFront++;
+       if(dir&&f.l.ax&&(c.z-z)*dir>8&&!!f.l.main===!!express&&d<(r+47)**2){
+          inFront++;frontBias+=f.l.dir===dir?1:-1
+       }
        if(c.style===8)buses++;
        if(d<r*r)out++
     }
@@ -196,14 +194,15 @@
        }
     }
     seen=out;
-    for(const p of TrafficLead.requests)if(live.length<cap+12)replenish(p,k);
+    for(const p of TrafficLead.requests)if(live.length<cap+12)replenish(p,k,cap+12-live.length);
     const count=buds.length;
     if(!count||!limit)return;
     let n=min(first?limit:k>2?3:2,limit-live.length),tries=first?limit*8:34;
     while(n>0&&tries-->0){
        const need=shuttle.length>2&&buses<(k>=4&&shuttle.length>18?3:k>=2?2:1),
-          supply=dir&&runIn.length&&inFront<(k<2?2:k<5?3:4)&&tries>19&&(!need||inFront===0),
-          list=supply?runIn:need&&tries>12?shuttle:center?biased(countIn,tries):buds;
+          supply=dir&&(runIn.length||meetIn.length)&&inFront<(k<2?2:k<5?3:4)&&tries>19&&(!need||inFront===0),
+          list=supply?(meetIn.length&&(!runIn.length||frontBias>=0)?meetIn:runIn):
+            need&&tries>12?shuttle:center?biased(countIn,tries):buds;
        const p=list[floor(dice()*list.length)],l=p.lane,d=dist(focus,p.x,p.z);
        if(l.road.q.kind==='park'&&live.some(c=>c.autoFlow.l.road===l.road))continue;
        if(first&&tries>limit*4&&d>r*r||!first&&d<58**2&&dice()<.84||dice()>l.road.freq+.12)continue;
@@ -221,6 +220,8 @@
        }
        if(!spawn(l,s,style,first))continue;
        if(center&&intake(l,atS.z))countIn[+(l.dir>0)]++;
-       if(bus)buses++;if(supply)inFront++;n--
+       if(bus)buses++;
+       if(supply){inFront++;frontBias+=l.dir===dir?1:-1}
+       n--
     }
  }

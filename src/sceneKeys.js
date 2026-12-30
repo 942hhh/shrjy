@@ -103,7 +103,12 @@ const SceneKeys=(()=>{
        add('main',native?9:25,()=>{if(chair.mode!=='food'||chair.age>=.38)standUp()},chair,null,native||stationLabel());
      return
    }
-   if(typeof SkateStreet!=='undefined'&&SkateStreet.sceneKeys(add))return;
+   if(typeof SkateStreet!=='undefined'&&SkateStreet.sceneKeys(add)){
+     // A board may be parked at the caddy. Its reserved E and F stay
+     // in place, leaving the next available key for the cart.
+     if(!player.skate&&typeof Plunger!=='undefined')Plunger.sceneKeys(add);
+     return
+   }
    if(vehicle?.bumperRide){add('ride',0,()=>BumperPark.leave(),vehicle,null,'下车');return}
    const car=vehicle?null:boardingTarget(),verb=boardingVerb(car),stop=vehicle?null:nearestStop();
    const ctx={vehicle,guard,car,verb,stop};
@@ -123,6 +128,7 @@ const SceneKeys=(()=>{
    MotorNet.sceneKeys(add,ctx);
    if(!vehicle){
      primary(add,ctx);
+     if(typeof Plunger!=='undefined')Plunger.sceneKeys(add);
      if(typeof Skewer!=='undefined'&&Skewer.held(guard))
        add('skewer',33,()=>Skewer.eat(guard),guard.skewer?.rev||0,null,window.parkLanguage.en?'Eat candied hawthorn':'吃糖葫芦');
      if(typeof ClassroomSeats!=='undefined')ClassroomSeats.sceneKeys(add);
@@ -168,6 +174,26 @@ const SceneKeys=(()=>{
    if(rob&&MotorNet.curb?.take(live.car))return true;
    rideKey(true,live.car);return true
  }
+ // Desktop controls use the shared E / F / R list. Touch and gamepad
+ // have their own primary bindings, so keep this secondary choice separate.
+ let shownPlunger=null;
+ function plungerOffer(){
+   if(typeof Plunger==='undefined'||!(touchUI||padActive)||!available()||vehicle||player.stool||
+      Takeover.active()||shootout||Online.boards?.placing||RiverSport.active())return null;
+   let item=null;
+   Plunger.sceneKeys((id,priority,invoke,identity,release,title)=>{
+     item={id,invoke,identity,title,key:padActive?'L3 + →':''}
+   });
+   return item
+ }
+ function plungerInput(){
+   if(!shownPlunger||mutedUI||cursorPanel)return false;
+   const live=plungerOffer();
+   if(live?.identity===shownPlunger.identity&&live.title===shownPlunger.title){
+     bootSound();live.invoke()
+   }
+   return true
+ }
  // Most actions already have an anchored prompt. A second stop or ride can
  // be outside that one slot. Keep it clickable without duplicating its key.
  let strip=null,last='';
@@ -178,12 +204,14 @@ const SceneKeys=(()=>{
    }
    if(built!==frame)keys.invalidate();
    const rows=keys.painted();
+   shownPlunger=plungerOffer();
+   if(shownPlunger)rows.push(shownPlunger);
    if(Online.active)ActivityNet.hintKeys?.(rows);
    if(!rows.length||mutedUI||cursorPanel){if(strip)strip.hidden=true;return}
    const panel=$('streetAction'),anchored=!panel?.hidden&&panel?.dataset.action;
    const taxi=$('streetRide'),bank=$('shoreChoices');
    const extra=rows.filter(a=>{
-     if(a.id==='waiting'||a.id==='rk-idle'||a.id==='rk-rev'||a.id==='skewer'||a.id==='chessTake')return true;
+     if(a.id==='waiting'||a.id==='rk-idle'||a.id==='rk-rev'||a.id==='skewer'||a.id==='plunger'||a.id==='chessTake')return true;
      if(a.id!=='main'&&a.id!=='ride')return false;
      if(anchored===a.id||bank&&!bank.hidden||a.id==='ride'&&taxi&&!taxi.hidden)return false;
      if(!a.key)return true;
@@ -204,7 +232,10 @@ const SceneKeys=(()=>{
      strip.addEventListener('pointerdown',e=>e.stopPropagation());
      strip.addEventListener('click',e=>{
        e.stopPropagation();const b=e.target.closest('button');
-       if(!strip.hidden&&b)keys.invoke(b.dataset.action)
+       if(!strip.hidden&&b){
+         if(b.dataset.action==='plunger'&&shownPlunger)plungerInput();
+         else keys.invoke(b.dataset.action)
+       }
      });
      document.body.append(strip)
    }
@@ -254,5 +285,5 @@ const SceneKeys=(()=>{
    const item=keys.current().find(a=>a.id==='main');
    return !!item&&item.identity===(kind==='metro'?'metro:'+target.i+'/'+target.j:kind==='stop'?stationId(target):target)
  }
- return {...keys,paint,key,label,projects,canBoard,boardInput,padSecondary,padKick}
+ return {...keys,paint,key,label,projects,canBoard,boardInput,padSecondary,padKick,plungerInput}
 })();

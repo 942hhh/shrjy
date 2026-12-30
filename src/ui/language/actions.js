@@ -241,6 +241,7 @@ lex(`
 这波结束后即可竞速|Race after this wave
 开始采样|Start sampling
 省电|Eco
+加载距离|Load distance
 场景细节|Detail
 分辨率|Resolution
 抗锯齿|Anti-aliasing
@@ -249,9 +250,17 @@ lex(`
 受限|Limited
 正在应用…|Applying…
 实际 关闭|Currently off
-轻量模式已开启。如需调整，请重新打开游戏，在模式选择页进入「游戏设置」。|Lightweight mode is on. To change it, reopen the game and go to Settings on the mode selection screen.
-轻量模式已开启，部分画质选项受限。|Lightweight mode is on and limits some graphics options.
+上次画面中断，当前版本暂用轻量模式，最长 72 小时。调整画质或关闭轻量模式可退出。|After a graphics interruption, this version uses Lightweight mode for up to 72 hours. Change graphics settings or turn it off to exit.
+上次运行中断，已恢复轻量模式。可手动关闭。|Lightweight mode was restored after an interruption. You can turn it off.
+轻量模式可节省内存。调高画质时会自动关闭。|Lightweight mode saves memory. Raising graphics quality turns it off.
+轻量模式会限制画质。关闭后按已选档位渲染，仍受设备保护。|Lightweight mode limits graphics. Turn it off to use your choices within device limits.
+高画质可能更耗电或引起卡顿。异常中断后，下次启动会降低画质。|Higher quality may drain the battery or cause stutter. After an interruption, the next launch uses lower settings.
+单人|Solo
+已自动恢复|Restored automatically
+已开启轻量模式。|Lightweight mode is on.
+已关闭轻量模式。|Lightweight mode is off.
 点按切换，立即生效，无需重启。|Tap to switch. Changes apply immediately without restarting.
+点按切换。左侧显示实际效果。|Tap to switch. Current values appear on the left.
 原生|Native
 流畅|Performance
 3D 画面|3D view

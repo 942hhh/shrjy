@@ -103,7 +103,7 @@ const LawnSurface=(()=>{
    // Raised bank lawns overlap the mapped paving and the broad parcel
    // reservations. Use the visible top face for the entire clump. Keep
    // it out of the paths, timber decks and water, even at a bend.
-   const bank=CDPlaces.pavingHeight?.(x,z,true);
+   const bank=CDPlaces.pavingHeight?.(x,z,true,out);
    if(bank){
      for(let i=-1;i<=1;i+=2)for(let j=-1;j<=1;j+=2)
        if(CDPlaces.pavingHeight(x+i*r,z+j*r,true)!==bank)return null;

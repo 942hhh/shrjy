@@ -16,8 +16,12 @@ const WorldStream=(()=>{
  function coverage(o){
    const vx=o.vx||Math.sin(o.a||0)*(o.sp||0),vz=o.vz||-Math.cos(o.a||0)*(o.sp||0);
    const tier=typeof budget==='undefined'?2:budget?.tier??2;
-   const radius=typeof MobileScene!=='undefined'&&MobileScene?.view?.radius;
-   return pages.focus(o.x,o.z,radius?448*radius:tier>=3?8064:tier?5376:3584,vx,vz)
+   // Far towers use the embedded silhouette survey. Fetch full parcels
+   // only around detailed streets plus the approach buffer. The loader
+   // separately projects velocity and pins a committed destination.
+   const view=typeof MobileScene!=='undefined'&&MobileScene?.view;
+   const reach=view?.roads?Math.max(2150,view.roads+1024):tier>=3?8064:tier?5376:3584;
+   return pages.focus(o.x,o.z,reach,vx,vz)
  }
  // Boot, cold respawns and re-entry all use the same foreground ring.
  // Leave the outer ring on the idle queue; keep the loader responsive.
@@ -41,7 +45,9 @@ const WorldStream=(()=>{
    }
  }
  const apple=mobile&&!!window.parkAppleMobile;
- const stagger=apple&&!!window.parkMemorySaver;
+ const ram=Number(globalThis.navigator?.deviceMemory)||0;
+ const stagger=()=>mobile&&(!!window.parkMemorySaver||ram>0&&ram<=4);
+ const releaseFirst=()=>apple||stagger();
  let landingAt=-Infinity,nextScenery=0;
  const places=typeof CDPlaces!=='undefined'?CDPlaces:null;
  // A spectator or an elevated camera can be kilometres from the avatar.
@@ -56,9 +62,10 @@ const WorldStream=(()=>{
  const en=()=>!!window.parkLanguage?.en;
  // During a landing there are no idle grants. Both queues have already
  // been filtered at the committed destination by plan() and arrival().
- // Give WebKit a turn after disposal before allocating the next mesh.
+ // Give WebKit and low-memory devices a turn after disposal before
+ // allocating the next mesh.
  function retireForJump(x,z){
-   if(!apple||!(CDRoads.retiring||places?.retiring))return false;
+   if(!releaseFirst()||!(CDRoads.retiring||places?.retiring))return false;
    const until=performance.now()+3;
    if(CDRoads.retiring)CDRoads.recycle(until);
    if(places?.retiring)places.recycle(x,z,until);
@@ -66,7 +73,7 @@ const WorldStream=(()=>{
  }
  function hide(received=false){
    if(trip?.pages)window.parkStep?.(received?'districtDone':'districtCancel',true);
-   if(settled&&trip?.trace&&stagger)paceScenery();
+   if(settled&&trip?.trace&&stagger())paceScenery();
    if(trip?.trace)window.parkTripStep?.(settled?'ready':'cancel');
    if(mask){
      mask.hidden=true;mask.style.pointerEvents='none';
@@ -199,7 +206,7 @@ const WorldStream=(()=>{
    const origin=focus||handoffFrom;
    const distance=origin?abs(origin.x-x)+abs(origin.z-z):0;
    const trace=!!origin&&gate!=='auth'&&!guard?.awaitStart&&(distance>=32||abs(origin.y-y)>=120);
-   const retire=apple&&(!focus||distance>610||!!trip?.retire);
+   const retire=releaseFirst()&&(!focus||distance>610||!!trip?.retire);
    if(trip)hide();
    if(mobile)grant=null;
    focus={x,z,y};
@@ -357,7 +364,7 @@ const WorldStream=(()=>{
  }
  function defer(ms=850){
    grant=null;healthy=limited=0;
-   if(stagger)paceScenery();
+   if(stagger())paceScenery();
    quietUntil=performance.now()+ms
  }
  // Retire and prepare in small alternating slices. Even a slow handset
@@ -458,7 +465,7 @@ const WorldStream=(()=>{
      // Near meshes and collision are ready before the curtain lifts. Pace
      // optional uploads across presents instead of immediately spending a
      // slow frame on a burst of six more work slices. Keep driving priority.
-     const easing=stagger&&now-landingAt<(window.parkRecoveryMode?2200:1400)&&
+     const easing=stagger()&&now-landingAt<(window.parkRecoveryMode?2200:1400)&&
        !vehicle&&Math.hypot(o.vx||0,o.vz||0)<12;
      const contactOnly=easing&&now<nextScenery;
      if(contactOnly&&!urgent&&!places?.retiring&&!CDRoads.retiring)return;

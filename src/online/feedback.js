@@ -215,7 +215,7 @@ const phoneFeedback=(()=>{
  function ticketRow(v){
    const flag=(on,yes,no)=>'<span class="'+(on?'yes':'no')+'">'+(on?yes:no)+'</span>';
    return '<article><p translate="no">'+esc(v.body)+'</p><div class="feedbackFlags">'+
-    flag(v.accepted,'已采纳','未采纳')+flag(v.done,'已搞定','未搞定')+
+    (v.skipped?flag(false,'','不用处理'):flag(v.accepted,'已采纳','未采纳')+flag(v.done,'已搞定','未搞定'))+
     '<small>附件 <b>'+Number(v.attachments)+'</b></small></div></article>'
  }
  function mailRow(m){

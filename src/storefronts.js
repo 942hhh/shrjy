@@ -18,7 +18,7 @@ const Storefronts=(()=>{
   ['光 影 书 店','PAPER   /   SPACE','#584333','#ffecc5','#e3b277','#f8d593'],
   ['无 界 设 计','STUDIO    028','#242234','#f7f0f9','#aed3e6','#957a81'],
   ['K   大  道','B2     /     K   AVENUE','#43302b','#fff4d3','#f0bb79','#c59d77'],
-  ['下沉广场   ↓','B1   •   B2     /     SKP','#39312b','#ffedc4','#e8b680','#dfaf89'],
+  ['下沉广场   ↓','B1   •   B2','#39312b','#ffedc4','#e8b680','#dfaf89'],
   ['茶  与  花','TEA    &    BLOOM','#254435','#fff0cf','#b6bd7c','#ecb678']
  ];
  const panes=[];
@@ -119,10 +119,10 @@ const Storefronts=(()=>{
    // solid lintel above the opening and the two neighbouring wall ends.
    const retired=new Set();
    for(const o of host.all.slice()){
-     if(o.dead||!o.draw.length||o.y-o.h*.5>=H||o.y+o.h*.5<.17||
+     if(o.dead||o.y-o.h*.5>=H||o.y+o.h*.5<.17||
         o.type==='floor'||o.type==='core'||o.type==='step'||o.fixture)continue;
      const [u,v]=project(s,o.x,o.z),r=hypot(o.w,o.d)*.51;
-     if(abs(u)>W+r+.7||abs(v)>D+r+1.6)continue;
+     if(abs(u)>W+r+.7||abs(v)>D+r+1.6||!o.draw.length)continue;
      const rows=[];let clipped=false;
      for(const row of o.draw){
        const m=row.m.elements,[x,z]=project(s,m[12],m[14]),y=m[13];

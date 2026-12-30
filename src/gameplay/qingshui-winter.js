@@ -71,9 +71,9 @@ const QingshuiWinter=(()=>{
      model(frame,0,0,-l*.57,.009,.011,.081,0xc88121,0,0,0,0,drops)
    }
  }
- // Scatter a stable carpet around the actual Wangjiang crowns. The
+ // Scatter a stable carpet around the actual university crowns. The
  // road, path and grass batches have different top surfaces.
- function wangjiang(p){
+ function ginkgoLeaves(p){
    const far=budget.tier<2?13:21,limit=drops.cap-680;
    for(const site of CDPlaces.sites){
      if(!site.ginkgos||abs(site.x-p.x)>site.w+far+9||abs(site.z-p.z)>site.d+far+9)continue;
@@ -99,8 +99,10 @@ const QingshuiWinter=(()=>{
    }
  }
  function draw(){
-   if(typeof WangjiangMobility!=='undefined'&&camera.position.y<22&&WangjiangMobility.near(camera.position,30)){
-     wangjiang(camera.position);return
+   const p=camera.position;
+   if(p.y<22&&(typeof WangjiangMobility!=='undefined'&&WangjiangMobility.near(p,30)||
+               typeof JianganMobility!=='undefined'&&JianganMobility.near(p,30))){
+     ginkgoLeaves(p);return
    }
    const a=camera.position.x-ox,b=camera.position.z-oz;
    if(abs(a)>1400||abs(b)>1550||camera.position.y>186)return;

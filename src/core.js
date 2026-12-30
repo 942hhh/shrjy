@@ -42,14 +42,21 @@ if(typeof DecompressionStream==='undefined'){
  window.siegeFail('无法解压游戏，请使用新版浏览器重新打开。','unpack');return
 }
 const firstVisit=await StreetStart.pick();
+window.parkPicture?.arm();
 window.parkBeginScene?.();
 /* @include render/mobile-scene.js */
 // A phone with a trackpad can have a fine pointer. Its graphics memory
 // budget stays mobile even while the keyboard and pointer are in use.
-const lightScene=!!window.parkMemorySaver;
-const retryScene=lightScene&&!!window.parkRetryScene;
-const recoveryScene=retryScene&&!!window.parkRecoveryMode;
+let lightScene=!!window.parkMemorySaver;
+let retryScene=lightScene&&!!window.parkRetryScene;
+let recoveryScene=retryScene&&!!window.parkRecoveryMode;
 const compactScene=lightScene||!!window.parkMobileDevice||matchMedia('(pointer:coarse)').matches;
+function applySceneLight(){
+ lightScene=!!window.parkMemorySaver;
+ retryScene=lightScene&&!!window.parkRetryScene;
+ recoveryScene=retryScene&&!!window.parkRecoveryMode;
+ MobileScene?.reset()
+}
 if(window.parkOnline)await window.siegePaint();
 const canvas=$('world'),scene=new T.Scene(),camera=new T.PerspectiveCamera(62,1,.065,9850),mirror=new T.PerspectiveCamera(),sunCam=new T.OrthographicCamera(-84,84,84,-84,1,1040);
 // A driver may accept the browser's adapter but reject the preferred one.
@@ -58,26 +65,34 @@ const canvas=$('world'),scene=new T.Scene(),camera=new T.PerspectiveCamera(62,1,
 function streetGraphics(surface){
  const aa=!compactScene&&(navigator.deviceMemory||8)>2;
  const options={alpha:true,depth:true,stencil:false,premultipliedAlpha:true,preserveDrawingBuffer:false,failIfMajorPerformanceCaveat:false};
- for(const [powerPreference,antialias] of [['high-performance',aa],['default',aa],...(aa?[['default',false]]:[])]){
-   let context;
-   try{context=surface.getContext('webgl2',{...options,powerPreference,antialias})}catch{continue}
-   if(!context)continue;
-   if(context.isContextLost()){window.siegeFail('','context-lost');return}
-   return new T.WebGLRenderer({canvas:surface,context,alpha:false,antialias,powerPreference,preserveDrawingBuffer:false})
- }
- window.siegeFail('','webgl2')
+ // A blocked WebView2 refuses all adapter options. Do not keep trying
+ // attributes or pass the driver's detailed message outside this canvas.
+ let blocked=false;
+ const refused=e=>{if(/\bblocked\b/i.test(e.statusMessage||''))blocked=true};
+ if(window.parkDesktop)surface.addEventListener('webglcontextcreationerror',refused);
+ try{
+   for(const [powerPreference,antialias] of [['high-performance',aa],['default',aa],...(aa?[['default',false]]:[])]){
+     let context;
+     try{context=surface.getContext('webgl2',{...options,powerPreference,antialias})}catch{}
+     if(!context){if(blocked)break;continue}
+     if(context.isContextLost()){window.siegeFail('','context-lost');return}
+     return new T.WebGLRenderer({canvas:surface,context,alpha:false,antialias,powerPreference,preserveDrawingBuffer:false})
+   }
+ }finally{if(window.parkDesktop)surface.removeEventListener('webglcontextcreationerror',refused)}
+ if(blocked&&window.parkPicture?.recovered)window.parkPicture.lost();
+ window.siegeFail(blocked?'blocked':'','webgl2')
+}
+if(window.parkDesktop?.reopenedSolo){
+ // The new page can be ready before WebView2's replacement GPU process.
+ await new Promise(done=>setTimeout(done,1900))
 }
 const renderer=streetGraphics(canvas);
 if(!renderer)return;
-canvas.addEventListener('webglcontextlost',()=>{
- if(!StreetStart.ready)window.siegeFail('','context-lost');
- else window.parkGraphicsLost?.()
-});
-canvas.addEventListener('webglcontextrestored',()=>{
- shadowDirty=reflectDirty=pauseFrameDirty=true;
- window.parkGraphicsBack?.()
-});
+/* @include render/context-resources.js */
+trackStreetResources(canvas,renderer);
+/* @include render/graphics-recovery.js */
 if(window.parkOnline)await StreetStart.yieldToUI(true);
+if(!StreetGraphics.building())return;
 const renderLimits=(()=>{
  const gl=renderer.getContext(),dims=gl.getParameter(gl.MAX_VIEWPORT_DIMS);
  const edge=min(renderer.capabilities.maxTextureSize,gl.getParameter(gl.MAX_RENDERBUFFER_SIZE));
@@ -87,14 +102,18 @@ renderer.autoClear=false;renderer.setClearColor(0xb6dbf6);renderer.info.autoRese
 const sunlight=V(-.48,.87,.46).normalize();
 sunCam.position.copy(sunlight).multiplyScalar(150);sunCam.lookAt(0,0,0);sunCam.updateMatrixWorld();
 const lightM=M().multiplyMatrices(sunCam.projectionMatrix,sunCam.matrixWorldInverse);
-const shadowSize=recoveryScene?448:retryScene?576:lightScene?896:compactScene?1536:2560;
-const shadows=new T.WebGLRenderTarget(shadowSize,shadowSize,{minFilter:T.NearestFilter,magFilter:T.NearestFilter});
+const shadowBudget=()=>recoveryScene?448:retryScene?576:lightScene?896:compactScene?1536:2560;
+const shadowSize=shadowBudget();
+// Only depth is sampled in the three shadow passes. Keep a renderable
+// single-channel attachment for the framebuffer and the sign prewarm.
+const shadowTarget={format:T.RedFormat,minFilter:T.NearestFilter,magFilter:T.NearestFilter};
+const shadows=new T.WebGLRenderTarget(shadowSize,shadowSize,shadowTarget);
 shadows.depthTexture=new T.DepthTexture(shadowSize,shadowSize,T.UnsignedIntType);
 // A cached city map cannot carry fast traffic: at 180 km/h even two missed
 // frames detach the shadow by more than a car width. Layer 1 only has live casters.
 const motionCam=new T.OrthographicCamera(-68,68,68,-68,1,1040),motionM=M();
 motionCam.layers.set(1);
-const motionShadows=new T.WebGLRenderTarget(768,768,{minFilter:T.NearestFilter,magFilter:T.NearestFilter});
+const motionShadows=new T.WebGLRenderTarget(768,768,shadowTarget);
 motionShadows.depthTexture=new T.DepthTexture(768,768,T.UnsignedIntType);
 // Our lean Three.js bundle leaves the trilinear constant out of its exports.
 // 1008 is its LinearMipmapLinearFilter. Using undefined here silently picks
@@ -126,7 +145,7 @@ function resize(defer=false){
  const r=budget?.tier>=0?renderPixelRatio():min(devicePixelRatio||1,1,sqrt(initial/(W*H)));
  const f=(budget?.mirrorRes??.5)*min(r,sqrt((budget?.pixels||2240000)/(W*H)));
  if(budget?.tier>=0){
-   const target=min(lightScene?shadowSize:isTouch?1536:3072,renderer.capabilities.maxTextureSize,budget.tier<2?1280:budget.tier<3?1792:budget.tier<5?2560:3072);
+   const target=min(lightScene?shadowBudget():isTouch?1536:3072,renderer.capabilities.maxTextureSize,budget.tier<2?1280:budget.tier<3?1792:budget.tier<5?2560:3072);
    const liveSize=min(target,recoveryScene?256:retryScene?320:lightScene?512:isTouch||budget.tier<2?768:budget.tier<5?1024:1536);
    if(motionShadows.width!==liveSize){
      motionShadows.setSize(liveSize,liveSize);
@@ -171,32 +190,31 @@ function sceneDepth(){
  if(camera.far<3000)return;
  const p=camera.position;
  let near=.065;
- if(!gate&&!viewer&&!director&&!player.swim&&(!vehicle||!modeCam&&!vehicle.nearLens)){
-    // Bound the whole near rectangle even on a very wide display. Base
-    // clearance on eye position so a turn in place cannot switch precision.
-    const m=camera.projectionMatrix.elements;
-    const radius=sqrt(1+1/(m[0]*m[0])+1/(m[5]*m[5]));
-    if(p.y-groundAt(p.x,p.z,p.y+.11)>.74&&!obAt(p.x,p.y-.77,p.z,.74,1.58,0)){
-       near=min(.35,.655/radius)
-    }
- }
- // At a range of 800 m a 24-bit buffer with a .48 m near plane
- // quantises depth in ~8 cm steps. That can erase a whole sign face.
- // Grow the free-air range only when there is room for every corner
- // of the near plane. Hands and cockpits have independent cameras.
- // plain() only covers the extension outside the original survey.
+ const freeEye=!gate&&!viewer&&!director&&!player.swim&&(!vehicle||!modeCam&&!vehicle.nearLens);
+ // A 24-bit buffer with a .35 m near plane can lose 15 cm of depth at
+ // 940 m. Keep the free-air range after jumping out or turning flight off.
+ // plain() covers the extension outside the original survey.
  const original=p.x>=west&&p.x<east&&p.z>=north&&p.z<coast;
- if((viewer||player?.fly||vehicle?.rig)&&p.y>36&&(original||CDTerrain.plain(p.x,p.z))){
+ const airborne=(freeEye||viewer||player?.fly||vehicle?.rig)&&p.y>36&&(original||CDTerrain.plain(p.x,p.z));
+ if(freeEye||airborne){
+    // Test the whole near rectangle. Basing the clearance on eye position
+    // keeps a turn in place from changing precision.
     const m=camera.projectionMatrix.elements;
     const radius=sqrt(1+1/(m[0]*m[0])+1/(m[5]*m[5]));
-    let high=min(6,(p.y-36)*.03,12/radius);
-    if(!viewer&&!director){
-      if(vehicle&&!modeCam)high=min(high,max(.1,p.distanceTo(V(vehicle.x,vehicle.y,vehicle.z))-(vehicle.rig==='jet'?10:8)));
-      else if(!vehicle&&modeCam)high=min(high,max(.1,p.distanceTo(V(player.x,player.y+1.16,player.z))-1.34))
-    }
-    if(high>near){
-      const space=high*radius+.12;
-      if(p.y-groundAt(p.x,p.z,p.y+.11)>space&&!obAt(p.x,p.y-space,p.z,space,space*2,0))near=high
+    const clearance=p.y-groundAt(p.x,p.z,p.y+.11);
+    if(freeEye&&clearance>.74&&!obAt(p.x,p.y-.77,p.z,.74,1.58,0))near=min(.35,.655/radius);
+    if(airborne){
+      let high=min(6,(p.y-36)*.03,12/radius);
+      // Hands and cockpits have independent cameras. A visible rider or
+      // third-person avatar must remain in front of this near plane.
+      if(!viewer&&!director){
+        if(vehicle&&!modeCam)high=min(high,max(.1,p.distanceTo(V(vehicle.x,vehicle.y,vehicle.z))-(vehicle.rig==='jet'?10:8)));
+        else if(!vehicle&&modeCam)high=min(high,max(.1,p.distanceTo(V(player.x,player.y+1.16,player.z))-1.34))
+      }
+      if(high>near){
+        const space=high*radius+.12;
+        if(clearance>space&&!obAt(p.x,p.y-space,p.z,space,space*2,0))near=high
+      }
     }
  }
  if(camera.near!==near){camera.near=near;camera.updateProjectionMatrix()}

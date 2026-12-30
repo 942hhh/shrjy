@@ -153,7 +153,7 @@ const Arena=(()=>{
    if(n?.net){n.hurt=.12;guard.lastTarget=n;guard.tag=1.8}
    return true
  }
- const force={katana:460,plank:500,branch:431,trunk:800,chair:681,laptop:424,bench:847,pingpong:910,arcade:1070,mahjong:970,treadmill:1050,fist:430};
+ const force={katana:460,plank:500,branch:431,trunk:800,chair:681,laptop:424,bench:847,pingpong:910,arcade:1070,mahjong:970,treadmill:1050,fist:430,plunger:590};
  function use(x=W/2,y=H/2){
    if(!live()||gate||paused||cool>0||player.stool||ArenaLoot.fishing||ArenaFlight.choosing||!Online.canFire())return;
    const item=ArenaKit.current(),spec=ArenaKit.catalog[item?.id],kit=ArenaKit.kit;
@@ -178,7 +178,12 @@ const Arena=(()=>{
    const hit=hits[0],spot=rival?.p||hit?.p||wall.p;
    if(!shot(id,spot,hit?.n,rival?.id))return;
    cool=(force[id]||540)/1000;
-   ArenaLoot.swing();player.strike=.34;kick=.24;tone(139,57,.138,.06,'triangle');
+   ArenaLoot.swing();player.strike=.34;kick=.24;
+   if(id==='plunger'){
+     sfx('swing');
+     guard.arenaPlungerImpact=!!(rival||hit||wall.o&&wall.d<3.7);
+     if(guard.arenaPlungerImpact)Plunger.impact(spot)
+   }else tone(139,57,.138,.06,'triangle');
    if(!rival&&!hit&&wall.o&&wall.d<3.7)meleeStrain(spot,id!=='fist')
  }
  function branch(o){

@@ -53,6 +53,7 @@ const AvenueLights=(()=>{
    g.putImageData(pixels,0,0);tex.needsUpdate=true;dirty=false;stamp=sim
  }
  function banks(){
+    const rows=[];
     // Set slim, frangible path lights into the riverward edge, never the asphalt.
     for(const row of riverRows.filter(row=>[stream,fork,marinaFork,emeraldCut,...parkWaterways].includes(row.p)))for(let side of [-1,1]){
        let remain=7;
@@ -67,11 +68,12 @@ const AvenueLights=(()=>{
           form(o,x,.394,z,.23,.823,.225,0x403d39,4);
           form(o,x,.829,z,.21,.206,.209,0xffdda2,7);
           form(o,x,.951,z,.292,.082,.279,0x474443,4);
-          add(o,x,.864,z,10.19,.518,side<0?ivory:ice,.884)
+          rows.push([o,side<0?ivory:ice])
        }
     }
+    return rows
  }
- function reset(){
+ function reset(shore){
    tracks.length=0;owners.clear();
    for(let l of lamps){
       if(l.walkLight){add(l.o,l.x,l.y,l.z,10.32,.201,ivory,.486);continue}
@@ -91,9 +93,9 @@ const AvenueLights=(()=>{
         add(o,q.x-u*q.si,q.y+.61,q.z+u*q.co,9,.152,r.route.id==='magnolia'?ivory:cyan,.636)
      }
    }
-   banks();
+   for(const [o,tint] of shore)add(o,o.x,.864,o.z,10.19,.518,tint,.884);
    const p=new Float32Array(tracks.length*3),c=new Float32Array(tracks.length*4);
-   let i=0;for(const t of tracks){p.set([t.x,t.y,t.z],i*3);c.set([t.tint[0]/255,t.tint[1]/255,t.tint[2]/255,t.shine],i*4);i++}
+   let i=0;for(const t of tracks){p.set([t.x,t.y,t.z],i*3);c.set([t.tint[0]/255,t.tint[1]/255,t.tint[2]/255,t.o.dead?0:t.shine],i*4);i++}
    cloud.geometry.dispose();cloud.geometry=new T.BufferGeometry();
    cloud.geometry.setAttribute('position',new T.BufferAttribute(p,3));
    cloud.geometry.setAttribute('lightTint',new T.BufferAttribute(c,4));rebuild();
@@ -116,6 +118,6 @@ const AvenueLights=(()=>{
     if(dirty&&(sim-stamp>.79||sim<stamp))rebuild();
     pulse.value=clamp(canvas.height/822,.615,1.82)
  }
- return {tick,reset,off,on,report:()=>[lamps.length,tracks.length,tracks.filter(a=>a.o.type==='pathLight').length,owners.size,dirty,tracks.filter(a=>a.o.dead&&a.shine>0).length]}
+ return {tick,banks,reset,off,on,report:()=>[lamps.length,tracks.length,tracks.filter(a=>a.o.type==='pathLight').length,owners.size,dirty,tracks.filter(a=>a.o.dead&&a.shine>0).length]}
 })();
 

@@ -6,6 +6,9 @@ const RingSprint=(()=>{
  const signup={x:-810,z:-8736,y:0,a:0,r:14};
  const title='二环街头赛';
  const pair=[];
+ // K1/K2 use the red lane left of the guide. The other lanes stay open
+ // to street traffic, including at the grid and the recovery gates.
+ const lanes=[0,3.33];
  const specs=[
    ['ringse','二环东南段','人南立交　→　双桥子　→　万年场',37,
      [90935,99347,99663,99483,99530,99883,100269,100201,107838,107593,107815,
@@ -86,13 +89,14 @@ const RingSprint=(()=>{
  // real chassis positions and closing speeds, including a car on a slip
  // road only if its deck meets ours. Keep the outer line inside the
  // short bridge narrowing at Shuangqiaozi.
- function pass(r,p,cars){
+ function pass(r,p,cars,wet=0){
    if(p.scan>r.time)return;
    p.scan=r.time+.12;
    const q=r.course,c=p.car,here=q.at(p.s),v=abs(c.sp);
    const co=cos(here.a),si=sin(here.a);
    const lateral=(c.x-here.x)*co+(c.z-here.z)*si;
-   const old=p.ringLane??Math.sign(p.lane)*3.33;
+   const old=p.ringLane??lanes[+(lateral>lanes[1]*.5)];
+   const drift=c.sp*sin(c.a-here.a)+(c.slip||0)*cos(c.a-here.a);
    let choice=old,best=-Infinity,cap=Infinity;
    const nearby=[];
    for(const b of cars){
@@ -107,21 +111,33 @@ const RingSprint=(()=>{
      const w=(c.def.w+abs(cos(a))*b.def.w+abs(sin(a))*b.def.d)*.5+.36;
      nearby.push({ds,d,speed,w})
    }
-   for(const lane of [-3.33,0,3.33]){
+   for(const lane of lanes){
      const swap=abs(lane-old)>1;
+     // Finish crossing the lane divider and settle the tyres before
+     // reversing direction. Mid-pass corrections can overshoot a bend.
+     if(swap&&(abs(lateral-old)>.8||abs(drift)>1.6))continue;
      let score=swap?-3-abs(lane-old)*.4:0,limit=44;
      for(const b of nearby){
        const across=b.d>=min(lateral,lane)-b.w&&b.d<=max(lateral,lane)+b.w;
        if(!across)continue;
-       if(swap&&b.ds<max(6,(v-b.speed)*.45+5)&&b.ds>min(-7,(v-b.speed)*.3-5))score-=90;
-       if(b.ds<0||abs(b.d-lane)>b.w)continue;
+       const occupied=abs(b.d-lane)<=b.w;
+       if(swap&&occupied&&b.ds<max(6,(v-b.speed)*.45+5)&&b.ds>min(-7,(v-b.speed)*.3-5))score-=90;
+       if(b.ds<0||!occupied&&abs(b.d-lateral)>b.w)continue;
        const gap=max(0,b.ds-6),cruise=max(2,sqrt(b.speed*b.speed+2*8*gap));
        limit=min(limit,cruise);
-       score-=max(0,44-b.speed)*max(0,1-b.ds/72)
+       if(occupied)score-=max(0,44-b.speed)*max(0,1-b.ds/72)
      }
      if(score>best){best=score;choice=lane;cap=limit}
    }
+   // Each bend measures the change in heading across 20 m. Reserve grip
+   // for the next turn before starting a pass, especially on wet asphalt.
+   // The lead distance covers the scan interval and brake response.
+   const grip=7.5-2.7*wet,brake=5.7-1.5*wet;
+   for(let d=-12;d<=156;d+=6){
+     const turn=abs(q.at(p.s+d).bend);
+     if(turn>.045)cap=min(cap,sqrt(20*grip/turn+2*brake*max(0,d-15)))
+   }
    p.ringLane=choice;p.ringCap=cap
  }
- return {mount,park,pin,pick,switcher,pass}
+ return {mount,park,pin,pick,switcher,pass,lanes}
 })();

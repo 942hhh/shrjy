@@ -49,6 +49,23 @@
        }
     }
  }
+ // The same rear atlas feeds both side mirrors. A shallow wide-angle
+ // lower mirror crops the road, with a larger field than the upper pane.
+ function truckMirrors(){
+    for(const k of sides){
+       anchor(post,k*A*(compact?.856:.865),compact?82:71,-86,compact?.89:.984,0,-k*.037);
+       const end=k*A*.156;
+       bar(post,0,48,end,106,-9,10,16,coal);
+       bar(post,0,-83,end,-117,-9,9,15,steel);
+       piece(post,k*47,-18,-2,9,176,14,ink);
+       piece(post,k*49,-4,5,3,106,4,steel);
+       viewMirror(post,0,0,0,79,111,k<0?19:406,87);
+       piece(post,0,-95,-1,93,57,14,ink);
+       piece(post,0,-95,6,85,49,8,steel);
+       screen(post,0,-95,11,80,44,k<0?16:359,51,137,74);
+       piece(post,0,-124,3,72,4,6,paint,.38)
+    }
+ }
  function windows(c){
     if(two)return;
     const rim=clamp(31*A/737,17,45),alpha=Tall?.052:.118;
@@ -107,6 +124,7 @@
           viewMirror(post,0,0,0,w,h);
           if(!Tall&&(kind===1||id===4))mascot(post,w*.412,-h*.5-3)
        }
+       if(id===47&&!narrow)truckMirrors();
        if((kind===4||id===14)&&!Tall&&!compact){
           for(let k of sides){
              const x=k*A*.913;
@@ -189,7 +207,7 @@
           piece(stand,x-k*69,sill-166,seat-76,137,38,622,carbon);
           piece(stand,x-k*81,sill-144,seat-76,117,11,535,slate);
           for(let i=0;i<3;i++)piece(stand,x-k*88,sill-134,seat-246+i*48,35,8,29,i===0?led:ink,.36);
-          if(!air&&!Tall&&kind!==4&&id!==14){
+          if(!air&&!Tall&&kind!==4&&id!==14&&(id!==47||narrow)){
              trs(post,x+k*104,sill+186,front+208,1,1,1,-k*.69);
              piece(post,-k*77,-73,-13,211,29,46,coal,0,0,0,k*.32);
              piece(post,-k*148,-106,-12,89,69,61,ink);

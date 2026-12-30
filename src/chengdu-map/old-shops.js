@@ -159,7 +159,8 @@
        !b.campusView&&!b.residence&&!b.hall&&!b.wangjiang&&!b.timesMall)
    }
    function expand(b,base,fronts){
-     if(b.hall||!base&&!shopRow(b))return base;
+     // The service face behind the school gallery has no street entrance.
+     if(b.hall||b.yifu||!base&&!shopRow(b))return base;
      const h=b.h/OldHomes.levelsOf(b);
      if(h<2.73||h>4.25)return base;
      // A ray may touch the plot before its tile exists. Follow the same

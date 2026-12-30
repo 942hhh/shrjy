@@ -2,12 +2,26 @@
 (()=>{
   if(window!==top||!window.chrome?.webview)return;
   const channel=chrome.webview,post=value=>channel.postMessage(value);
-  let fullscreen=false,receiveMouse;
+  let fullscreen=false,receiveMouse,continueSolo,reopenedSolo=false;
+  let gpuExit=-Infinity,soloPending;
+  // Either event can arrive first. Give the existing context a chance
+  // to come back before asking the window to reopen the loading cover.
+  function matchLoss(){
+    if(!soloPending||performance.now()-gpuExit>1500)return;
+    const valid=soloPending;soloPending=null;
+    setTimeout(()=>{
+      if(waiting||performance.now()-gpuExit>2000||!valid())return;
+      try{post('graphics:solo-lost')}catch{} // keep the page's ordinary retry
+    },420)
+  }
   window.parkDesktop=Object.freeze({
     get fullscreen(){return fullscreen},
     display:full=>post(full?'display:full':'display:window'),
     mouse:(action,id)=>post('mouse:'+action+':'+id),
-    onMouse:fn=>{receiveMouse=fn}
+    onMouse:fn=>{receiveMouse=fn},
+    soloGraphicsLost:valid=>{soloPending=valid;matchLoss()},
+    get reopenedSolo(){return reopenedSolo},
+    onSoloGraphicsReady:fn=>{continueSolo=fn}
   });
   const offline=location.hostname==='chengdu-park.invalid';
   if(offline)window.RTCPeerConnection=undefined;
@@ -66,6 +80,14 @@
   addEventListener('click',event=>{
     const button=event.target.closest?.('button');
     if(!button||button===action||button===pass)return;
+    // After a GPU reset a script reload can still leave WebGL unavailable.
+    // Forward only a player's actual retry to the window's own Reload action.
+    const issue=window.parkStartIssue?.code;
+    if(event.isTrusted&&((button.id==='loadRetry'&&(issue==='context-lost'||issue==='webgl2'))||
+       button.matches('#graphicsRecovery[open] button'))){
+      try{post('graphics:reload')}catch{return}
+      event.preventDefault();event.stopImmediatePropagation();return;
+    }
     // Both the welcome screen and the Online avatar editor lead into a room.
     // The single-player wardrobe has its own onGo without a street identity.
     if(button.matches(upgrade)||button.matches('#joinOnline,[data-go="online"]')||
@@ -93,6 +115,14 @@
     if(key==='memory'){
       dispatchEvent(new CustomEvent('local-memory',{detail:{type:'local-memory',
         totalMiB:+value,availableMiB:+a,load:+b}}));return;
+    }
+    if(key==='graphics'){
+      if(value==='lost'){gpuExit=performance.now();matchLoss()}
+      if(value==='solo'){
+        const next=continueSolo;continueSolo=null;
+        if(!waiting&&window.parkPicture?.recovered&&window.parkMemorySaver)next?.(()=>{reopenedSolo=true})
+      }
+      return
     }
     if(key==='resume'){document.getElementById('joinOnline')?.click();return}
     if(key==='reinstall'){

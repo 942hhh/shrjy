@@ -10,7 +10,11 @@ const Subway=(()=>{
   MetroMap.stops.forEach(({x,z,a,name,exits,south:extension},i)=>{
    if(!!extension!==south||districts.some(d=>d.metro===i))return;
    const id=districts.length,sx=sin(a),sz=-cos(a),u=invU(x),v=invV(z);
-   districts.push({id,metro:i,name:name+'站 · '+exits[0].code+'口',short:name+'站',x,z,h:2.27,a:x-sx*3.16,b:z-sz*3.16,side:i%2?1:-1,u,v,shot:[x-sx*18+sz*7,z-sz*18-sx*7,5.5,x+sx*3,z+sz*3,2,49],hint:'地铁 1 号线 · 走入蓝色站口，或按提示进站'})
+   // Orbit around the original exit, far enough to clear the street
+   // trees throughout the moving postcard. Do not move the exit or spawn.
+   const angle=name==='孵化园'||name==='天府三街'?-29:name==='天府五街'?12:0;
+   const eye=a+angle*Math.PI/180,dx=sin(eye),dz=-cos(eye),tx=x+sx*3,tz=z+sz*3;
+   districts.push({id,metro:i,name:name+'站 · '+exits[0].code+'口',short:name+'站',x,z,h:2.27,a:x-sx*3.16,b:z-sz*3.16,side:i%2?1:-1,u,v,shot:[tx-dx*21+dz*7,tz-dz*21-dx*7,5.5,tx,tz,2,49],hint:'地铁 1 号线 · 走入蓝色站口，或按提示进站'})
   })
  }
  function near(){

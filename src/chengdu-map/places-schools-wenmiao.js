@@ -106,7 +106,7 @@
      section(()=>cornerTower(x,z,w,d,n));yield
    }
    section(skyGallery);yield;
-   section(()=>wing(-41.09,37.39,14.91,11.04,4,-half,{gallery:2.42}));
+   section(yifu.study);
    section(()=>wing(19.3,32.31,13.14,8.55,4,half,{gallery:2.24}));
    section(()=>wing(-32.18,-42.08,29.68,10.58,2,half,{gallery:2.15}));
    section(()=>wing(-61.43,-35.62,17.55,10.97,2,.066,{tiles:0xe6d8c2}));
@@ -159,11 +159,13 @@
      fieldScreen(41.78,6.33+23.61*b);
    }
    garden(20.92,-52.25,21.48,7.91,4,9.56);garden(-7.12,-46.91,21.35,17.83,4,11.18);
-   garden(32.37,-45.6,5.73,19.14,3,11.63,true);garden(-20.27,87.53,7,12,2,10.9,true);
-   garden(-1.21,86.55,23.81,10.6,4,8.43);garden(16.57,85.02,10.58,9.7,2,9.3);
+   garden(32.37,-45.6,5.73,19.14,3,11.63,true);garden(-24.57,91.91,10.25,3.5,2,8.9);
+   garden(-.47,85.16,20.2,5.53,4,8.43);garden(16.57,85.02,10.58,9.7,2,9.3);
    for(const [x,z,h] of [[15,63,11],[21,61,13],[27,63,11.7],[6.91,63.1,12],[28.2,86.4,12.95],
        [54.9,81.1,10.3],[27.6,92.1,8.8],[-24.36,6.58,11.91],[-24.2,-7.86,10.61]])gingko(x,z,h);
-   nameStone();reflectionCourt();yifuPortico();
+   nameStone();yifu.pool();yifu.entrance();yield;
+   section(yifu.hall,'a6924');yield;
+   section(yifu.rear,'a6925');yield;
    for(let i=0;i<5;i++)lampPost(-5.46+i*8.82,80.95,3.69);
    // Register the infield nets after all existing school fixtures.
    for(const b of [-1,1])for(const x of [61.88,68.96,76.04,83.12])badminton(x,13.7+b*46.48);
@@ -507,64 +509,4 @@
    if(typeof CityProps==='undefined')return diskHit(x,z,.215,0,h*.64);
    const [X,Z]=world(x,z);
    CityProps.tag(target,first,'tree',X,0,Z,.43,h*.64,0x8d9e42,CityProps.crown(X,h*.64,Z,w,h*.59,0x8d9e42))
- }
- function reflectionCourt(){
-   // The fountain marks the front plaza facing Yifu Hall. Follow the
-   // route around its north rim so neither approach enters the plinth.
-   const x=1.66,z=76.34;
-   block(x,z,14.42,6.87,.05,.23,warm,paver);
-   patch(x,z,13.84,6.35,.236,0x49746f,water);
-   for(const b of [-1,1]){
-     for(const v of [-1,0,1]){
-       const u=x+b*4.89,Z=z+v*2.05;
-       drum(u,Z,.235,.95-.21*abs(v),.121,.056,0xbddef0,jet,6);
-       ring(u,Z,.251,.34,.415,0x94bab1,water,12)
-     }
-     for(const j of [-1,0,1])drum(x+j*2.52,z+b*2.45,.246,.68,.082,.035,0xb6dded,jet,6)
-   }
-   fine(()=>{
-     for(let i=-8;i<=8;i++){
-       const v=z+i*.368;
-       drum(x+7.46,v,.06,.29,.108,.163,0x383833,0,6);
-       drum(x+7.46,v,.28,.51,.168,.212,0x467139,grass,6)
-     }
-   });
-   const done=fixture(0x6d7567,'pillar');
-   block(x,z,2.89,3.76,.14,1.01,0xa8a69e,paver);
-   drum(x,z,1.01,1.98,1.53,1.34,0x807c70,paver,9,1.22);
-   drum(x,z,1.98,2.84,1.34,1.14,0x78756e,paver,9,1.22);
-   diskHit(x,z,1.57,1.01,2.83);
-   const patina=0x3f5c53;
-   drum(x-.26,z,2.77,3.96,.84,.51,patina,bronze,9,1.18);
-   drum(x-.11,z,3.9,4.46,.229,.306,patina,bronze,8);
-   drum(x+.18,z,3.65,4.16,.064,.17,0x324c42,bronze,6);
-   box(x-.18,z,.58,.58,4.43,4.56,patina,bronze);
-   box(x-.28,z,.29,.37,4.55,4.81,patina,bronze);
-   for(const b of [-1,1]){
-     rod([x-.2,3.82,z+b*.4],[x+.16,3.46,z+b*.87],.238,patina,bronze,6);
-     rod([x+.16,3.46,z+b*.87],[x+.71,3.38,z+b*.58],.188,patina,bronze,6);
-     box(x+.76,z+b*.87,.23,.19,2.71,3.29,patina,bronze)
-   }
-   rod([x+.74,3.28,z-.58],[x+.62,3.93,z-.56],.036,0x937e57,bronze);
-   box(x+.76,z,.54,2.12,3.21,3.35,0x506559,bronze);
-   diskHit(x,z,1.04,2.81,4.81);done()
- }
- function yifuPortico(){
-   // The footprint of the hall is also an existing occupied ground-floor
-   // shop. Keep its ID, rooms and south entrance and add only the portico.
-   const x=-14.39,z=75.37,done=fixture(0xb2afa3,'pillar');
-   for(const b of [-1,1])for(const v of [3.16,8.78]){
-     block(x+1.87,z+b*v,.74,.78,.04,4.17,0x968e82,paver);
-     box(x+1.87,z+b*v,.86,.89,.07,.51,0x757061,paver)
-   }
-   block(x,z,6.63,19.24,4.16,4.49,ivory);
-   block(x-.22,z,5.57,18.64,4.49,7.85,0xe7e3d8);
-   block(x,z,6.94,20.46,7.85,8.19,0xb8bbb0);
-   block(x,z,6.47,20.07,8.19,8.54,0x547564,shingle);
-   block(x,z,6.15,19.73,8.54,8.83,0x587564,shingle);
-   box(x+2.73,z,.67,22.08,4.44,4.68,ivory);
-   box(x+2.78,z,.29,22.05,4.67,5.22,0xc6c9bf);
-   sign('逸夫演讲楼',x+2.61,6.54,z,10.21,1.16,0xb48224,-half);
-   for(let i=-2;i<=2;i++)box(x+1.18,z+i*3.44,1.08,1.17,4.096,4.167,0xfff5d8,light);
-   done()
  }

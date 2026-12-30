@@ -8,7 +8,8 @@ const mallInteriors=(()=>{
  const themes=[0x8f3b31,0x215856,0x324566,0x945a2e,0x8c564b,0x434344];
  function space(x,z,width,depth,options={}){
    const {a=0,levels=4,step=5.2,doors=[0,1,2,3],portal=8,roof=0x625445,
-     tint=0x53809a,trim=0xe3d4bd,skin=true,base=0}=options;
+     tint=0x53809a,trim=0xe3d4bd,skin=true,base=0,links=[],linkLevel=1,terrace=-1,parking=0,
+     roofStair=false}=options;
    // The flights run along the long axis so a slim, rotated site works
    // in either street orientation, without rotating its entrance IDs.
    const swap=depth<width,A=a+(swap?half:0),C=cos(A),S=sin(A);
@@ -24,37 +25,78 @@ const mallInteriors=(()=>{
    const ground=base+.065;
    if(base)solid(0,0,w,d,base-.28,ground,porcelain,paver);
    else flat(0,0,w-.18,d-.18,ground,porcelain,paver);
-   const gateHeight=base+step-.72;
+   const gateHeight=base+step-.72,upper=base+max(1,parking)*step;
    for(let side=0;side<4;side++){
      const lateral=side%2,dir=side<2?1:-1,span=lateral?d:w,edge=dir*((lateral?W:D)-.16);
-     const has=doors.includes((side+(swap?3:0))%4),opening=has?min(span-3,portal):0;
+     const facing=(side+(swap?3:0))%4;
+     const has=doors.includes(facing),opening=has?min(span-3,portal):0;
+     const link=links.find(o=>(o.side??o)===facing);
+     const linked=link!==undefined&&linkLevel>=max(1,parking)&&linkLevel<levels;
+     const last=facing===terrace?levels:min(levels,linkLevel+(link?.decks||1));
+     const gap=link?.gap||6.4,landing=base+linkLevel*step;
+     // Facade coordinates run clockwise. Mirroring a long wall also
+     // mirrors an offset gallery doorway relative to the stair axis.
+     const centre=(link?.offset||0)*(side===1||side===2?-1:1);
+     const jambs=linked?[[centre,gap]]:null;
+     if(linked&&link.courtDoor){
+       jambs.push([0,link.courtDoor]);
+       jambs.sort((a,b)=>a[0]-b[0])
+     }
      function wall(p,len,b,t,c,m=0,solid=true,thickness=.31,offset=0){
        const e=edge+dir*offset;
        if(lateral)part(e,p,thickness,len,b,t,c,m,solid);
        else part(p,e,len,thickness,b,t,c,m,solid)
      }
-     if(has){
+     function betweenDoors(...options){
+       let left=-span/2;
+       for(const [u,w] of jambs){
+         const right=u-w/2;
+         wall((left+right)/2,right-left,...options);
+         left=u+w/2
+       }
+       wall((left+span/2)/2,span/2-left,...options)
+     }
+     // Open-sided parking decks keep the structural floors, atrium and
+     // flights. Vehicle openings and perimeter rails follow the site.
+     if(!parking&&has){
        for(const q of [-1,1]){
          wall(q*(span+opening)/4,(span-opening)/2,base,gateHeight,tint,2);
          wall(q*(opening*.5+.162),.32,base,gateHeight,brass,3,false,.55)
        }
        wall(0,opening+.73,gateHeight,gateHeight+.25,brass,3,false,.66);
        wall(0,opening+.36,gateHeight-.023,gateHeight+.032,0xffdfb7,whiteLight,false,.185,.215)
-     }else wall(0,span,base,gateHeight,tint,2);
-     wall(0,span,gateHeight,base+step,trim);
-     if(levels>1){
-       if(skin)wall(0,span,base+step,H,tint,office);
-       else if(lateral)barrier(edge,0,.31,d,base+step,H);
-       else barrier(0,edge,w,.31,base+step,H)
+     }else if(!parking)wall(0,span,base,gateHeight,tint,2);
+     if(!parking)wall(0,span,gateHeight,base+step,trim);
+     if(H>upper){
+       // The exterior, damage panels and collision all stop at the
+       // same jambs, including on secondary and offset landings.
+       if(linked){
+         if(landing>upper)wall(0,span,upper,landing,tint,office);
+         for(let i=linkLevel;i<last;i++){
+           const y=base+i*step,lintel=y+step-.72;
+           betweenDoors(y,lintel,tint,office);
+           for(const [u,w] of jambs){
+             for(const q of [-1,1])wall(u+q*(w*.5+.105),.21,y,lintel,brass,3,false,.46);
+             wall(u,w,lintel+.1,lintel+.24,0xffebc1,whiteLight,false,.42)
+           }
+           wall(0,span,lintel,i===last-1?H:y+step,tint,office)
+         }
+       }else if(skin)wall(0,span,upper,H,tint,office);
+       else if(lateral)barrier(edge,0,.31,d,upper,H);
+       else barrier(0,edge,w,.31,upper,H)
      }
      fine(()=>{
        const n=max(3,round(span/4.9));
-       for(let j=1;j<n;j++){
+       if(!parking)for(let j=1;j<n;j++){
          const h=span*(j/n-.5);
          if(abs(h)<opening*.5+.26)continue;
          wall(h,.117,base,gateHeight,graphite,0,false,.415)
        }
-       if(skin)for(let j=2;j<levels;j++)wall(0,span,base+j*step-.34,base+j*step+.058,trim,0,false,.434)
+       if(skin)for(let j=max(2,parking);j<levels;j++){
+         const y=base+j*step;
+         if(linked&&j>=linkLevel&&j<last)betweenDoors(y-.34,y+.058,trim,0,false,.434);
+         else wall(0,span,y-.34,y+.058,trim,0,false,.434)
+       }
      })
    }
    // Damage sheets describe exterior glazing only. Railings and tenant
@@ -99,7 +141,9 @@ const mallInteriors=(()=>{
    function shop(side,v,l,y,level,j){
      const tone=themes[(level*3+j+(side===1?2:0))%themes.length];
      const u=side*front,h=level?y+mezz:y+mezz-.065;
-     const centre=side*(front+fan/2),gap=min(l*.47,4.62);
+     const transfer=links.find(o=>o.offset&&o.side===((side===1?1:3)+(swap?3:0))%4&&
+       level>=linkLevel&&level<linkLevel+o.decks&&abs(v+side*o.offset)<.21);
+     const centre=side*(front+fan/2),gap=transfer?min(l-.8,transfer.gap):min(l*.47,4.62);
      // Reuse a single existing shop in the first hall. Keep its walls,
      // portal, aisle and original parcel. No new building or floor IDs.
      const zone=model.avenue;
@@ -162,13 +206,13 @@ const mallInteriors=(()=>{
            solid(q*(W+U)/2,0,W-U-.015,d-.36,y-.26,y,porcelain,paver);
            solid(0,q*(D+V)/2,2*U,D-V,y-.26,y,porcelain,paver);
            rail(q*U,0,y,true,2*V);
-           if(q===-1&&i===levels-1)rail(0,-V,y,false,2*U);
+           if(q===-1&&i===levels-1&&!roofStair)rail(0,-V,y,false,2*U);
            else rail((U+lane+flight/2+.18)/2,q*V,y,false,U-lane-flight/2-.18)
          }
        }
-       if(i<levels-1)flightUp(y,Y);
+       if(i<levels-1||roofStair)flightUp(y,Y);
        for(const q of [-1,1]){
-         for(let j=0;j<count;j++)for(const k of [-1,1]){
+         if(i>=parking)for(let j=0;j<count;j++)for(const k of [-1,1]){
            if(length>4.5)shop(q,k*(aisle+(j+.5)*length),length-.27,y,i,j+(k>0?1:0))
          }
          const a=U+min(1.25,(front-U)*.25),z=V+1.02;
@@ -183,7 +227,7 @@ const mallInteriors=(()=>{
          flat(q*(front+U)*.5,0,.217,d-3.4,head,0xfdeacc,whiteLight);
          flat(0,q*(V+1.93),front*2-.77,.195,head,0xffecc5,whiteLight);
          ribbon(q*(U-.027),0,V*2,Y-.24,.136,0xfed594,light,half);
-         if(!i&&fan>5.1){
+         if(!parking&&!i&&fan>5.1){
            for(const k of [-1,1]){
              const p=q*(W-fan*.5),z=k*(aisle-.25);
              flat(p,k*aisle*.386,fan*.741,.149,.087,brass,bronze);
@@ -200,17 +244,36 @@ const mallInteriors=(()=>{
    }
    if(hypot(x,z)+hypot(W,D)+30<model.near)fine(interior);
    else interior();
-   solid(0,0,w,d,H-.259,H,roof);
-   part(0,0,2*U+1.24,2*V+1.24,H,H+.44,tint,mirrorGlass);
-   fine(()=>{
-     for(let j=-2;j<=2;j++)part(U*j*.47,0,.16,2*V+1.24,H+.44,H+.55,trim);
-     for(const q of [-1,1])part(q*(U-.248),0,.12,V*1.88,H-.39,H-.26,0xffe6b7,whiteLight)
-   });
+   if(roofStair){
+     // Only the last flight opens onto the public terrace. Split both
+     // the actual slab and its glazing, leaving +V open as the exit.
+     const halfGap=flight*.5+.191,left=lane-halfGap,right=lane+halfGap;
+     solid((left-W)*.5,0,W+left,d,H-.259,H,roof);
+     solid((W+right)*.5,0,W-right,d,H-.259,H,roof);
+     for(const k of [-1,1]){
+       solid(lane,k*(V+D)*.5,2*halfGap,D-V,H-.259,H,roof);
+       rail(lane+k*halfGap,0,H,true,2*V)
+     }
+     rail(lane,-V,H,false,2*halfGap);
+     const width=U+.17-right,cx=right+.45+width*.5;
+     solid(cx,0,width,2*V+.89,H,H+.265,tint,mirrorGlass);
+     fine(()=>{
+       for(let j=-2;j<=2;j++)part(cx+j*width*.23,0,.136,2*V+.89,H+.265,H+.321,trim);
+       for(const k of [-1,1])part(lane+k*halfGap,0,.073,2*V,H+1.041,H+1.084,0xffd991,whiteLight)
+     })
+   }else{
+     solid(0,0,w,d,H-.259,H,roof);
+     part(0,0,2*U+1.24,2*V+1.24,H,H+.44,tint,mirrorGlass);
+     fine(()=>{
+       for(let j=-2;j<=2;j++)part(U*j*.47,0,.16,2*V+1.24,H+.44,H+.55,trim);
+       for(const q of [-1,1])part(q*(U-.248),0,.12,V*1.88,H-.39,H-.26,0xffe6b7,whiteLight)
+     })
+   }
    model.capture=shell;
    return {pos,width,depth,levels,step,top:H,flight,lane,run:V*2,voidW:U*2,shop:front,angle:A}
  }
  // Set a transparent recessed storefront under an existing curved
- // podium. Keep the upper silhouette, original tower, trim and labels.
+ // podium. Keep the upper silhouette, original tower and trim.
  function podium(x,z,w,d,r,h,levels,c,m){
    const inset=(2-Math.SQRT2)*r,step=(h-.11)/levels;
    roundWall(x,z,w,d,r,.11+step-.72,h,c,m,false);

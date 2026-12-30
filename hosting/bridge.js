@@ -1,6 +1,7 @@
 // Host-only transport. Tickets and reconnect secrets live in this tab's memory.
 const parkMotion=motionCodec();
 window.parkOnline=Object.freeze({
+ build:globalThis.document?.querySelector?.('meta[name="park-build"]')?.content,
  pcWindow:!!window.chrome?.webview,
  pcUpgrade:window.chrome?.webview&&!window.parkDesktop?
    '<p class="lockTip pcUpgrade">旧版窗口可按 F11 切换全屏。<a href="https://tfgta.com/" target="_blank" rel="noopener noreferrer">前往 tfgta.com 下载新版 PC 窗口，启用鼠标居中和显示设置</a></p>':'',
@@ -52,6 +53,7 @@ window.parkOnline=Object.freeze({
  async feedback(data,key,signal){
    const upload=data instanceof FormData,headers={};
    if(key)headers.Authorization='Bearer '+key;
+   if(upload&&(window.parkDesktop||window.parkOnline?.pcWindow))headers['X-Park-Client']='desktop';
    if(!upload)headers['Content-Type']='application/json';
    const controller=new AbortController(),abort=()=>controller.abort();
    const timer=setTimeout(abort,upload?120000:15500);

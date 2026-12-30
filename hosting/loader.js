@@ -207,6 +207,7 @@
   });
   // WebKit can terminate a tab before reporting context loss. Only mark
   // an actual attempt to enter the scene. No account or URL is stored.
+  /* @include picture */
   const recoveryKey='tfgta.start',mobile=!!window.parkMobileDevice;
   let interrupted=false,started='',generation=0,priorTrip='',lost=false,priorStage='',priorHidden=false;
   if(mobile)try{
@@ -222,19 +223,18 @@
     sessionStorage.removeItem(recoveryKey)
   }catch{}
   const requestedLite=/(?:^|[?&])lite=1(?:&|$)/.test(window.location?.search||'');
-  // Some mobile browsers reject a large allocation before the first
-  // scene marker can be written. Start small on those devices.
-  // A phone with no capacity hint must survive its first scene. The player
-  // can still change this choice in Settings before creating the renderer.
+  // The portable boot script also runs in TapTap. Only the website has
+  // a separate interrupted-trip marker and the explicit ?lite=1 override.
   const capacity=Number(globalThis.navigator?.deviceMemory)||0;
   const apple=mobile&&!!window.parkAppleMobile;
-  const lowMemory=mobile&&(capacity<=4||apple);
-  window.parkMemorySaver=!!(interrupted||requestedLite||lowMemory);
-  // An interrupted first view may already have used the light preset.
-  window.parkRetryScene=mobile&&(interrupted||requestedLite||apple);
-  // The normal Apple budget already runs in lightweight mode. A second
-  // interrupted foreground view needs extra room, not the same preset.
-  window.parkRecoveryMode=apple&&interrupted&&!priorHidden;
+  const lowMemory=mobile&&(capacity>0?capacity<=4:!apple);
+  const picture=window.parkPicture;
+  if(interrupted&&!priorHidden)picture?.restore();
+  const light=picture?.saved?.light??lowMemory;
+  window.parkMemorySaver=!!(interrupted||requestedLite||light||picture?.nativeGuard);
+  // A saved light preference alone is never a Windows recovery.
+  window.parkRetryScene=mobile?!!(interrupted||requestedLite||apple&&light):!!picture?.nativeGuard;
+  window.parkRecoveryMode=!!(picture?.recovered||picture?.nativeGuard||apple&&interrupted&&!priorHidden);
   let checkpoint='',background=false;
   function mark(phase=''){
     if(!mobile)return;
@@ -320,7 +320,7 @@
   const beginScene=window.parkBeginScene;
   window.parkBeginScene=()=>{
     if(apple&&window.parkMemorySaver)step('appleSafe');
-    if(window.parkRecoveryMode&&window.parkMemorySaver)step('appleGuard');
+    if(window.parkRecoveryMode&&window.parkMemorySaver&&!picture?.nativeBudget)step('appleGuard');
     step('sceneStart');beginScene()
   };
   const size=__SIZE__,sha='__HASH__',src='/__ASSET__';

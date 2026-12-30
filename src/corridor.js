@@ -8,7 +8,7 @@ const civicSigns={
  346:['世纪城','Century City   1  /  18','#126fae','#ffffff'],
  347:['皇庭里','花园广场   /   CENTRAL WALK','#542b27','#ffdbb0'],
  348:['蜀都中心','SHUDU CENTRE','#3a434a','#ffedcc'],
- 349:['东方希望天祥广场','TIANXIANG PLAZA','#193550','#f9f8e8'],
+ 349:g=>RetailCrests.canyon(g),
  350:['中 国 · 欧 洲 中 心','CHINA–EUROPE CENTER','#243c50','#fbfaea'],
  351:['成都希尔顿酒店','H I L T O N   /   C H E N G D U','#263b55','#f2f8fa'],
  352:['Hilton','','#234360','#ffffff'],
@@ -34,7 +34,7 @@ function localTexture(id,g){
  if(id>=585&&id<=589){d4OfficeSkin(id,g);return}
  if(id>=572&&id<=583&&typeof D4Club!=='undefined'&&D4Club.skin(id,g))return;
  if(id>=557&&id<=571&&Suites.skin(id,g))return;
-  if(id>=543&&id<=551&&D4Identity.skin(id,g))return;
+  if(id>=543&&id<=549&&D4Identity.skin(id,g))return;
   if(id>=552&&id<=556&&typeof d4OfficeSkin==="function"){d4OfficeSkin(id,g);return}
   if(typeof CoastLife!=='undefined'&&CoastLife.skin(id,g))return;
   if(typeof westGateSkin==='function'&&westGateSkin(id,g))return;
@@ -53,6 +53,7 @@ function localTexture(id,g){
   if(id>=362&&id<=364&&typeof europeSkin==='function'){europeSkin(g,id);return}
   if(typeof regionalSkin==='function'&&regionalSkin(id,g))return;
   const d=civicSigns[id];if(!d)return;
+  if(typeof d==='function'){d(g);return}
   const [name,sub,bg='#273947',fg='#fff9da']=d;g.fillStyle=bg;g.fillRect(0,0,512,512);
   let road=bg.startsWith('#1')&&bg.endsWith('4d')||[343,357].includes(id);
   if(road){g.strokeStyle=fg;g.lineWidth=13;g.strokeRect(10,10,492,492)}
@@ -150,6 +151,7 @@ function pavilion(x,z,w,d,H,title,opt={}){
  const group=opt.chunk||max(1,min(dense>1?3:dense?4:6,floors));
  const n=max(1,ceil(floors/group)),b=site(name,x,z,w,d,H,n,rot,kind);
  b.storeys=floors;b.frame=frame;b.tex=skin;b.tint=glass;
+ if(opt.shopDoors)b.shopDoors=opt.shopDoors;
  const dy=H/n,fh=H/floors,cuts=opt.edges||[],stepWidth=opt.panel|| (dense>1?7.96:dense?11.89:17.1);
  const glazing=opt.pitch||1.722;
  for(let l=0;l<n;l++){
@@ -195,7 +197,9 @@ function pavilion(x,z,w,d,H,title,opt={}){
        }
        if(more){
          const texture=(l===0&&opt.podium)||skin;
-         q=towerStrip(f,l,'wall',u,y+(dy+base)*.5,wide,dy-base,texture,max(1,round((dy-base)/fh)),glazing,glass);
+         q=ground&&b.shopDoors?.includes(k)&&abs(u)<wide*.5+.001?
+           retailEntrance(f,u,wide,dy,k):
+           towerStrip(f,l,'wall',u,y+(dy+base)*.5,wide,dy-base,texture,max(1,round((dy-base)/fh)),glazing,glass);
          if(strips||trim>0)f.trim(q,u,t-(banding?.274:.135),.049,wide+.063,banding?.56:.28,banding?.823:.534,last?cap:frame,48)
        }
        if(!q)continue;

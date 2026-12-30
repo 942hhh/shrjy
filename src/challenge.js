@@ -101,7 +101,8 @@ function toNextSite(){
 function showRescue(){
  const g=guard;
  if(g.estateWard){
-   openSheet('result','<div class="window confirmBox respawn"><div class="eyebrow">急诊救援</div><h2>楼体倒塌，已派出救护车</h2><p>前往'+g.estateWard.name+'救治，保留本局装备和进度。</p><button class="launch" data-go="revive">到医院复苏 <small>ENTER</small></button></div>');
+   const destination=(g.estateDiverted?'避开倒下地点，转至':'前往')+g.estateWard.name;
+   openSheet('result','<div class="window confirmBox respawn"><div class="eyebrow">急诊救援</div><h2>楼体倒塌，已派出救护车</h2><p>'+destination+'救治，保留本局装备和进度。</p><button class="launch" data-go="revive">到医院复苏 <small>ENTER</small></button></div>');
    return
  }
  openSheet('result','<div class="window confirmBox respawn"><div class="eyebrow">RESCUE　 /　 '+(g.phase==='infinite'?'无尽挑战':'挑战 '+(g.done+1)+' 级')+'</div><h2>救援到了</h2><p>'+(g.boss?g.boss.name:fauna[g.from]?.[0]||'异兽')+' 让你暂时倒下了。复活后恢复全部生命和护盾，保留装备、经验和当前进度。</p><div class="subNote">LV '+g.level+'　'+g.gear.name+'　 /　 本轮击退 '+g.waveKills+'</div><button class="launch" data-go="revive">立即复活 <small>ENTER</small></button></div>')
@@ -109,7 +110,7 @@ function showRescue(){
 function rescuePlayer(){
  const g=guard;if(!g||g.ended!=='lost')return;
  if(g.estateWard){
-   const {x,y,z,a}=g.estateWard;g.estateWard=null;
+   const {x,y,z,a}=g.estateWard;g.estateWard=null;g.estateDiverted=false;
    Object.assign(player,{x,y:y+.046,z,a,fly:false,swim:false,depth:null,ground:true,speed:0});
    closestActors();viewCamera(.05)
  }

@@ -198,9 +198,14 @@ function tipperBed(g,level){
    }
  }
 }
-function tipperDoor(c,h,m,color,hp){
- fit(m,B,...tipperPin,1,1,1,-clamp(c.door||0,0,1.31));
- put(h.door,B,color,hp);put(h.side,B,color,hp)
+function tipperDoor(c,h,m,color,hp,lamps=0,roof=0){
+ const a=-clamp(c.door||0,0,1.31);
+ if(h.pin){
+  // Keep the original cab coordinates for the localized damage shader.
+  const [x,,z]=h.pin,d=1-Math.cos(a),s=Math.sin(a);
+  fit(m,B,d*x-s*z,0,d*z+s*x,1,1,1,a)
+ }else fit(m,B,...tipperPin,1,1,1,a);
+ put(h.door,B,color,hp,0,lamps,roof);put(h.side,B,color,hp,0,0,roof)
 }
 function drawTipper(c){
  if(c.dead||c===vehicle&&!viewer&&!director&&(modeCam===1||c.nearLens))return;

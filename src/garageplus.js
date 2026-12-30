@@ -35,6 +35,7 @@ const lens=V();
 /* @include vehicles/body/detail-levels.js */
 /* @include vehicles/body/service-vehicles.js */
 /* @include vehicles/body/tipper.js */
+/* @include vehicles/body/qingjiang.js */
 
 /* @include vehicles/body/heavy-equipment.js */
 /* @include vehicles/body/boats-and-aircraft.js */
@@ -61,6 +62,7 @@ const lampsByStyle=[
  [0,1.049,-.747,0,.707,.986]
 ];
 lampsByStyle[39]=[.984,.844,-4.119,.949,.824,4.118];
+lampsByStyle[47]=[.829,.848,-2.989,.729,.753,2.952];
 lampsByStyle[46]=[0,.75,-.91,0,1.03,.96];
 lampsByStyle[45]=[0,.91,-.86,0,.90,.99];
 lampsByStyle[41]=[0,.83,-.73,0,.80,.96];
@@ -68,6 +70,7 @@ lampsByStyle[42]=[0,.94,-.82,0,.59,1.18];
 lampsByStyle[43]=[0,.86,-.77,0,.90,.86];
 lampsByStyle[44]=[0,.77,-.90,0,1.01,.95];
 markers[39]=[1.127,.823,4.119,.795,.823,4.119];
+markers[47]=[.899,.753,2.949,.562,.753,2.949];
 function lights(c,k){
  const id=c.style,info=lampsByStyle[id];
  if(!info||c.rig)return false;
@@ -86,7 +89,7 @@ function lights(c,k){
  const light=k*strength*visibility*(hp<.29?.617:1);
   const clr=front?0xfff3d9:backing?0xff9473:0xff341c;
  const t=front?0:3;
- trs(K,c.x,c.y+(c.heave||0),c.z,1,1,1,-(c.a||0),c.pitch||0,c.roll||0);
+ trs(K,c.x,(id===47?Tyres.bodyY(c)+pavingLift(c):c.y)+(c.heave||0),c.z,1,1,1,-(c.a||0),c.pitch||0,c.roll||0);
  for(let j of both){
     const fade=light*lampPower(c,hp,j,front);
     if(!fade||broken&&j===dentSide(c)||bike&&j>0)continue;
@@ -100,10 +103,12 @@ function lights(c,k){
     const hot=sweep(f,j),bus=id===8,service=bus||id===13||id===14;
     if(hot>.09&&!bike&&puffMesh.count<840){
        const X=j*(abs(x)+(id===3||id===4?0:.089));
-       lens.set((service&&!front?x:X)+delta.x,front?y-.032:bus?.863:id===13?.895:id===14?.917:id===4||id===3?.807:y-.051,z+delta.z+(front?-.017:.022)).applyMatrix4(K);
+       if(id===47)lens.set(j*(front?.845:.899)+delta.x,front?1.179:.753,(front?-2.98:2.95)+delta.z).applyMatrix4(K);
+       else lens.set((service&&!front?x:X)+delta.x,front?y-.032:bus?.863:id===13?.895:id===14?.917:id===4||id===3?.807:y-.051,z+delta.z+(front?-.017:.022)).applyMatrix4(K);
        billboard(lens.x,lens.y,lens.z,radius*1.02,0xff8b0c,fade*hot*1.004,3,0,0,.536)
     }else if(!front&&backing&&!bike&&puffMesh.count<840){
-       lens.set((id===3||id===4||service?x:x*.819)+delta.x,bus?.749:id===13?.797:id===14?.835:y-.051,z+delta.z+.017).applyMatrix4(K);
+       if(id===47)lens.set(j*.562+delta.x,.753,2.951+delta.z).applyMatrix4(K);
+       else lens.set((id===3||id===4||service?x:x*.819)+delta.x,bus?.749:id===13?.797:id===14?.835:y-.051,z+delta.z+.017).applyMatrix4(K);
        billboard(lens.x,lens.y,lens.z,radius*1.19,0xd2f2ff,fade*1.257,3,0,0,.616)
     }
  }
@@ -112,6 +117,8 @@ function lights(c,k){
 // Body-space seat, door pin and exterior pull. Body variants are lazily
 // baked, so these anchors are also available before the first visible frame.
 function doorway(id){
+ if(id===47)return {sx:-.493,sy:1.43,sz:-1.897,hinge:qingjiangPin[2],pin:qingjiangPin[0],
+   hx:-1.033,hy:1.171,hz:-1.738,tall:true};
  if(id===36||id===37)return {sx:0,sy:id===36?.965:.929,sz:-.395,hinge:-.872,pin:-.603,hx:-.649,hy:.938,hz:-.095};
  if(id===22||id===23||id===32||id===33)return {sx:0,sy:.61,sz:id===22?.255:.171};
  const p=coach(id);

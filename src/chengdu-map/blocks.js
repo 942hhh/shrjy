@@ -92,6 +92,7 @@
      if(typeof eastSector==='function'&&eastSector(x,z,radius))continue;
      // Match the legacy cell only after consuming its original RNG draws.
      const address='l'+(t.i*limit+i)+'.'+(t.j*limit+j);
+     if(gardenCells.has(address))continue;
      if(typeof CDPlaces!=='undefined'&&CDPlaces.extras?.some(site=>site.replaced(address,b)))continue;
      accept(b,radius)
    }
@@ -100,8 +101,10 @@
  function freeLots(t){
    if(!t.built)return;
    RubbleNet.unstream(t);
-   for(const b of t.lots)visit(b.x,b.z,b.rx??hypot(b.w,b.d)+4,b.rz??hypot(b.w,b.d)+4,q=>{
-      const i=q.lots.indexOf(b);if(i>=0)q.lots.splice(i,1)
+   for(const b of t.lots)visit(b.x,b.z,b.rx??hypot(b.w,b.d)+4,b.rz??hypot(b.w,b.d)+4,(q,key)=>{
+      const i=q.lots.indexOf(b);if(i<0)return;
+      q.lots.splice(i,1);
+      if(!q.lots.length)fine.release?.(key,q)
    });
    for(const b of t.lots)WalkUpPlan.releaseLot(b);
    if(t.footprints)ownerEpoch++;
@@ -113,7 +116,8 @@
    if(!ready||!CDTerrain.plain(x,z)&&!CDTerrain.mountain?.(x,z))return;
    const t=tiles.get(id(floor(x/tileSpan),floor(z/tileSpan)));
    if(t&&!t.built)lots(t);
-   ensureOwners(t)
+   ensureOwners(t);
+   if(remoteQueries&&t?.built)holdQuery(t)
  }
  // Read-only broad phase: never generate or pin a tile just for blast FX.
  function nearLots(x,z,r,fn){

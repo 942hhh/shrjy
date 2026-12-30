@@ -21,9 +21,9 @@ function yuandaSkin(id,g){
   g.save();g.clearRect(0,0,512,512);
   if(id===420||id===421){
     const rows=id===420?[
-      ['远大购物中心','GRAND SHOPPING CENTER','#f0eee8','#a8233b','A'],
-      ['远大购物中心','GRAND SHOPPING CENTER','#343232','#fff1d9','B'],
-      ['蓝润置地广场','LANRUN   •   LANDMARK','#162e46','#f2fbff'],
+      g=>RetailCrests.orbit(g,1),
+      g=>RetailCrests.orbit(g,2,true),
+      g=>RetailCrests.glass(g),
       ['远大海湾云锦','GRAND   •   RIVERSIDE','#283532','#f0d7a3']
     ]:[
       ['海湾大酒店','GRAND BAY HOTEL   /   CHENGDU','#314651','#f5e4c5'],
@@ -31,18 +31,16 @@ function yuandaSkin(id,g){
       ['景 茂 城 果','JINGMAO   /   HUAFU AVENUE','#343737',solid],
       ['璞 锦 书 院','P U J I N     A C A D E M Y','#324b42','#ffdd97']
     ];
-    rows.forEach(([a,b,bg,fg,c],i)=>{
+    rows.forEach((row,i)=>{
       const y=i*128;
-      fill(0,y,512,128,bg);
-      const x=c?211:256,w=c?351:423;
-      type(a,x,y+48,w,60,fg,800);
-      type(b,x,y+97,w-6,22,fg,600);
-      if(c){
-        fill(406,y+15,1.8,98,fg);
-        type(c,453,y+62,67,96,fg,800,'Arial')
-      }else{
-        fill(17,y+20,4,88,fg);fill(490,y+20,4,88,fg)
+      if(typeof row==='function'){
+        g.save();g.translate(0,y);g.scale(1,.25);row(g);g.restore();return
       }
+      const [a,b,bg,fg]=row;
+      fill(0,y,512,128,bg);
+      type(a,256,y+48,423,60,fg,800);
+      type(b,256,y+97,417,22,fg,600);
+      fill(17,y+20,4,88,fg);fill(490,y+20,4,88,fg)
     })
   }else if(id===422){
     // Four small illustrated window displays. No external artwork.

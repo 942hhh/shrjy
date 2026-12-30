@@ -4,7 +4,7 @@ const groupOrder=['arms','tools','road','craft','wear','orbs'];
 let shelfGroup='';
 function group(id){
  if(!id)return '';
- if(id.startsWith('path-')||id==='slot-2'||id==='slot-3'||id==='slot-4')return 'arms';
+ if(id.startsWith('path-')||id==='slot-2'||id==='slot-3'||id==='slot-4'||id==='plunger-0')return 'arms';
  if(id.startsWith('car-')){
    const i=+id.slice(4);
    return i>=200||i>=15&&i<=17?'craft':'road'

@@ -122,42 +122,53 @@
    };
    // Leave a continuous outer aisle. Larger arrangements require one clear
    // footprint. Their centres sit off the seams of the four breakable tiles.
+   // Both galleries have centred entrances. Keep the original bay checks
+   // and item IDs, then move each complete set to the side of the walkway.
+   // The round gallery's first tier is narrower than its upper storeys.
+   const roundHall=!n&&b.name==='大魔方 · 小陀螺';
+   const gallery=roundHall||!n&&b.name==='大魔方 · 招商花园城';
+   const front=gallery&&abs(x)<.01&&abs(z)>b.d*.5-16;
+   const flank=gallery&&abs(z)<.01&&abs(x)>b.w*.5-16;
+   const px=flank&&roundHall&&abs(x)>24?x-Math.sign(x)*3.14:x;
+   const pz=front&&roundHall&&abs(z)>24?z-Math.sign(z)*3.14:z;
    const layout=(doc.id*5+i*3+j*7+n*5)%13;
    if(dx>=7&&dz>=7.16&&a.h>=2.98){
      if(layout<2){
        if(clear(x+.183,z-.187*side,3.256,3.747)){
-         c.uid=140;meeting(c,x+.183,z+.314*side,side)
+         c.uid=140;meeting(c,px+(front?2.64:.183),pz+(flank?-2.63:.314)*side,side)
        }
        return
      }
      if(layout===4||layout===11){
        if(clear(x+.088,z+.171*side,4.419,3.025)){
-         c.uid=150;lounge(c,x+.088,z+.108*side,side)
+         c.uid=150;lounge(c,px+(front?3.22:.088),pz+(flank?-2.68:.108)*side,side)
        }
        return
      }
    }
+   const deskOffset=side*min(1.142,dz*.18);
    let ok=0;
    for(let m of (space?[-1,1]:[0])){
-      const u=x+m*.905,v=z-side*min(1.142,dz*.18);
+      const u=x+m*.905,v=z-deskOffset;
       c.uid=100+(m+1)*5;
       if(dx>=3.9&&dz>=3.8&&clear(u,v+.422*side,1.82,1.88)){
-        desk(c,u,v,side,key+m+1);ok++
+        desk(c,px+m*(front?2.087:.905),pz-(flank?2.69*side:deskOffset),side,key+m+1);ok++
       }
    }
    if(space&&(key%5||!ok)){
       const wide=dx>=8.07,sign=i*2<doc.nx-1?1:-1;
-      const u=x+sign*(wide?2.382:1.484),v=z+side*(wide ? .494 : 1.051);
+      const du=sign*(wide?2.382:1.484),dv=side*(wide ? .494 : 1.051);
       c.uid=125;
-      if(clear(u,v,1.292,.942)){
-         const type=key%7;
-         if(type<2)shelf(c,u,v,side);
-         else if(type===4||type===6)waterCooler(c,u,v,side);
-         else planter(c,u,v)
+      if(clear(x+du,z+dv,1.292,.942)){
+         const type=key%7,X=px+(front?sign*3.451:du);
+         const Z=pz+(flank?side*2.12:front?side*.884:dv);
+         if(type<2)shelf(c,X,Z,side);
+         else if(type===4||type===6)waterCooler(c,X,Z,side);
+         else planter(c,X,Z)
       }
    }
    if(!ok&&dx>=3.9&&dz>=3.8&&clear(x,z,1.88,1.922)){
-      c.uid=132;desk(c,x,z-.431,1,key)
+      c.uid=132;desk(c,front?px+2.087:px,pz-(flank?2.69:.431),1,key)
    }
  }
  function occupy(doc,n,i,j,rich){

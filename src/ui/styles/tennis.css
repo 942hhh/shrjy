@@ -31,12 +31,16 @@ body.playingTennis :is(#hud,#battle,#grain,#marks,#atlasQuick,#mapTarget){visibi
 #tennisCourt.tcWaiting .tcCue{bottom:3%;width:max-content}
 #tennisCourt .tcTop button{min-height:44px;min-width:44px}
 #tennisCourt #tcHit{background:#ffce48;color:#132538;font-weight:900;border-color:#ffe99d}
+#tennisCourt #tcHit.strike{background:#60ffd1;border-color:#d8fff8;box-shadow:0 0 0 3px #143439ad,0 0 12px #5fffc2}
 #tennisCourt #tcTalk{top:3%;padding:7px 13px;font-size:.8em;border-radius:18px;background:#091d2bd6;pointer-events:none;color:#fff5ce;max-width:90%;width:max-content}
 #tennisCourt #tcRing{left:0;top:0;width:clamp(24px,3.7vmin,47px);aspect-ratio:1;pointer-events:none;border:2px solid;border-radius:50%;color:#ffe990;box-shadow:0 0 0 1px #0005}
 #tcRing i{position:absolute;inset:-2px;border:2px solid;border-radius:50%;box-shadow:0 0 0 1px #0005}
 #tcRing span{position:absolute;left:50%;bottom:145%;transform:translateX(-50%);font-size:13px;white-space:nowrap;background:#071d2edb;padding:2px 7px;border-radius:6px}
+#tcRing.tcBefore span,#tcRing.tcAfter span{left:calc(100% + 10px);bottom:50%;transform:translateY(50%)}
+#tcRing.tcBefore span{left:auto;right:calc(100% + 10px)}
 #tennisCourt #tcRing.tcFar{color:#ff918a}
 #tennisCourt #tcRing.tcNow{color:#52ffc1;box-shadow:0 0 13px #62ffc9}
+#tennisCourt #tcRing.tcArmed{color:#c6f2ff;background:#19708466}
 @media(pointer:coarse),(max-width:860px){
  #tennisCourt .tcScore{top:9px;left:7px;transform:none;padding:4px 9px;font-size:12px}
  #tennisCourt .tcScore div{gap:7px}

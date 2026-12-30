@@ -113,11 +113,31 @@ const Jiaozi=(()=>{
  }
  return {halo,tower,ring,bar}
 })();
+/* @include city/finance-petals.js */
 Object.assign(civicSigns,{
- 489:['天府双塔','TIANFU TWIN TOWERS','#22313b','#fff4ce'],
+ 489(g){
+   // Both entrance fascias and the low sign by the lake share this panel.
+   // Two sloping crowns and a broken reflection echo the towers above.
+   const bar=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};
+   bar(0,0,512,512,'#172f40');
+   for(let j=0;j<2;j++){
+     const x=j?260:218;
+     for(let i=0;i<8;i++){
+       const y=64+9*(j?7-i:i);
+       bar(x+4*i,y,4.2,314-y,i<4?'#ed9252':'#ffce76');
+       bar(x+4*i,y,4.2,16,'#fff0be')
+     }
+     for(let k=0;k<4;k++)bar(x+3*k,367+25*k,29-5*k,12,k<2?'#e9a552':'#568b92')
+   }
+   bar(32,328,448,12,'#a7d3cd');
+   for(let i=0;i<4;i++){
+     bar(60+22*i,368+26*i,140-24*i,8,'#477b88');
+     bar(312+2*i,368+26*i,140-24*i,8,'#477b88')
+   }
+ },
  490:['成都复星艺术中心','FOSUN FOUNDATION','#d9dcd9','#222e38'],
  491:['交子公园','JIAOZI PARK','#314c39','#fff5dd'],
- 492:['天府国际金融中心','TIANFU INTERNATIONAL FINANCE CENTER','#283c43','#f1f3ec'],
+ 492:FinancePetals.mesh,
  493:['复地金融岛','FOSUN ISLAND','#1b3747','#dcbf93']
 });
 function northernArc(){
@@ -138,52 +158,13 @@ const FinancePark=(()=>{
        shoreRow(p);parkWaterways.push(p)
     }
  }
- function oval(x,z,w,d,h,name,tex,roof,s=0,rot=.013){
-    const b=site(name,...gp(92,x,z),w,d,h,2,rot,'pod');
-    const n=24,q=i=>[w*.5*sin(i*TAU/n),d*.5*cos(i*TAU/n)];
-    for(let l=0;l<2;l++)for(let k=0;k<n;k++){
-       const P=q(k),Q=q(k+1),f=TianfuSky.ribbonSide(b,P,Q);
-       const o=towerStrip(f,l,'wall',0,b.step*(l+.5),f.len+.067,b.step,tex,round(h/8),1.68,0xedf9f8,.72,-.394);
-       f.trim(o,0,b.step*(l+1)-.24,.31,f.len+.385,.712,1.51,roof,4);
-       f.trim(o,0,b.step*(l+1)-.63,.98,f.len+.405,.134,.28,0xffedc4,7);
-       f.trim(o,.49*f.len,b.step*(l+.5),.058,.24,b.step,.36,0xd7dbd9,4);
-       if(l){
-         const t=H=>[P[0],H,P[1]],T=H=>[Q[0],H,Q[1]];
-         const rise=min(8.4,h*.42),c=[0,h+rise,0];
-         triPanel(b,o,t(h),T(h),c,roof,4);
-         longBeam(b,o,...c,...t(h),.118,0xdde4e4,4)
-       }
-    }
-    for(let l=0;l<2;l++){
-       for(let i=-4;i<=4;i++){
-          let X=i*w/9;
-          blockAt(b,l,'floor',X,(l+1)*b.step-.126,0,w/9,.26,d*sqrt(1-((abs(X)+w/20)/(w*.5))**2),0xb0b3b0,4)
-       }
-       for(let s of [-1,1])blockAt(b,l,'core',0,b.step*(l+.5),s*d*.219,3.74,b.step,4.93,0xd5d5cf,48)
-    }
-    if(s)for(let k of [1,-1])boardAt(b,0,k*(w*.5+.178),6.17,0,11.31,2.51,s,k*HPI);
-    return b
- }
  function place(){
-    const hall=oval(373.824,81.69,55.681,93.49,16.15,'天府国际金融中心 · 7 号楼',64,0xc0c7c7,492);
-    for(const s of [-1,1]){
-       areaBench(hall,s*35.3,4.54,s*HPI);areaBench(hall,s*35.3,-4.54,s*HPI)
-    }
+    FinancePetals.place();
     kioskSign(92,322,86.74,5.28,-HPI,489);
     kioskSign(92,422.85,69.4,5.62,-HPI,491);
-    for(const [X,Z,W,D,r,id] of [[345,49,48,102,.421,1],[346,121,47,118,-.551,4],[370,154,45,102,-.129,8],[371,42.3,49,77,.457,6]]){
-        let b=pavilionAt(92,X,Z,W,D,23.59,'天府国际金融中心 · '+id+' 号楼',{skin:184,rot:r,floors:5,dense:1,side:0,sign:492,pent:1,banding:.22,frame:0xc4cbc6});
-        for(let s of [-1,1]){
-           const dy=s*D*.27;
-           for(let i=-2;i<=2;i++){
-             const t=blockAt(b,1,'trim',i*W*.17,b.H+.33,dy,W*.163,.716,D*.392,0x62676b,4);
-             band(b,t,i*W*.17,b.H+.73,dy,W*.157,.21,D*.387,0x385255,181)
-           }
-        }
-    }
-    for(let a of [[321,48,323,74],[319,98,323,174],[339,89,357,82],[359,62,350,72],[341,144,350,170],[400,29,403,178],[350,176,395,176],[425,124,427,178],[485,106,554,108],[530,31,563,34],[532,39,527,149],[579,130,619,113],[427,32,427,57],[167,81,196,81],[166,93,196,93],[235,81,311,78],[235,92,311,90],[210,114,209,175],[221,110,220,173],[231,181,306,181],[57,95,140,94],[58,83,160,81],[589,194,610,192],[497,191,582,189]])hedgerow(92,...a,1.135,51,8.82,1);
+    for(let a of [[321,48,323,74],[319,98,323,174],[339,89,357,82],[359,62,350,72],[341,144,350,170],[400,29,403,178],[350,176,395,176],[425,124,427,178],[485,106,554,108],[530,31,563,34],[532,39,527,149],[579,130,619,113],[427,32,427,57],[167,81,196,81],[166,93,196,93],[235,81,311,78],[235,92,311,90],[210,114,209,175],[221,110,220,173],[231,181,306,181],[57,95,140,94],[58,83,160,81],[589,194,610,192],[497,191,582,189]])hedgerow(92,...a,1.135,51,8.82,1,FinancePetals.reserved);
     for(const [x,z,X,Z,k] of [[319,28,399,72,67],[327,97,400,177,201],[421,33,546,116,153],[539,38,632,106,113],[537,125,605,171,92],[61,31,119,67,58]]){
-       grove(92,x,z,X,Z,k,k,1.114,(u,v)=>v>74&&v<93||u>567&&u<618&&v<73)
+       grove(92,x,z,X,Z,k,k,1.114,(u,v)=>v>74&&v<93||u>567&&u<618&&v<73||FinancePetals.reserved(u,v))
     }
     loopwork(92,507,84,1.91);
     for(let x of [322,350,392,458,493,573]){
@@ -214,6 +195,7 @@ const FinancePark=(()=>{
        pavilionAt(92,x,z,w,d,18.46,x<214?'交子大道 · 商业街':'金融城 · 金街',{skin:183,floors:4,dense:1,retail:1,trim:1,rot:.019,frame:0xddd0b3})
     }
     trestle();
+    FinancePetals.verge()
  }
  function trestle(){
    const p=viaRoutes.find(q=>q.route.id==='jinshang');
@@ -243,9 +225,9 @@ const FinancePark=(()=>{
      }
    }
  }
- return {place,oval,water}
+ return {place,water,finish:FinancePetals.finish}
 })();
-plantYard(92,45,25,638,276,({g,path,rect,circle,box,pavers,radar,v,r})=>{
+plantYard(92,45,25,638,276,({g,path,rect,circle,box,pavers,radar,v,r,x0,z0,x1,z1})=>{
  const glass=radar?'#42747d':'#97bdb7',plaza=radar?'#495a5a':'#c1baaa',foot=radar?'#55635e':'#decba8';
  rect(51,25,318,276,radar?'#354946':'#97a479');
  for(const x of [51,160,219,272])for(const z of [31,97,194]){
@@ -255,21 +237,13 @@ plantYard(92,45,25,638,276,({g,path,rect,circle,box,pavers,radar,v,r})=>{
  }
  rect(318,25,407,180,radar?'#285144':'#6d9553');
  rect(420,26,629,115,radar?'#285144':'#80a155');
- circle(373.81,81.59,15,20,plaza);
- path(foot,6.39,[318,84],[339,85],[364,81],[382,80],[416,79]);
- for(let i=0;i<5;i++)circle(373.81,81.59,9+i*2.51,16+i*1.761,foot,0,.74);
- path(foot,2.12,[329,66],[348,87],[326,113],[338,135],[365,152],[402,171]);
- path(foot,1.3,[371,27],[354,44],[377,58],[394,100],[355,115],[363,149],[354,175]);
- path(foot,1.31,[362,35],[358,88],[359,138],[346,151],[332,157],[323,173]);
- path(foot,2.01,[402,31],[385,39],[375,55],[401,87],[393,104],[378,129],[375,168]);
+ FinancePetals.paint(g,radar,x0,z0,x1,z1);
  path(foot,1.58,[437,119],[490,72],[508,84],[563,78],[588,85],[605,104],[637,81]);
  path(foot,1.59,[463,34],[479,61],[529,89],[533,109],[559,59],[608,42],[627,86]);
  path(foot,2.52,[429,47],[492,47],[506,88],[553,63],[600,97],[627,98]);
  circle(507,84,11.4,11.4,plaza);
  circle(507,84,10,10,'#78a693');
  for(let s of [-1,1]){
-    circle(329,86.9+s*7.251,7.88,7.05,plaza);
-    path(foot,2.29,[329,86.91+s*11],[342,87+s*12.9],[353,84+s*18]);
     circle(216.45,86.81,16.7,16.7,foot,0,2.45);
     path(foot,4,[216,87],[216+39*s,87+16*s])
  }

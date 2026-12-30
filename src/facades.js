@@ -83,7 +83,10 @@ function chipPanel(o,p,data=null,shot=null){
  const ref=o.draw[0],m=ref.m.elements,B=ref.B;
  if(B!==stat&&B!==street||abs(m[1])+abs(m[9])+abs(m[4])+abs(m[6])>.002||ref.t<64&&ref.t!==floor(ref.t)||ref.t>=80&&ref.t<144)return o;
  const ground=o.type==='pave',slab=o.type==='floor'||ground;
- const sx=hypot(m[0],m[2]),height=abs(m[5]),sz=hypot(m[8],m[10]);
+ // A retail opening removes cells from the original wall. Keep the
+ // original 65-address stride so archived damage still hits the same bay.
+ const door=o.retailDoor;
+ const sx=hypot(m[0],m[2]),height=door?o.h:abs(m[5]),sz=hypot(m[8],m[10]);
  // Side returns of old shops use Z as the width of their facade. Keep
  // original cell order on all previously splittable walls. A quarter turn
  // maps -Z to local X and preserves the front-face texture direction.
@@ -100,15 +103,17 @@ function chipPanel(o,p,data=null,shot=null){
  const id=floor(ref.t),off=round((ref.t-id)*8192),i0=floor(off/64)*nx,j0=(off%64)*ny;
  if(i0+nx>64||j0+ny>64)return o;
  const rot=atan2(m[8],m[10])+(turn?HPI:0),co=cos(rot),si=sin(rot);
- const X=m[12],Y=m[13],Z=m[14],q=B.a;
+ const X=m[12],Y=door?o.y:m[13],Z=m[14],q=B.a;
  const hx=(x,z)=>(x-X)*co-(z-Z)*si;
  const hz=(x,z)=>(x-X)*si+(z-Z)*co;
- const uvX=q.getY(ref.k)/nx,uvY=q.getZ(ref.k)/ny,tag=q.getW(ref.k);
+ const rows=door?.rows||0,filled=door?count-(door.hi-door.lo)*rows:count;
+ const uvX=q.getY(ref.k)/nx,uvY=q.getZ(ref.k)/(ny-rows),tag=q.getW(ref.k);
  const glass=ref.t===6&&q.getY(ref.k)===1&&q.getZ(ref.k)===1;
  const ao=turn&&tag>=32&&tag<40?tag-16:tag;
  const idx=(x,y,z)=>{
    const a=clamp(floor((hx(x,z)/width+.5)*nx),0,nx-1);
    const b=clamp(floor(((slab?-hz(x,z)/depth:(y-Y)/height)+.5)*ny),0,ny-1);
+   if(b<rows&&a>=door.lo&&a<door.hi)return rows*nx+a;
    const layer=nz===1?0:clamp(floor((hz(x,z)/depth+.5)*nz),0,nz-1);
    return (layer*ny+b)*nx+a
  };
@@ -117,20 +122,33 @@ function chipPanel(o,p,data=null,shot=null){
    const a=width*((i+.5)/nx-.5),d=(j+.5)/ny-.5;
    const h=slab?height:height/ny,b=slab?-d*depth:depth*((k+.5)/nz-.5);
    const x=X+a*co+b*si,y=slab?Y:Y+height*d,z=Z-a*si+b*co;
-   const t=glass?6:id+(64*(i0+i)+j0+j)/8192;
    const w=width/nx,l=slab?depth/ny:depth/nz;
    const child=anchor(o.b,o.type,x,y,z,abs(co)*w+abs(si)*l,h,abs(co)*l+abs(si)*w,ref.c,o.l);
-   form(child,x,y,z,w,h,l,ref.c,t,rot,0,0,
-     glass?glassSpan(i/nx,(i+1)/nx):uvX,glass?glassSpan(j/ny,(j+1)/ny):uvY,ao,B);
-   child.test=pass;child.partial=true;child.color=o.color;child.weight=(o.weight||hitTypes[o.type]||0)/count;
+   child.test=pass;child.partial=true;child.color=o.color;
+   cells.push(child);
+   if(j<rows){
+     if(i>=door.lo&&i<door.hi){
+       child.dead=true;child.solid=false;child.weight=0;
+       continue
+     }
+     const pane=meta[i<door.lo?i:i-door.hi+door.lo];
+     form(child,x,y,z,w,h,l,pane.c,pane.t+j/8192,rot,0,0,1,1/rows,pane.B.a.getW(pane.k),pane.B)
+   }else{
+     const t=glass?6:id+(64*(i0+i)+j0+j-rows)/8192;
+     form(child,x,y,z,w,h,l,ref.c,t,rot,0,0,
+       glass?glassSpan(i/nx,(i+1)/nx):uvX,glass?glassSpan(j/ny,(j+1)/ny):uvY,ao,B)
+   }
+   child.weight=(o.weight||hitTypes[o.type]||0)/filled;
    child.solid=o.solid;
    if(o.fracture)child.fracture=o.fracture;
    child.oc=co;child.os=si;child.ow=w;child.od=l;
    if(ground)paving.set(gkey(x,z),child);
-   cells.push(child)
  }
- let cap=o.b&&!o.interior&&!o.fixture?128:0;
+ let cap=o.b&&!o.interior&&!o.fixture?128:0,panes=door?nx-door.hi+door.lo:0;
  for(const g of meta){
+   if(panes>0){
+     panes--;g.B.mesh.setMatrixAt(g.k,m1.makeScale(0,0,0));g.B.dirty=true;continue
+   }
    const m=g.m.elements;
    const split=cap>0?panelBands(g,cells,idx,hx(m[12],m[14]),m[13]-Y,hz(m[12],m[14]),
      co,si,width,height,depth,nx,slab?1:ny,slab?ny:nz,cap):0;
@@ -218,10 +236,11 @@ const BrokenRim=(()=>{
    if(o.partial||o.falling||o.dead||!o.b||o.type!=='wall'&&o.type!=='floor'||o.draw.length>28||o.footRails||
       stat.mesh.count-(stat.returned?.length||0)>stat.cap-14500||span<2.68||
       !local&&(span>15||pointGap(p,o)<r-3.64))return false;
-   const front=o.draw[0];if(!front||front.B!==stat||abs(front.m.elements[12]-o.x)+abs(front.m.elements[13]-o.y)+abs(front.m.elements[14]-o.z)>.178)return false;
+   const front=o.draw[0];if(!front||front.B!==stat||!o.retailDoor&&abs(front.m.elements[12]-o.x)+abs(front.m.elements[13]-o.y)+abs(front.m.elements[14]-o.z)>.178)return false;
    const d={},t=chipPanel(o,p,d,shot);
    if(t===o)return false;
    for(const k of d.cells){
+      if(k.dead)continue;
       const noise=sin(k.x*71.957+k.y*151.381+k.z*28.846);
       const overlap=r+.48+.48*noise-pointGap(p,k);
       if(k!==t&&overlap<0)continue;

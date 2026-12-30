@@ -82,10 +82,31 @@
    box(x,z,w+1.25,.47,y-h*.67,y+h*.67,bg,0,t);
    sign(text,x-.391*sin(t),y,z+.391*cos(t),w,h,fg,t)
  }
+ // The first rectangle owns a junction. Share every edge coordinate
+ // before projection, including at T-joints far from the world origin.
+ function tilePlaza(rows,y=.03,owner){
+   const cells=rows.map(([x,z,w,d,ink=0xc6beb1,sod=0,part])=>({
+     l:x-w/2,r:x+w/2,n:z-d/2,s:z+d/2,ink,sod,part,wide:w>=1.2&&d>=1.2
+   }));
+   const edges=(a,b)=>Array.from(new Set(cells.flatMap(q=>[q[a],q[b]]))).sort((a,b)=>a-b);
+   const u=edges('l','r'),v=edges('n','s');
+   for(let i=1;i<u.length;i++)for(let j=1;j<v.length;j++){
+     const l=u[i-1],r=u[i],n=v[j-1],s=v[j],x=(l+r)/2,z=(n+s)/2;
+     const cell=cells.find(q=>x>=q.l&&x<=q.r&&z>=q.n&&z<=q.s);
+     if(!cell||cell.part!==owner||r-l<.0001||s-n<.0001)continue;
+     const start=target===model.base&&cell.wide?target.i.length:-1;
+     if(cell.sod)box(x,z,r-l,s-n,y-.005,cell.sod,cell.ink,grass);
+     else quad([l,y,n],[l,y,s],[r,y,s],[r,y,n],cell.ink,paver);
+     if(start>=0)pavingHeight.remember(model,target,start)
+   }
+ }
  // Join variable-length spans with mitred edges. Ground details share
  // the site's origin and disappear with the near/far visibility groups.
  function approach(points,w,color,y){
    ribbonWalk(points,w,color,y);
+   reserveApproach(points,w)
+ }
+ function reserveApproach(points,w){
    let [x,z]=world(...points[0]);
    for(let i=1;i<points.length;i++){
      const [X,Z]=world(...points[i]),dx=X-x,dz=Z-z,r=w*.5+.6;
@@ -94,7 +115,7 @@
      x=X;z=Z
    }
  }
- function ribbonWalk(points,w,color=0xd1b693,y=.062,edge=0xe8dac5,trim=.28){
+ function ribbonWalk(points,w,color=0xd1b693,y=.062,edge=0xe8dac5,trim=.28,emit=quad){
    const rows=points.map(([x,z],i)=>{
      const a=points[max(i-1,0)],b=points[min(i+1,points.length-1)];
      const f=atan2(z-a[1],x-a[0]),g=atan2(b[1]-z,b[0]-x);
@@ -104,8 +125,100 @@
    });
    for(let i=0;i<rows.length-1;i++){
      const a=rows[i],b=rows[i+1],r=w*.5;
-     quad(a(-r),a(r),b(r),b(-r),color,paver);
-     if(trim)for(const s of [-1,1])quad(a(r*s),a((r+trim)*s),b((r+trim)*s),b(r*s),edge,paver)
+     emit(a(-r),a(r),b(r),b(-r),color,paver,i,0);
+     if(trim)for(const s of [-1,1])emit(a(r*s),a((r+trim)*s),b((r+trim)*s),b(r*s),edge,paver,i,s)
+   }
+ }
+ // A single adjoining path on its own level needs no clipping. Keep
+ // its original diagonal, with both kerbs facing up for the receiver.
+ function surfaceRibbon(points,w,color,y,edge,trim){
+   ribbonWalk(points,w,color,y,edge,trim,(a,b,c,d,ink,m,j,s)=>{
+     const p=points[j],q=points[j+1];
+     const start=target===model.base&&w>=1.2&&hypot(p[0]-q[0],p[1]-q[1])>=1.2?target.i.length:-1;
+     if(s<0)quad(a,d,c,b,ink,m);
+     else quad(a,b,c,d,ink,m);
+     if(start>=0)pavingHeight.remember(model,target,start)
+   })
+ }
+ // Draw each junction once. The centres own crossings ahead of the
+ // edging. Earlier centre lines continue through a gap in the later ones.
+ function ribbonCrossings(paths,y=.062){
+   const lanes=[],edges=[],mask=[],tiles=[];
+   const side=(a,b,p)=>(p[0]-a[0])*(b[2]-a[2])-(p[2]-a[2])*(b[0]-a[0]);
+   for(const [points,w,color,edge,trim] of paths){
+     ribbonWalk(points,w,color,y,edge,trim,(a,b,c,d,ink,m,j,s)=>{
+       const p=points[j],q=points[j+1];
+       const corners=side(a,b,c)>0?[a,b,c,d]:[d,c,b,a];
+       (s?edges:lanes).push({corners,ink,wide:w>=1.2&&hypot(p[0]-q[0],p[1]-q[1])>=1.2,
+         l:min(a[0],b[0],c[0],d[0]),r:max(a[0],b[0],c[0],d[0]),
+         n:min(a[2],b[2],c[2],d[2]),s:max(a[2],b[2],c[2],d[2])})
+     })
+   }
+   // Subtract a convex strip a half-plane at a time. Clipped corners
+   // keep the same height and world-space material as the source.
+   function cut(poly,strip,out){
+     if(strip.some((a,i)=>poly.every(p=>side(a,strip[(i+1)%4],p)<1e-8))){
+       out.push(poly);return
+     }
+     for(let i=0;i<4&&poly.length>=3;i++){
+       const a=strip[i],b=strip[(i+1)%4],keep=[],outside=[];
+       let p=poly[poly.length-1],s=side(a,b,p);
+       for(const q of poly){
+         const t=side(a,b,q);
+         if(s>1e-8&&t< -1e-8||s< -1e-8&&t>1e-8){
+           const k=s/(s-t),v=[p[0]+k*(q[0]-p[0]),y,p[2]+k*(q[2]-p[2])];
+           keep.push(v);outside.push(v)
+         }
+         if(t>= -1e-8)keep.push(q);
+         if(t<=1e-8)outside.push(q);
+         p=q;s=t
+       }
+       if(outside.length>=3)out.push(outside);
+       poly=keep
+     }
+   }
+   for(const row of lanes.concat(edges)){
+     const {corners,ink}=row;
+     let pieces=[corners];
+     for(const strip of mask){
+       if(row.l>=strip.r||row.r<=strip.l||row.n>=strip.s||row.s<=strip.n)continue;
+       const next=[];
+       for(const p of pieces)cut(p,strip.corners,next);
+       pieces=next;
+       if(!pieces.length)break
+     }
+     for(const p of pieces)tiles.push({p,ink,wide:row.wide});
+     mask.push(row)
+   }
+   // Split the opposite edge at the same intersections before float32
+   // conversion. Otherwise a long diagonal can open up at the join.
+   const vertices=tiles.flatMap(t=>t.p).sort((a,b)=>a[0]-b[0]);
+   for(const {p,ink,wide} of tiles){
+     const rim=[];
+     let x=0,z=0;
+     for(let i=0;i<p.length;i++){
+       const a=p[i],b=p[(i+1)%p.length],dx=b[0]-a[0],dz=b[2]-a[2],l=dx*dx+dz*dz;
+       x+=a[0];z+=a[2];rim.push(a);
+       const dots=[],left=min(a[0],b[0])-1e-7,right=max(a[0],b[0])+1e-7;
+       const north=min(a[2],b[2])-1e-7,south=max(a[2],b[2])+1e-7;
+       let low=0,high=vertices.length;
+       while(low<high){
+         const mid=(low+high)>>1;
+         if(vertices[mid][0]<left)low=mid+1;else high=mid
+       }
+       for(let j=low;j<vertices.length&&vertices[j][0]<=right;j++){
+         const q=vertices[j];
+         if(q[2]<north||q[2]>south)continue;
+         const f=(q[0]-a[0])*dx+(q[2]-a[2])*dz;
+         if(f>1e-8&&f<l-1e-8&&abs(side(a,b,q))<1e-8)dots.push({q,f})
+       }
+       let last=0;
+       for(const {q,f} of dots.sort((a,b)=>a.f-b.f))if(f-last>1e-8){rim.push(q);last=f}
+     }
+     const start=target===model.base&&wide?target.i.length:-1;
+     if(rim.length<=4&&rim.length===p.length)quad(p[0],p[1],p[2],p[3],ink,paver);
+     else for(let i=0;i<rim.length;i++)quad(rim[i],rim[(i+1)%rim.length],[x/p.length,y,z/p.length],null,ink,paver);
+     if(start>=0)pavingHeight.remember(model,target,start)
    }
  }
  function pocket(x,z,r,h,seed=0){

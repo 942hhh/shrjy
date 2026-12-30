@@ -21,7 +21,7 @@ const localSigns=[
 ];
 function* extraTextures(){
  const tiles=22,rows=23,n=retryScene?40:lightScene?56:isTouch?92:184,h=retryScene?39:lightScene?54:isTouch?89:178,C=document.createElement('canvas');C.width=n*tiles;C.height=h*rows;
- const g=C.getContext('2d');g.textAlign='center';g.textBaseline='middle';
+ const g=C.getContext('2d',{willReadFrequently:true});g.textAlign='center';g.textBaseline='middle';
  for(let i=0;i<tiles*rows;i++){
    g.save();g.translate(i%tiles*n,floor(i/tiles)*h);g.scale(n/512,h/512);g.beginPath();g.rect(0,0,512,512);g.clip();
    const label=i<16?(typeof southSigns!=='undefined'?southSigns[i]:null):i<36?localSigns[i-20]:i<52&&typeof skylineSigns!=="undefined"?skylineSigns[i-36]:null;
@@ -35,6 +35,7 @@ function* extraTextures(){
    else if(i>=76&&i<96&&typeof cornerSkin==='function')cornerSkin(128+i,g);
    else if(i>=64&&i<72&&typeof northSkin==='function')northSkin(128+i,g);
    else if(i>=60&&i<64&&typeof parkSkin==='function')parkSkin(128+i,g);
+   else if(typeof label==='function')label(g);
    else if(label){
       let [a,b,bg,fg]=label;g.fillStyle=bg||'#133c4f';g.fillRect(0,0,512,512);g.fillStyle=fg||'#faf9ea';
       for(let y of [12,494])g.fillRect(12,y,488,6);

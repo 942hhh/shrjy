@@ -84,9 +84,7 @@ function northGateSkin(id,g){
     rect(0,0,512,512,grad(0,0,0,512,'#305775','#183245','#36576c'));
     for(let x=1;x<512;x+=32)rect(x,0,1.6,512,'#4d687a');
     for(let y=1;y<512;y+=81)rect(0,y,512,2.2,'#61798c');
-    text('环 球 中 心',258,187,401,247,'#071e32',900);
-    text('环 球 中 心',256,176,401,247,'#ffdf85',900);
-    text('G L O B A L   C E N T E R',256,389,410,91,'#f9f5df',700,'Arial, sans-serif')
+    RetailCrests.wave(g)
   }else if(id===395||id===398){
     const warm=id===398;
     rect(0,0,512,512,warm?grad(0,0,460,254,'#321536','#ce5774','#ee9962'):grad(8,0,515,500,'#1258aa','#148dac','#152d68'));
@@ -96,16 +94,13 @@ function northGateSkin(id,g){
       g.strokeStyle=warm?'#ffc99b74':'#92e2ec80';g.lineWidth=3;g.stroke()
     }
     if(warm){
-      text('SKP',256,215,207,171,'#fffaf0',500,'Georgia, serif');
-      text('C H E N G D U',256,346,199,50,'#ffffff',600)
+      RetailCrests.springs(g,'sunset')
     }else{
       text('天 堂 岛 海 洋 乐 园',256,219,414,145,'#fffcf1',900);
       text('PARADISE ISLAND   •   OCEAN PARK',256,346,318,54,'#f0fcff',600)
     }
   }else if(id===396){
-    rect(0,0,512,512,'#1a1c25');
-    text('SKP',256,211,368,277,'#fffef5',500,'Georgia, serif');
-    text('C H E N G D U',256,401,369,68,'#fff9e8',400,'Arial, sans-serif')
+    RetailCrests.springs(g)
   }else{
     rect(0,0,512,512,grad(0,0,0,512,'#312622','#eadeb5','#98745a','#302529'));
     rect(0,0,512,88,'#292933');

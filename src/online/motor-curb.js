@@ -284,11 +284,54 @@
    function ask(){
      const c=paid();
      if(!c||!available())return false;
-     asking=c;refresh=0;show();
+     if(!shell||asking||pending||Online.writingChat||MiniExit.blocking)return true;
+     const owner=self(),person=player,network=Online.active,route=solo?.route,price=skipFee;
+     const seat=c.motorSeat,id=c.motorId;
+     const cab=network&&mine()?.data.cab,stop=cab?.name,x=cab?.drop?.[0],z=cab?.drop?.[1];
+     function sameTrip(){
+       if(!network)return route&&route===solo?.route;
+       const next=mine()?.data.cab;
+       return ready&&Online.connected&&next&&next.name===stop&&next.drop?.[0]===x&&next.drop?.[1]===z
+     }
+     const valid=()=>available()&&!pending&&!Online.writingChat&&network===Online.active&&owner===self()&&
+       person===player&&c===paid()&&!c.dead&&c.motorSeat===seat&&c.motorId===id&&skipFee===price&&
+       sameTrip();
+     if(!valid())return true;
+     const root=document.createElement('dialog');
+     root.id='rideConfirm';root.setAttribute('aria-labelledby','rideConfirmTitle');
+     root.setAttribute('translate','no');
+     shell.dataset.mode='confirm';shell.hidden=false;
+     shell.innerHTML='<span id="rideConfirmTitle"></span><button type="button" data-curb="back" autofocus></button>'+
+       '<button type="button" data-curb="pay"></button><small></small>';
+     root.append(shell);document.body.append(root);
+     const [title,back,pay,hint]=shell.children;
+     const enough=()=>(Online.me||Online.solo)?.cash>=price;
+     function paint(){
+       const ok=enough(),state=[ok,padActive,touchUI,en()].join('/');
+       if(last===state)return;
+       last=state;
+       title.innerHTML=text(ok?'跳过行程，额外支付':'余额不足，跳过需支付',
+         ok?'Skip for an extra':'Not enough funds. Skip costs')+' '+quoteCost(price);
+       back.textContent=text('继续坐车','Keep riding');
+       if(!ok&&document.activeElement===pay)back.focus({preventScroll:true});
+       pay.textContent=text('确认跳过','Confirm skip');pay.disabled=!ok;
+       hint.hidden=touchUI&&!padActive;
+       hint.textContent=padActive?text('← → 选择　A 确定　B 返回','← → Select　A Choose　B Back'):
+         text('← → 选择　Enter 确定　Esc 返回','← → Select　Enter Choose　Esc Back')
+     }
+     function dispose(){
+       asking=null;last='';refresh=0;shell.hidden=true;
+       document.body.append(shell);root.remove()
+     }
+     asking={root,paint};paint();
+     if(!MiniExit.present(root,back,pay,{valid,canAccept:enough,dispose,
+       leave(){if(network)wait('skip');else finish(true)}
+     }))dispose();
      return true
    }
    function action(){
-     if(!available()||pending)return false;
+     if(!available())return false;
+     if(asking||pending)return !!asking||pending?.cmd==='skip';
      if(vehicle&&booked()?.data.cab?.valet){confirmSkip();return true}
      if(waiting()){hide();openAtlas();return true}
      if(solo?.route&&vehicle===solo.c){if(solo.hired)return ask();finish(true);return true}
@@ -298,32 +341,28 @@
      return false
    }
    function hide(){
+     if(asking)MiniExit.dismiss(asking.root);
      if(shell)shell.hidden=true;
-     asking=null;target=null
+     target=null
    }
    function show(){
      const now=performance.now();
      if(!shell||!available()){hide();return}
      if(now<refresh)return;
      refresh=now+100;
-     const waitingHere=waiting(),ride=paid(),local=solo?.route;
-     if(asking&&asking!==ride)asking=null;
+     if(asking){if(MiniExit.active())asking.paint();return}
+     const waitingHere=waiting(),local=solo?.route;
      const candidate=!vehicle&&nearCar&&boardingTarget();
-     let title='',tags='',amount='';
+     let title='',tags='';
      const button=(id,caption,off=false)=>'<button type="button" data-curb="'+id+'"'+(off?' disabled':'')+'>'+caption+'</button>';
      target=null;
      if(waitingHere){
        title=text('师傅问，去哪儿？','Driver · Where to?');
        tags=button('map',(padActive?'→  ':touchUI?'':'M · ')+text('打开地图选点','Choose on map'))
-     }else if(local&&vehicle===solo.c&&!asking){
+     }else if(local&&vehicle===solo.c){
        title=StreetNav.metres(local.left)+' · '+(solo.hired?text('已付 ','Paid ')+money(local.price):text('单机免费','Free ride'));
        tags=button('change',(padActive||touchUI?'':'M · ')+text('改终点','Change stop'))+
          button('skip',(padActive?'<kbd>→</kbd> ':touchUI?'':'<kbd>K</kbd> ')+text('跳过行程','Skip ride')+(solo.hired?' +'+quoteCost(skipFee):''))
-     }else if(asking){
-       const enough=(Online.me||Online.solo).cash>=skipFee;
-       title=text(enough?'跳过行程，额外支付':'余额不足，跳过需支付',enough?'Skip for an extra':'Need');
-       amount=' '+quoteCost(skipFee);
-       tags=button('back',text('继续坐车','Keep riding'))+button('pay',text('确认跳过','Confirm'),!enough||pending)
      }else if(eligible(candidate)&&blip(candidate,player)<=6.71&&!pending){
        target=candidate;
        const hint=(id,fallback,pad)=>{
@@ -338,13 +377,13 @@
      }else{hide();return}
      // Waiting for a destination and a local passenger trip both hide
      // the ordinary dashboard. Keep the same dismount key in this panel.
-     if(!asking&&!touchUI&&!padActive&&(waitingHere||local&&vehicle===solo.c)){
+     if(!touchUI&&!padActive&&(waitingHere||local&&vehicle===solo.c)){
        const key=typeof SceneKeys==='undefined'?'F':SceneKeys.label('ride','F');
        if(key)title+=' · '+key+' '+text('下车','Get out')
      }
-     const html=(title?'<span>'+title+amount+'</span>':'')+tags;
+     const html=(title?'<span>'+title+'</span>':'')+tags;
      if(last!==html){shell.innerHTML=html;last=html}
-     shell.dataset.mode=target?'near':asking?'confirm':local?'local':'wait';
+     shell.dataset.mode=target?'near':local?'local':'wait';
      shell.hidden=false
    }
    function quoteCost(fee){
@@ -356,21 +395,13 @@
      shell.setAttribute('translate','no');
      shell.addEventListener('pointerdown',e=>e.stopPropagation());
      shell.addEventListener('click',e=>{
+       if(asking)return;
        e.stopPropagation();
        if(!available()||shell.hidden)return;
        const op=e.target.closest('[data-curb]')?.dataset.curb;
        if((op==='ride'||op==='rob')&&target)choose(op==='rob',target);
        if(op==='map'||op==='skip')action();
        if(op==='change'&&changing()&&!pending){hide();openAtlas(null,false,false,true)}
-       if(op==='back')hide();
-       if(op==='pay'&&asking&&paid()===asking&&!pending&&(Online.me||Online.solo).cash>=skipFee){
-         hide();
-         if(!Online.active){
-           if(solo?.hired)finish(true);
-           return
-         }
-         wait('skip')
-       }
      });
      const css=document.createElement('style');
      css.textContent=`
@@ -397,8 +428,17 @@
        }
        #streetRide button{padding:7px 16px;border-radius:11px;min-height:40px;
          background:#20384c;color:white;border:1px solid #63819b;font:inherit;cursor:pointer;touch-action:manipulation}
-       #streetRide button:last-child:not([data-curb=rob]),#streetRide button[data-curb=ride]{color:#132334;background:linear-gradient(150deg,#ffdc84,#f7ba54);border-color:#ffe9ae}
+       #streetRide button:last-of-type:not([data-curb=rob]),#streetRide button[data-curb=ride]{color:#132334;background:linear-gradient(150deg,#ffdc84,#f7ba54);border-color:#ffe9ae}
        #streetRide button:disabled{opacity:.48}
+       #rideConfirm{padding:0;border:none;background:none;color:inherit;max-width:none;max-height:88dvh;
+         overflow:auto;pointer-events:auto;cursor:auto;border-radius:17px}
+       #rideConfirm::backdrop{background:#030b177a}
+       #rideConfirm #streetRide:not([hidden]){position:static;transform:none;width:min(360px,92vw);
+         padding:18px;gap:14px 12px;background:#11263b;font-size:16px;box-sizing:border-box}
+       #rideConfirm #streetRide button{min-height:46px;padding:8px 5px;flex:1;min-width:0;font-size:15px}
+       #rideConfirm #streetRide :is(button:focus-visible,button:focus){outline:2px solid #e8f8ff;outline-offset:3px}
+       #rideConfirm #streetRide small{flex-basis:100%;font-size:12px;text-align:center;color:#c3d5e5}
+       body:has(#rideConfirm[open]) :is(#releaseGuide,#escapeText,#releaseNote){visibility:hidden}
        body:has(#sheet:not([hidden])) #streetRide:not([hidden]){display:none}
      `;
      document.head.append(css);document.body.append(shell)

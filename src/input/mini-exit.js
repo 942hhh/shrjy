@@ -1,20 +1,24 @@
 // Keep the original activity and its sheet mounted. Each activity owns
 // its cancellation rules and the single callback that actually leaves.
 const MiniExit=(()=>{
- const games=new Map();
+ const games=new Map(),held=new Set();
  let dialog,stay,quit,title,detail,pending=null;
  const words=t=>Array.isArray(t)?t[window.parkLanguage?.en?1:0]:t;
  const available=()=>typeof document!=='undefined'&&document.body&&document.querySelector&&!document.querySelector('dialog[open]');
  const valid=p=>p.gate===gate&&(!p.owner||p.owner===guard&&!p.owner.ended)&&(!p.valid||p.valid());
  function close(exit=false){
    const p=pending;if(!p)return;
+   const current=valid(p);
+   if(current&&exit&&(p.accept.disabled||p.canAccept&&!p.canAccept()))return;
    pending=null;
    if(p.frame)cancelAnimationFrame(p.frame);
-   const current=valid(p);
-   if(dialog.open)dialog.close();
-   if(!current)return;
-   if(exit)p.leave();
-   else p.resume?.()
+   if(p.root.open)p.root.close();
+   p.dispose?.();
+   if(current){
+     if(exit)p.leave();
+     else p.resume?.()
+   }
+   p.restore?.()
  }
  function active(name=gate){
    if(pending&&!valid(pending))close();
@@ -49,41 +53,54 @@ const MiniExit=(()=>{
    document.body.append(dialog);
    title=dialog.querySelector('h2');detail=dialog.querySelector('p');
    stay=dialog.querySelector('#miniStay');quit=dialog.querySelector('#miniQuit');
-   dialog.oncancel=e=>e.preventDefault();
-   dialog.onpointerdown=e=>e.stopPropagation();
-   dialog.onclick=e=>{
-     e.preventDefault();e.stopPropagation();
-     if(e.target===stay||e.target===quit)close(e.target===quit)
-   }
  }
  function ask(options){
    if(active())return true;
    if(!options||!available())return false;
    if(!dialog)build();
-   const p={...options,gate,owner:typeof guard==='undefined'?null:guard};
+   title.textContent=words(options.title);
+   detail.textContent=words(options.detail)||'';
+   stay.textContent=words(options.stay||['继续游戏','Keep playing']);
+   quit.textContent=words(options.quit||['退出','Leave']);
+   return present(dialog,stay,quit,options)
+ }
+ // Street confirmations keep their own price, wording and live validity.
+ // One modal owns keyboard, controller and mouse until its decision is over.
+ function cancelDialog(e){e.preventDefault();if(pending?.root===this)close()}
+ function stopPointer(e){e.stopPropagation()}
+ function choose(e){
+   e.preventDefault();e.stopPropagation();
+   if(pending?.root!==this)return;
+   const b=e.target.closest?.('button')||e.target;
+   if(b===pending.cancel||b===pending.accept)close(b===pending.accept)
+ }
+ function present(root,cancel,accept,options){
+   if(active()||!available())return false;
+   const p={...options,root,cancel,accept,gate,owner:typeof guard==='undefined'?null:guard};
    if(!valid(p))return false;
-   title.textContent=words(p.title);
-   detail.textContent=words(p.detail)||'';
-   stay.textContent=words(p.stay||['继续游戏','Keep playing']);
-   quit.textContent=words(p.quit||['退出','Leave']);
    pending=p;
    p.pause?.();
-   dialog.showModal();stay.focus({preventScroll:true});
+   if(typeof holdDialogLook==='function')p.restore=holdDialogLook();
+   root.oncancel=cancelDialog;
+   root.onpointerdown=root.onmousedown=root.onmouseup=stopPointer;
+   root.onclick=choose;
+   root.showModal();cancel.focus({preventScroll:true});
    // A forced death, disconnect or room change retires this exact offer.
    // Never forward an old confirmation to the next session of a game.
    function watch(){
      if(pending!==p)return;
-     if(!dialog.open||!valid(p)){close();return}
+     if(!root.open||!valid(p)){close();return}
      p.frame=requestAnimationFrame(watch)
    }
    watch();
    return true
  }
  function key(e){
-   if(!pending&&(e.code!=='Escape'||!games.size))return;
-   if(e.isComposing||e.keyCode===229)return;
+   if(!pending&&e.repeat&&held.has(e.code)){e.preventDefault();e.stopImmediatePropagation();return}
+   if(!e.repeat)held.delete(e.code);
    if(!pending){
-     if(e.defaultPrevented||e.ctrlKey||e.metaKey||e.altKey||e.scenePad||
+     if(e.code!=='Escape'||!games.size||e.isComposing||e.keyCode===229||
+       e.defaultPrevented||e.ctrlKey||e.metaKey||e.altKey||e.scenePad||
        e.target?.isContentEditable||/^(TEXTAREA|SELECT)$/.test(e.target?.tagName)||
        e.target?.tagName==='INPUT'&&e.target.type!=='range')return;
      const make=games.get(gate);
@@ -94,7 +111,9 @@ const MiniExit=(()=>{
      return
    }
    e.preventDefault();e.stopImmediatePropagation();
-   if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||!active())return;
+   if(!e.repeat)held.add(e.code);
+   if(e.repeat||e.isComposing||e.keyCode===229||e.ctrlKey||e.metaKey||e.altKey||!active())return;
+   const {cancel:stay,accept:quit}=pending;
    const k=e.code;
    if(k==='Escape'){
      if(typeof repeatUnlockEscape!=='function'||!repeatUnlockEscape(e))close()
@@ -104,13 +123,23 @@ const MiniExit=(()=>{
    else if(k==='Enter'||k==='NumpadEnter'||k==='Space')close(document.activeElement===quit)
  }
  function pad(tap){
-   if(!pending||!active())return false;
+   if(!pending)return false;
+   if(!active())return true;
+   const {cancel:stay,accept:quit}=pending;
    if(tap(1))close();
    else if(tap(14)||tap(12))stay.focus();
    else if(tap(15)||tap(13))quit.focus();
    else if(tap(0))close(document.activeElement===quit);
    return true
  }
- if(typeof addEventListener==='function')addEventListener('keydown',key,true);
- return {bind:(name,make)=>games.set(name,make),ask,active,pad}
+ if(typeof addEventListener==='function'){
+   addEventListener('keydown',key,true);
+   addEventListener('keyup',e=>{
+     if(!held.delete(e.code))return;
+     e.preventDefault();e.stopImmediatePropagation()
+   },true);
+   addEventListener('blur',()=>held.clear())
+ }
+ return {bind:(name,make)=>games.set(name,make),ask,active,pad,present,
+   dismiss(root){if(pending?.root===root)close()},get blocking(){return !!pending}}
 })();

@@ -38,7 +38,7 @@ const Regatta=(()=>{
      q.pin=districts.length;
      districts.push({id:q.pin,activity:true,regatta:q.id,venue:q.id,name:q.name,short:'锦江快艇 '+(i+1),
        x,z,a:x-sin(a)*2.2,b:z+cos(a)*2.2,u:invU(x),v:invV(z),h:1.42,side:1,local:true,yaw:a,pitch:-.08,
-       shot:[x-sin(a)*12,z+cos(a)*12,6,x,z,y+1,49],
+       shot:q.id==='river1'?[-70,314,17,36,348,6,38]:[x-sin(a)*12,z+cos(a)*12,6,x,z,y+1,49],
        hint:q.caption+' · 下车后到岸边报名，顺序穿过水门，发船时扣 '+rules.fee+' 蓉币'})
    }
  }

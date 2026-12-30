@@ -1,13 +1,5 @@
 /* Keep selection and settings usable before requesting a landscape viewport. */
 #splash #mobileTip{display:none}
-#sheet .launchSettings>:is(.launchQuality,button[data-go]){grid-column:1/-1}
-#sheet .launchSettings button[data-go]{width:100%;min-height:44px;margin:0;font-size:16px}
-#sheet .launchQuality button{display:flex;align-items:center;justify-content:space-between;padding-inline:16px}
-#sheet .launchQuality button[aria-pressed=true]{color:#92e8d4;border-color:#69d7bb}
-#sheet .launchQuality p{margin:7px 2px 0;color:#c7d7e6;font-size:14px;line-height:1.4;text-align:left}
-@media(max-height:460px){
- #sheet .launchSettings button[data-go]{min-height:34px;padding-block:6px;font-size:14px}
-}
 @media(max-width:440px){
  #sheet.pause .pausePanel:has(.modeSelect){--pEdge:12px}
  /* Captions can use the space below the icon and badge, while the three

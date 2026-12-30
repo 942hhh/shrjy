@@ -230,7 +230,10 @@ function pauseSettings(inPhone=false,page=''){
  const upgrade=window.parkOnline?.pcUpgrade||'';
  const option=(key,name)=>'<button type="button" data-go="'+key+'" class="pictureChoice">'+
    '<span><span>'+name+'</span><small></small></span><b></b></button>';
- const displayOptions=option('quality','场景细节')+option('renderScale','分辨率')+option('antiAlias','抗锯齿')+mode;
+ const lite='<button type="button" data-go="lite" role="switch" aria-checked="false">'+
+   '<span>轻量模式<em hidden>已自动恢复</em></span><small aria-hidden="true"></small><i aria-hidden="true"></i></button>';
+ const distance=typeof MobileScene!=='undefined'&&MobileScene?option('loadDistance','加载距离'):'';
+ const displayOptions=lite+distance+option('quality','场景细节')+option('renderScale','分辨率')+option('antiAlias','抗锯齿')+mode;
  const readout='<div id="pictureResult" class="lockTip" role="status" aria-live="polite" aria-atomic="true"></div>'+
    '<div id="pixelReadout" class="lockTip">'+renderReadout()+'</div><div id="pictureSetup" class="lockTip" hidden></div>'+upgrade;
  const rain=pauseOption('rain',BasinRain.title()),sound=pauseOption('sound','声音 · '+(soundOn?'开':'关'),'O');
@@ -269,14 +272,15 @@ function settingsDirectory(){
 }
 function bindRouteSwitch(button){
  const id=button.dataset.route;
- let press=null,dragged=false;
- function set(on){
-   if(!button.isConnected||StreetNav.visible(id)===on)return;
+ bindSettingsSwitch(button,()=>StreetNav.visible(id),on=>{
    StreetNav.setVisible(id,on);
    button.setAttribute('aria-checked',on);
    UI.write(button.querySelector('small'),on?'开':'关');
    sfx('click')
- }
+ })
+}
+function bindSettingsSwitch(button,read,change){
+ let press=null,dragged=false;
  button.onpointerdown=e=>{
    if(e.button!==0||e.isPrimary===false)return;
    dragged=false;
@@ -290,12 +294,14 @@ function bindRouteSwitch(button){
    if(!press||press.id!==e.pointerId)return;
    const dx=e.clientX-press.x,dy=e.clientY-press.y;press=null;
    dragged=Math.max(Math.abs(dx),Math.abs(dy))>=8;
-   if(dragged&&Math.abs(dx)>Math.abs(dy)*1.5)set(dx>0)
+   if(button.isConnected&&dragged&&Math.abs(dx)>Math.abs(dy)*1.5&&read()!==(dx>0))change(dx>0)
  };
  button.onclick=e=>{
    // A swipe can emit a click as well. Keyboard and gamepad clicks have
    // detail zero and should still work after a gesture without a click.
-   if(!dragged||!e.detail)set(!StreetNav.visible(id));
+   // The graphics switch has a normal data-go handler on the sheet.
+   if(dragged&&e.detail)e.stopPropagation?.();
+   else if(button.isConnected&&!button.dataset.go)change(!read());
    dragged=false
  }
 }
@@ -307,10 +313,49 @@ function syncDisplayMode(){
  UI.write(button.firstElementChild,full?'显示模式 · 全屏':'显示模式 · 窗口')
 }
 if(window.parkDesktop)addEventListener('park-display',syncDisplayMode);
+function syncLoadDistance(changed,result,en){
+ const b=$('sheet').querySelector('.pictureChoice[data-go=loadDistance]');
+ if(!b||typeof MobileScene==='undefined'||!MobileScene)return;
+ const d=MobileScene.stats(),km=(d.roads/1000).toFixed(1)+' km';
+ const choice=(en?{auto:'Auto',near:'Near',normal:'Standard',far:'Far'}:
+   {auto:'自动',near:'近',normal:'标准',far:'远'})[d.mode];
+ b.querySelector('b').textContent=choice;
+ b.querySelector('small').textContent=(en?'Roads ':'道路约 ')+km+
+   (d.limited?(en?' · Limited':' · 受限'):d.warming?(en?' · Entry':' · 首载'):'');
+ b.dataset.mode=d.mode;
+ b.dataset.state=changed?(d.limited?'limit':'done'):'';
+ if(!changed)return;
+ result.dataset.state=b.dataset.state;
+ if(d.limited){
+   const guard=window.parkMemorySaver?(en?'Lightweight mode':'轻量模式'):(en?'Device protection':'设备保护');
+   result.textContent=en?choice+' selected. '+guard+' limits roads to about '+km+'.':
+     '已选「'+choice+'」。受'+guard+'限制，当前道路加载范围约 '+km+'。'
+ }else if(d.warming&&d.mode==='far'){
+   result.textContent=en?'Far uses more memory. Nearby streets load first. The range grows as play stabilises.':
+     '远距离更占内存。先加载附近街道，稳定后再扩大范围。'
+ }else if(d.warming){
+   result.textContent=en?'Nearby streets load first. The view expands as play stabilises.':
+     '先加载附近街道，进入游戏并稳定运行后再扩大范围。'
+ }else if(d.mode==='near'){
+   result.textContent=en?'Nearby streets load first. Distant landmarks and citywide routes remain available.':
+     '优先加载附近街道，保留远处地标和全城导航。'
+ }else if(d.mode==='far'){
+   result.textContent=en?'Far uses more memory. The range shrinks if memory runs low.':
+     '远距离更占内存。内存紧张时会自动缩短距离。'
+ }else{
+   result.textContent=en?'Roads load up to about '+km+' away. The range adapts to available memory.':
+     '当前道路加载范围约 '+km+'，会随可用内存调整。'
+ }
+}
 function syncPicture(changed='',before=null){
  const result=$('pictureResult');
  if(!result)return;
  const state=pictureReading(),en=window.parkLanguage.en;
+ const lite=$('sheet').querySelector('[data-go=lite]');
+ lite.setAttribute('aria-checked',state.light);
+ const protectedVisit=!!window.parkPicture?.nativeBudget;
+ lite.querySelector('em').hidden=!state.light||!state.recovered&&!protectedVisit;
+ UI.write(lite.querySelector('small'),state.light?'开':'关');
  for(const key of ['quality','renderScale','antiAlias']){
    const b=$('sheet').querySelector('.pictureChoice[data-go="'+key+'"]'),row=state[key];
    UI.write(b.querySelector('b'),row.choice);
@@ -320,12 +365,21 @@ function syncPicture(changed='',before=null){
    b.dataset.state=changed===key?(row.limited?'limit':'done'):''
  }
  const setup=$('pictureSetup');
- setup.hidden=!state.light;
- if(state.light)UI.write(setup,state.canSwitch?
-   '轻量模式已开启。如需调整，请重新打开游戏，在模式选择页进入「游戏设置」。':'轻量模式已开启，部分画质选项受限。');
+ setup.hidden=false;
+ UI.write(setup,state.light?(protectedVisit?'上次画面中断，当前版本暂用轻量模式，最长 72 小时。调整画质或关闭轻量模式可退出。':
+   state.recovered?'上次运行中断，已恢复轻量模式。可手动关闭。':
+   window.parkMobileDevice?'轻量模式会限制画质。关闭后按已选档位渲染，仍受设备保护。':
+   '轻量模式可节省内存。调高画质时会自动关闭。'):'高画质可能更耗电或引起卡顿。异常中断后，下次启动会降低画质。');
+ syncLoadDistance(changed==='loadDistance',result,en);
+ if(changed==='loadDistance')return;
+ if(changed==='lite'){
+   result.dataset.state='done';
+   UI.write(result,state.light?'已开启轻量模式。':'已关闭轻量模式。');
+   return
+ }
  if(!changed){
    result.dataset.state='';
-   UI.write(result,'点按切换，立即生效，无需重启。');
+   UI.write(result,state.light&&window.parkMobileDevice?'点按切换。左侧显示实际效果。':'点按切换，立即生效，无需重启。');
    return
  }
  const row=state[changed],b=$('sheet').querySelector('.pictureChoice[data-go="'+changed+'"]');
@@ -336,29 +390,49 @@ function syncPicture(changed='',before=null){
    const reason=state.light?(en?'Lightweight mode':'轻量模式'):(en?'Device protection':'设备保护');
    result.textContent=en?label+' set to '+choice+'. '+reason+' keeps it at '+actual+'.':
      label+'已选「'+choice+'」。受'+reason+'限制，实际为 '+actual+'。'
+   if(state.light&&window.parkMobileDevice)result.textContent+=en?
+     ' Turn off Lightweight mode to use the selected setting.':'关闭轻量模式后按所选档位渲染。'
  }else{
-   const same=before.actual===row.actual;
+   const same=before[changed].actual===row.actual;
    result.textContent=en?'✓ '+label+' · '+choice+' applied. '+(same?'Still '+actual+'. ':'')+'No restart needed.':
      '✓ '+label+'「'+choice+'」已生效'+(same?'，当前仍为 '+actual:'')+'，无需重启。'
  }
+ if(before.light&&!state.light)result.textContent+=' '+UI.text('已关闭轻量模式。')
 }
 function changePicture(key){
- const result=$('pictureResult'),before=pictureReading()[key];
- if(key==='quality')menuBudget();
+ const result=$('pictureResult'),before=pictureReading();
+ if(key==='loadDistance'){
+   if(typeof MobileScene==='undefined'||!MobileScene)return;
+   MobileScene.cycle();pauseFrameDirty=true;
+   syncPicture(key);
+   if(pictureApplied)pictureApplied=()=>syncPicture(key);
+   return
+ }
+ if(key==='lite')menuLight();
+ else if(key==='quality')menuBudget();
  else if(key==='renderScale')menuRenderScale();
  else menuAntiAlias();
  // Keep the focused button and live region mounted for touch, gamepad and
  // assistive technology. Wait for the frame that actually used the choice.
  if(!result)return;
+ // No scene is drawing at the mode picker. Apply the pending viewport
+ // here so the panel reports the real buffer before the first street frame.
+ if(!StreetStart.ready){
+   presentSize();syncPicture(key,before);return
+ }
  result.dataset.state='';
  UI.write(result,'正在应用…');
- const row=$('sheet').querySelector('.pictureChoice[data-go="'+key+'"]');
- UI.write(row.querySelector('b'),pictureReading()[key].choice);
- row.dataset.state='pending';
+ if(key!=='lite'){
+   const row=$('sheet').querySelector('.pictureChoice[data-go="'+key+'"]');
+   UI.write(row.querySelector('b'),pictureReading()[key].choice);
+   row.dataset.state='pending'
+ }
  pictureApplied=()=>{if(result===$('pictureResult'))syncPicture(key,before);else syncPicture()}
 }
 function bindSettings(){
  syncPicture();
+ const lite=$('sheet').querySelector('[data-go=lite]');
+ if(lite)bindSettingsSwitch(lite,()=>pictureReading().light,()=>{sfx('click');changePicture('lite')});
  if($('musicRange'))ParkRadio.connect();
  if($('padConfig'))bindPadOptions();
  if($('pcDisplay')){

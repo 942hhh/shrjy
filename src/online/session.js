@@ -345,7 +345,7 @@
    if(type==='quay.start'||type==='quay.buy'||type==='xiangqi.join'||type==='xiangqi.take'){position(true);return}
    // Fresh coordinates for proximity checks, not a copy with every AI tick,
    // receipt, presence, route lookup, subscription or fragment.
-   if(!/^(?:field\.(?:shot|punch|take|cast|table|fresh|buy|scooter|home|rest|job|place|mealAction|streetCrash)|motor\.(?!frame|list|quote)|orbs\.|zone\.ask|saturday\.|beach\.join|racket\.(?:watch|join|wait|solo|enter)|street\.chat|activity\.(?:join|create|start)|campus\.(?:join|enter)|transit\.(?:enter|lift)|rubble\.(?:strike|hit|scare)|life\.)/.test(type))return;
+   if(!/^(?:field\.(?:shot|punch|plunger|take|cast|table|fresh|buy|scooter|home|rest|job|place|mealAction|streetCrash)|motor\.(?!frame|list|quote)|orbs\.|zone\.ask|saturday\.|beach\.join|racket\.(?:watch|join|wait|solo|enter)|street\.chat|activity\.(?:join|create|start)|campus\.(?:join|enter)|transit\.(?:enter|lift)|rubble\.(?:strike|hit|scare)|life\.)/.test(type))return;
    const o=vehicle||player;
    if(roomPoint.shift!==shift||hypot(o.x-roomPoint.x,o.z-roomPoint.z)>.16||abs(o.y-roomPoint.y)>.22||
        (type==='field.shot'||type==='field.punch'||type==='motor.hail'||type==='motor.board')&&abs(o.a-roomPoint.a)>.01)position(true)
@@ -428,12 +428,12 @@
        }
      }
      const dist=hypot(pos.x-roomPoint.x,pos.z-roomPoint.z);
-     // The 24 m subscription extends 5 m beyond the last active target.
+     // Each subscription extends beyond the last active target.
      // Leave headroom for a moving creature and a delayed frame. We only
      // refresh eligibility here. The node uses its own pose for contact.
      const danger=!me.activity&&!me.ride&&t-roomPoint.t>(nodeHits?300:200)&&
        (dist>(nodeHits?3:1.25)||abs(pos.y-roomPoint.y)>1.65)&&
-       FieldNet.units?.some(u=>hypot(u.tx-pos.x,u.tz-pos.z)<(u.bounty?38:24));
+       FieldNet.units?.some(u=>hypot(u.tx-pos.x,u.tz-pos.z)<(u.night?46:u.bounty?38:24));
      const fallback=relay&&t-lastRelay>=95&&(moved||wheelRate||dist>.05||pose!==roomPoint.pose||pos.bodyA!==roomPoint.bodyA);
      const coast=me.ride?.seat===0&&o.motorCoast&&dist>.02&&t-roomPoint.t>=200;
      // A ride can start and finish inside one five-second save interval.
@@ -557,6 +557,7 @@
    if(typeof ear!=='undefined')ear.reset();
    if(typeof basket!=='undefined')basket.reset();
    if(typeof Tennis!=='undefined')Tennis.netReset?.();
+   if(typeof RiverLamp!=='undefined')RiverLamp.disconnect();
    if(!me)return finish('连接失败，请稍后再试');
    const t=Date.now();
    if(!lostAt)lostAt=t;
@@ -596,7 +597,7 @@
    w.onopen=()=>{
      if(socket!==w){w.close();return}
      if(retry)point=resumePosition();
-     w.send(JSON.stringify({t:'join',ver:1,zones:1,city:1,hits:1,pins:inArena?0:1,boards:inArena?0:1,motion:1,wire:window.parkOnline.motion?.packet?1:0,mesh:mesh?.active?1:0,costumes:1,...(retry?{resume,point}:{ticket})}));ticket='';
+     w.send(JSON.stringify({t:'join',ver:1,zones:1,city:1,hits:1,pins:inArena?0:1,boards:inArena?0:1,motion:1,wire:window.parkOnline.motion?.packet?1:0,mesh:mesh?.active?1:0,costumes:1,build:window.parkOnline.build,...(retry?{resume,point}:{ticket})}));ticket='';
      if(!retry&&!inArena)StreetStart.onNetwork?.(1)
    };
    // No game state is applied until the floor, player and collision grid exist.
@@ -630,6 +631,7 @@
        if(!inArena)phoneFeedback.welcome(m.feedbackKey,fresh);
        applyCharacter();receipts.rejoin(m.receipts);
        if(!fresh&&!inArena)CampusCS.resume(me);
+       if(!fresh&&!inArena&&typeof RiverLamp!=='undefined')RiverLamp.rejoin(me);
        if(!inArena&&typeof Christmas!=='undefined')Christmas.reset();
        history.splice(0,history.length,...(m.recent||[]));
        if(!fresh&&gate==='phone'&&!inArena){
@@ -715,6 +717,7 @@
      if(!inArena&&m.t.startsWith('skate.')&&typeof SkateStreet!=='undefined')return SkateStreet.receive(m);
      if(!inArena&&m.t.startsWith('racket.'))return Tennis.receive(m);
      if(!inArena&&m.t.startsWith('saturday.'))return Saturday.receive(m);
+     if(!inArena&&m.t.startsWith('lamp.'))return RiverLamp.receive(m);
      if(!inArena&&m.t.startsWith('campus.'))return CampusCS.receive(m);
      if(m.t==='warp')return warp(m);
      if(m.t==='arrived'){setPeer(m.p);return}
@@ -784,6 +787,7 @@
    if(typeof basket!=='undefined')basket.reset();
    if(typeof SchoolSafety!=='undefined')SchoolSafety.online(null);
    if(typeof Tennis!=='undefined')Tennis.netReset?.();
+   if(typeof RiverLamp!=='undefined')RiverLamp.reset();
    if(typeof RiverSport!=='undefined')RiverSport.reset();
    if(typeof SkateStreet!=='undefined')SkateStreet.reset();
    StreetStart.onNetwork?.(0);

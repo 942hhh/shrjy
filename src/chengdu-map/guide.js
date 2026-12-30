@@ -1,24 +1,68 @@
  // Coarse paths at city scale. At street scale only visible tiles are read,
  // with the same metre widths as the 3D mesh and strokes for raised decks.
- let atlasInk=null;
+ let atlasInk=null,atlasShore;
  const tones=['#f8c170','#f4d488','#a2c2cd','#88adb9','#6f919f','#597983','#526e78'];
- function paths(lines,overview){
+ function paths(lines,overview,rank=4){
    const buckets=new Map();
    for(const l of lines){
-     if(l.k===-2||overview&&l.k>4)continue;
+     if(l.k===-2||overview&&l.k>rank)continue;
      const layer=l.k<0?-1:l.y<-.08?0:l.y>.67?2:1;
      const width=l.k<0?round(l.half/5)*10:overview?[16,13,11,8,6][l.k]:round(l.half*2);
      const key=layer*10000+(7-l.k)*100+width;
      let b=buckets.get(key);
      if(!b)buckets.set(key,b={path:new Path2D(),key,layer,k:l.k,width:max(2,width)});
+     if(overview){
+       // Keep an individual stroke bounded even in a full-city overview.
+       if(b.n===1024){(b.parts??=[]).push(b.path);b.path=new Path2D();b.n=0}
+       b.n=(b.n||0)+1
+     }
      b.path.moveTo(l.a[0],l.a[1]);b.path.lineTo(l.b[0],l.b[1])
    }
    return [...buckets.values()].sort((a,b)=>a.key-b.key)
+ }
+ function overviewPaths(x,z,rx,rz,scale){
+   // A 448 m cell owns the midpoint. Endpoints are at most another
+   // quarter cell away. Leave room for river widths and screen-space caps.
+   const margin=tileSpan+2/scale,u=rx+margin,v=rz+margin;
+   const rank=scale<.016?2:scale<.031?3:4,p=atlasInk;
+   if(p&&p.rank===rank&&p.w<=u*2&&p.h<=v*2&&
+       abs(p.x-x)+u<=p.w&&abs(p.z-z)+v<=p.h)return p.rows;
+   const w=u*1.25,h=v*1.25;
+   function* nearby(){
+     for(const t of tiles.values())if(abs(t.x-x)<=w&&abs(t.z-z)<=h)yield* t.lines;
+     // Baked shorelines keep their survey addresses outside street cells.
+     for(const l of atlasShore??=segments.filter(l=>l.shore))
+       if(abs(l.x-x)<=w&&abs(l.z-z)<=h)yield l
+   }
+   const rows=paths(nearby(),true,rank);
+   atlasInk={x,z,w,h,rank,rows};
+   return rows
  }
  // The street and atlas share outlines, never the lifetime of a 3-D lot.
  // A zoomed-out city may cover > 1,000 cells; avoid loading collision grids
  // or evicting the same visible paths on every pan.
  const remoteInk=new Map();
+ // Road tiles and centre lines live for the whole trip. On phones only
+ // keep street and garden paths around the atlas and the rotating radar. Both
+ // can draw in the same frame, even when kilometres apart. One spare cell
+ // absorbs small pans, turns and zooms without rebuilding the same paths.
+ const streetInk=mobileRoads?new Set():null;
+ let atlasWindow=null,radarWindow=null;
+ function trimStreets(){
+   const near=(t,v)=>v&&t.i>=v.left-1&&t.i<=v.right+1&&t.j>=v.top-1&&t.j<=v.bottom+1;
+   for(const t of streetInk)if(!near(t,radarWindow)&&!near(t,atlasWindow)){
+     t.paths=null;
+     if(t.pocketPath)t.pocketPath=null;
+     streetInk.delete(t)
+   }
+ }
+ function streetWindow(atlas,left,right,top,bottom){
+   const old=atlas?atlasWindow:radarWindow;
+   if(old&&old.left===left&&old.right===right&&old.top===top&&old.bottom===bottom)return;
+   const view={left,right,top,bottom};
+   if(atlas)atlasWindow=view;else radarWindow=view;
+   if(old)trimStreets()
+ }
  function traceLot(path,b){
    if(!b.rings){
      const u=b.w*b.co,v=b.w*b.si,r=-b.d*b.si,s=b.d*b.co;
@@ -46,7 +90,11 @@
    }
    return grade?paths:paths[0]
  }
- function trimInk(limit){
+ function trimInk(limit,closed=false){
+   if(closed){
+     atlasInk=null;
+     if(atlasWindow){atlasWindow=null;trimStreets()}
+   }
    while(remoteInk.size>limit)remoteInk.delete(remoteInk.keys().next().value)
  }
  function buildingLayer(g,x,z,rx,rz,alpha,repaint,style){
@@ -117,33 +165,42 @@
    g.save();g.lineJoin=g.lineCap='round';
    const rx=w*.5/scale,rz=h*.5/scale;
    const overview=scale<.103;
+   function stroke(path,parts){
+     if(parts)for(const p of parts)g.stroke(p);
+     g.stroke(path)
+   }
    function paint(rows){
-     for(const {k,width,path,layer} of rows){
-       if(overview&&(scale<.016&&k>2||scale<.031&&k>3))continue;
+     for(const {k,width,path,layer,parts} of rows){
        g.lineWidth=max(width,(k<0?1.6:k===0?1.34:k===1?1.05:k===2?.71:.52)/scale);
        if(layer===0)g.setLineDash([5/scale,3/scale]);
        if(layer===2&&scale>=.082){
-         const a=g.lineWidth;g.lineWidth+=max(1.1,1.8/scale);g.strokeStyle='#203b45';g.stroke(path);g.lineWidth=a
+         const a=g.lineWidth;g.lineWidth+=max(1.1,1.8/scale);g.strokeStyle='#203b45';stroke(path,parts);g.lineWidth=a
        }
-       g.strokeStyle=k<0?'#287f9c':layer===0?'#738998':layer===2&&k<3?'#ffbf64':tones[k];g.stroke(path);
+       g.strokeStyle=k<0?'#287f9c':layer===0?'#738998':layer===2&&k<3?'#ffbf64':tones[k];stroke(path,parts);
        if(layer===0)g.setLineDash([])
      }
    }
    const style=typeof AtlasAreas==='undefined'?null:AtlasAreas,ink=style?.detailed;
+   const margin=scale>.38?350:155;
+   const left=floor((x-rx-margin)/tileSpan),right=floor((x+rx+margin)/tileSpan);
+   const top=floor((z-rz-margin)/tileSpan),bottom=floor((z+rz+margin)/tileSpan);
+   if(scale>=.08){
+     if(streetInk)streetWindow(repaint,left,right,top,bottom);
+     PocketGardens.map(g,x,z,rx,rz,scale,streetInk)
+   }
    buildingLayer(g,x,z,rx,rz,alpha,repaint,style);
    style?.landmarks?.(g,x,z,rx,rz,alpha,places().sites);
    places().schools?.drawMap?.(g,x,z,rx,rz,alpha,ink);
    places().parkMap?.(g,x,z,rx,rz,alpha,ink);
    places().wenMap?.(g,x,z,rx,rz,alpha,ink);
    for(const area of places().extras||[])area.drawMap(g,x,z,rx,rz,alpha,ink);
-   if(overview)paint(atlasInk??=paths(segments,true));
+   if(overview)paint(overviewPaths(x,z,rx,rz,scale));
    else{
-     const margin=scale>.38?350:155;
-     for(let i=floor((x-rx-margin)/tileSpan);i<=floor((x+rx+margin)/tileSpan);i++)
-      for(let j=floor((z-rz-margin)/tileSpan);j<=floor((z+rz+margin)/tileSpan);j++){
+     for(let i=left;i<=right;i++)for(let j=top;j<=bottom;j++){
        const t=tiles.get(id(i,j));if(!t)continue;
-       paint(t.paths??=paths(t.lines,false))
-      }
+       if(!t.paths){t.paths=paths(t.lines,false);streetInk?.add(t)}
+       paint(t.paths)
+     }
    }
      if(typeof JinjiangBoats!=='undefined')JinjiangBoats.chart(g,x,z,scale,rx,rz,!!repaint);
    g.restore()

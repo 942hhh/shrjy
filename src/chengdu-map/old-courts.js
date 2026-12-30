@@ -1,17 +1,42 @@
  // The walk-up paving belongs to the street batch. The first wall of
  // each facade keeps its original damage, apartment and shop addresses.
  const OldCourts=(()=>{
-   const rows=new Map();
+   const rows=new Map(),decks=new Map(),reach=204;
    function index(){
      for(const s of segments){
        if(s.k!==1||s.r.link||s.r.name!=='二环高架路')continue;
        const [x,z]=s.a,[u,v]=s.b;
+       // The same two carriageways bound the old courts and determine
+       // which side of the neighbouring buildings a driver can see.
+       // Keep even the horizontal spans omitted by the winding test.
+       for(let i=floor(min(x,u)/reach)-1;i<=floor(max(x,u)/reach)+1;i++)
+        for(let j=floor(min(z,v)/reach)-1;j<=floor(max(z,v)/reach)+1;j++){
+          const key=id(i,j);
+          if(!decks.has(key))decks.set(key,[]);
+          decks.get(key).push(s)
+        }
        if(abs(v-z)<1e-5)continue;
        for(let j=floor(min(z,v)/128);j<=floor(max(z,v)/128);j++){
          if(!rows.has(j))rows.set(j,[]);
          rows.get(j).push({x,z,v,dx:(u-x)/(v-z)})
        }
      }
+   }
+   function ringView(b){
+     const {x,z}=b;
+     if(!b.survey||x< -5400||x>4000||z< -17200||z> -8500)return null;
+     if(!rows.size)index();
+     const spans=decks.get(id(floor(x/reach),floor(z/reach)));
+     if(!spans)return null;
+     let best=reach*reach,hit=null,u=0;
+     for(const s of spans){
+       const dx=x-s.a[0],dz=z-s.a[1],v=clamp(dx*s.co+dz*s.si,0,s.len);
+       const d=(dx-v*s.co)**2+(dz-v*s.si)**2;
+       if(d<best){best=d;hit=s;u=v}
+     }
+     if(!hit)return null;
+     return {x:hit.a[0]+u*hit.co,z:hit.a[1]+u*hit.si,
+       y:hit.y+hit.dy*u/hit.len,co:hit.co,si:hit.si,d:sqrt(best)}
    }
    function inside(x,z){
      if(!rows.size)index();
@@ -360,5 +385,5 @@
        cube(u-.012,u+.012,h+.191,h+.223,z-.012,z+.012,0x453430)
      }
    }
-   return {inside,district,margin,pave,heightAt,ray,attach,remove,layout,shop}
+   return {inside,ringView,district,margin,pave,heightAt,ray,attach,remove,layout,shop}
  })();

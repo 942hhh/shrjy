@@ -83,7 +83,8 @@ const Skyline=(()=>{
    const home=kind==='suburb'||b.tex===412||b.tex===413||b.tex===453||
       kind==='outer'&&(b.tex===436||b.tex===437)||/住宅|云锦|花都|花园|公寓|苑|小区|青年城|酒店/.test(b.name);
    const floorCount=b.storeys||(b.step>=2.63&&b.step<=5.41?b.levels:max(1,round(H/(home?3.09:4.06))));
-   if(H>=7&&['block','house','outer','suburb','royal','arch','profile','compound','parkRing','campusWing','campusCourt','campusTower','campusTowerC','spawn','northBlock','sctv','diamond','splitArc','expoHotel'].includes(kind)){
+   if(b.petalId)address(plan,code*4,X,Z,rot,w,d,H/floorCount,false);
+   else if(H>=7&&['block','house','outer','suburb','royal','arch','profile','compound','parkRing','campusWing','campusCourt','campusTower','campusTowerC','spawn','northBlock','sctv','diamond','splitArc','expoHotel'].includes(kind)){
       address(plan,code*4,X,Z,rot,w,d,H/floorCount,home)
    }
    if(kind==='twin'&&b.name.startsWith('天府双塔')&&!b.last&&b.active===b.levels){
@@ -96,9 +97,9 @@ const Skyline=(()=>{
      }
      list.push({b,code,a,distance:1180});return
    }
-   if((kind==='gallery'||b.districtShape&&H>=28)&&!b.last&&b.active===b.levels){
+   if((kind==='gallery'||b.districtShape&&(H>=28||b.distantTint))&&!b.last&&b.active===b.levels){
      const a=[];
-     function shape(x,z,w,d,h,r,y=h*.5){box(a,x,y,z,w,h,d,r,0x93aaba)}
+     function shape(x,z,w,d,h,r,y=h*.5){box(a,x,y,z,w,h,d,r,b.distantTint||0x93aaba)}
      if(b.districtShape)b.districtShape(shape,H);
      else{
        // Carry the two crests of the Global Center beyond the facade
@@ -129,7 +130,9 @@ const Skyline=(()=>{
    let skin=b.tex,tint=b.tint||0xffffff;
    if(!skin||!(skinRepeat[skin])){
       let mass=0;
-      for(const o of b.all)if(o.type==='wall')for(const r of o.draw)if(skinRepeat[r.t]){
+      for(const o of b.all)if(o.type==='wall')for(let i=0,n=rowCount(o);i<n;i++){
+       const r=readDraw(o,i);
+       if(!skinRepeat[r.t])continue;
        let area=max(o.w,o.d)*o.h;if(area>mass){mass=area;skin=r.t;tint=r.c}
       }
       if(!skinRepeat[skin])skin=home?412:184;
@@ -149,16 +152,29 @@ const Skyline=(()=>{
  }
  // Former north facades occupied real road centres. The streamed
  // districts now supply the continuing streets and their skyline.
+ function register(b,code){
+   survey(b,code);
+   if(plan[4*code+3]||list[list.length-1]?.code===code){
+     for(const o of b.all)for(let i=0,n=rowCount(o);i<n;i++){
+       const r=readDraw(o,i);
+       if(r.B.plot)r.B.plot[r.k]=code
+     }
+   }
+ }
+ // New lots appended after the initial pass retain their final parcel ID.
+ // Do not resurvey the whole city or reassign a single older facade.
+ function append(b){
+   const code=parcels.length;
+   if(b!==parcels[code-1])return;
+   if(plan.length<4*(code+1)){
+     const next=new Int16Array((code+32)*4);next.set(plan);plan=next
+   }
+   register(b,code);x=1e8;DistrictLight.invalidate()
+ }
  function reset(){
     list.length=0;mesh.count=0;out.fill(0);x=1e8;L=-1;miss=0;
     plan=new Int16Array((parcels.length+1)*4);
-    for(let i=0;i<parcels.length;i++){
-      const b=parcels[i],code=i+1;
-      survey(b,code);
-      if(plan[4*code+3]||list[list.length-1]?.code===code){
-         for(const o of b.all)for(const r of o.draw)if(r.B.plot)r.B.plot[r.k]=code
-      }
-    }
+    for(let i=0;i<parcels.length;i++)register(parcels[i],i+1);
     DistrictLight.reset()
  }
  function follow(){
@@ -189,13 +205,13 @@ const Skyline=(()=>{
      a.clearUpdateRanges();a.addUpdateRange(0,n*a.itemSize);a.needsUpdate=true
    }
  }
- return {reset,follow,out,get plan(){return plan},damage(b){if(b){x=1e8;DistrictLight.invalidate()}},stats:()=>[list.length,mesh.count,miss,out.reduce((a,b)=>a+b,0)]}
+ return {reset,follow,out,get plan(){return plan},damage(b){if(b){x=1e8;DistrictLight.invalidate()}},stats:()=>[list.length,mesh.count,miss,out.reduce((a,b)=>a+b,0)],append}
 })();
 // A slow second shadow cascade uses one occluder per block. A full street render
 // is unnecessary at this resolution. Stagger it independently of the local sun map.
 const DistrictLight=(()=>{
  const side=retryScene?512:isTouch?1024:2048;
- const wide=new T.WebGLRenderTarget(side,side,{minFilter:T.NearestFilter,magFilter:T.NearestFilter});
+ const wide=new T.WebGLRenderTarget(side,side,shadowTarget);
  wide.depthTexture=new T.DepthTexture(side,side,T.UnsignedIntType);
  const space=new T.Scene(),lens=new T.OrthographicCamera(-1280,1280,1280,-1280,1,4641);
  const pieces=new T.InstancedMesh(cube,shadowMat,44000);
@@ -236,6 +252,10 @@ const DistrictLight=(()=>{
       }else shape(b.x,b.z,b.w*.989,b.d*.989,h,b.rot)
     }
     for(let p of live)if(!p.dead&&p.y<18&&p.h>2){
+      if(p.gardenPlot!==undefined&&p.treeTop){
+        const a=p.treeTop;
+        shape(a.x,a.z,a.w*.87,a.d*.87,a.h*.89,p.x*.57,a.y);continue
+      }
       const w=clamp(p.h*.714,2.45,9.56);
       shape(p.x,p.z,w,w*.98,w*.651,p.x*.57,p.y+p.h*.33)
     }
@@ -251,7 +271,8 @@ const DistrictLight=(()=>{
    texM.multiplyMatrices(lens.projectionMatrix,lens.matrixWorldInverse);
    renderer.setRenderTarget(wide);renderer.clear();renderer.render(space,lens)
  }
- return {reset,render,invalidate(){renew=rebuild=true},stats:()=>[frames,pieces.count]}
+ return {reset,render,registerTree(o){live.push(o);renew=rebuild=true},
+   invalidate(){renew=rebuild=true},stats:()=>[frames,pieces.count]}
 })();
 
 // Place broadleaf rows beside the actual banks, separate from the towpaths.
@@ -261,6 +282,7 @@ const Understory=(()=>{
  const tints=[0x477344,0x3e7051,0x557843,0x5b8344,0x477e53,0x688c4b,0x698c40,0x497d52,0x387554,0x729658];
  const paint=(g,x0,z0,x1,z1,far=false)=>{
    for(const b of plots){
+     if(b.streetGarden)continue;
      const {x,z,w,d,rot,co,si}=b;
      if(x<x0-w-d||x>x1+w+d||z<z0-w-d||z>z1+w+d)continue;
      const a=abs(~~(x+z*.175)),path=a%3?'#969684':'#a7a08a';
@@ -357,7 +379,9 @@ const Understory=(()=>{
        }
      }
    }
-   plots=parcels.filter(b=>b.kind==='suburb'||b.kind==='outer');
+   // Keep the perimeter trees in the same order for street repairs. The
+   // paths inside the gardens have their own paving and planting pass.
+   plots=parcels.filter(b=>b.kind==='suburb'||b.kind==='outer'||b.streetGarden);
    treeGrid.clear();
    // Keep trunks and crowns out of elevated roads as well as the surface road mask.
    // A tunnel or a tall bridge can still have a tree above or below it.
@@ -369,7 +393,7 @@ const Understory=(()=>{
         if(Y!==null&&Y>o.y-o.h*.5-.36){setHidden(o);break}
       }
    }
-   for(const b of plots)if(b.kind==='outer'){
+   for(const b of plots)if(b.kind==='outer'||b.streetGarden){
      if((++visit&63)===0)yield;
      region(b.x,b.z,hypot(b.w,b.d)*.5+1.8,o=>{
         if(o.type!=='tree')return;
@@ -383,13 +407,14 @@ const Understory=(()=>{
    for(const b of plots){
       if((++visit&63)===0)yield;
       const seed=~~abs(b.x*100),t=b.tiles;
-      for(let k=0;k<(b.kind==='outer'?2+seed%3:t?4:7);k++){
+      for(let k=0;k<(b.kind==='outer'||b.streetGarden?2+seed%3:t?4:7);k++){
         const v=k%2?1:-1,a=seed+k*7;
         const [x,z]=worldPair(b,(k<2?-.68:k<4?.66:sin(k*39)*.49)*b.w,v*(b.d*.5+(t?5.87:8.399)+cos(a)*1.8));
         if(x>-1762&&x< -1302&&z>-232&&z<200&&inMall(...refPixel(91,x,z)))continue;
         oak(x,z,a,.758+.59*abs(sin(a*3.17)))
       }
    }
+   if(typeof UrbanGreens!=='undefined')UrbanGreens.prune();
    for(const o of parts)if(o.type==='tree'&&!o.dead&&o.y<13){
       if((++visit&255)===0)yield;
       const key=floor(o.x/110)*2048+floor(o.z/110);

@@ -48,7 +48,7 @@
           const lit=r.t===7;
           // Preserve the glass itself but turn off its powered surface.
           const q=base?{...r,m:M().multiplyMatrices(base,r.m),t:lit?6:r.t}:r;
-          SourceCut.row(lit?{...o,fracture:'glass'}:o,q,at,2.6+4.4*t.power,false,!!impact);
+          SourceCut.row(lit?Object.assign(Object.create(o),{fracture:'glass'}):o,q,at,2.6+4.4*t.power,false,!!impact);
           return false
        })
     }finally{seed=old}

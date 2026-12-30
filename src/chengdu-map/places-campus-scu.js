@@ -1,14 +1,19 @@
 // Keep the three campus street networks and shop addresses. The upgraded
 // buildings replace only named survey lots after decoding, leaving the
 // other buildings and the original sequence of fallback lots untouched.
+const retired=[
+ 'l-243.-50.3s','l-239.-56.6b','l-208.-63.4z', // dining hall, arts and arena
+ 'l-220.-63.6p','l-212.-68.1l','l-212.-55.5l' // teaching and laboratory courts
+];
 const parcels=[],walks=[],visibleSites=[],oldKeys=new Set([
  'l9.-317.3p','l8.-317.30', // Mingde Hall, old generic kiosk on its steps
- 'l-17.-345.1m','l-17.-345.05' // Shude Hall and its entrance projection
+ 'l-17.-345.1m','l-17.-345.05', // Shude Hall and its entrance projection
+ ...retired
 ]);
 const {patch,trim,shadeTree,roofShape}=schools;
 const shale=0x485059,verm=0x983e34,paper=0xeae3cf,sand=0xb87260,
       pale=0xc9c2b4,leaf=0x5d8940,iron=0x273441,wood=0x633832;
-function replaced(key,b){return oldKeys.has(key)||!!b&&b.x>-7800&&b.x<460&&b.z< -1450&&b.z> -11200&&mallInteriors.overlap(parcels,b)}
+function replaced(key,b){return oldKeys.has(key)||!!b&&b.x>-8200&&b.x<460&&b.z< -1150&&b.z> -11200&&mallInteriors.overlap(parcels,b)}
 function walkLinks(){return walks}
 function campus(i,name,x,z,w,d,a,h){
  place(i,name,x,z,w,d,a*PI/180,h,355,2080);
@@ -39,7 +44,7 @@ function* sections(){
  yield* westChina();
  yield* jiangan();
  for(const s of visibleSites){
-   if(s.wj?.buildings.length)continue;
+   if(s.wj?.buildings.length||s.ja)continue;
    s.outlines=s.hit.filter(o=>o.parcel&&o.top>2&&o.w*o.d>5&&(o.roof||o.top-o.base>=2.1));
    yield
  }
@@ -54,6 +59,7 @@ function drawMap(g,x,z,rx,rz,alpha,shellTone){
      g.fillRect(-w*.5,-d*.5,w,d);g.restore()
    }
    if(s.wj)wangjiangPark.draw(g,s,ink,shellTone);
+   if(s.ja)jianganPark.draw(g,s,ink,shellTone);
    for(const o of s.tint)ink(o.x,o.z,o.w,o.d,o.a,o.tint);
    for(const o of s.outlines||[])if(!o.parcel.down)ink(o.x,o.z,o.w*2,o.d*2,atan2(o.t,o.c),(!s.bridge&&shellTone)||(o.roof?'#728797':'#afc2c9'));
    if(s.lotus){
@@ -61,7 +67,8 @@ function drawMap(g,x,z,rx,rz,alpha,shellTone){
      g.closePath();g.fillStyle='#3a95af';g.fill()
    }
    if(s.bridge&&!s.plots[0]?.lots[0].down){
-     ink(10,0,410,23,0,'#cdc0ac');ink(10,0,410,4,0,'#77af62')
+     ink(10,0,410,25.22,0,'#cdc0ac');
+     for(const [u,w,d,tint] of s.bridgeBands)ink(u,0,w,d,0,tint)
    }
    g.restore()
  }

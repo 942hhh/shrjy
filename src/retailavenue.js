@@ -1,25 +1,27 @@
 // The architecture belongs to the existing parcels. No replacement
 // billboard silhouettes or floating duplicate towers. See LANDMARKS.md.
+/* @include city/retail-passages.js */
 const RetailAvenue=(()=>{
  const cream=0xe8e2d8,black=0x233039,gold=0xc09156,wood=0xac5728,light=0xffe4a6;
  const signs={
-  629:['D5','天 祥 广 场','#212226','#fff6e8'],
-  630:['D5   天 祥','SHOPPING CENTER','#292322','#fce7c7'],
+  629:g=>RetailCrests.canyon(g,'square'),
+  630:g=>RetailCrests.canyon(g),
   631:['Tims','天 好 咖 啡','#b41820','#fff8e7'],
   632:['李山山茶事','CHENGDU    /    TEA','#eee7db','#314221'],
   633:['奈雪的茶','N A I X U E','#376347','#f3ffed'],
-  634:['天 祥 峡 谷','L1   •   D5   →','#352721','#fff4dd'],
-  635:['保利时光里','P O L Y    T I M E','#582c1e','#fff8cf'],
+  634:g=>RetailCrests.canyon(g,'arrow'),
+  635:g=>RetailCrests.plume(g,true),
   636:['时 光 大 道','NORTH    /    SOUTH','#163f3a','#e2c890'],
-  637:['ISC','蓝 润 置 地 广 场','#212e3e','#fffdf8'],
-  638:['蓝润置地广场','LANRUN   LANDMARK','#1f2836','#fff8db'],
+  637:g=>RetailCrests.glass(g,true),
+  638:g=>RetailCrests.glass(g),
   639:['木屋烧烤','M U W U    B B Q','#241913','#f7b356'],
   640:['好利来','HOLILAND','#abdccf','#213c34'],
   641:['老街称盘','麻辣烫  ·  成都','#a52f1c','#ffe8bd'],
-  642:['保 利','POLY  TIME','#834019','#fff6e4']
+  642:g=>RetailCrests.plume(g)
  };
  function skin(id,g){
    const a=signs[id];if(!a)return false;
+   if(typeof a==='function'){a(g);return true}
    const [text,second,bg,fg]=a;
    g.fillStyle=bg;g.fillRect(0,0,512,512);
    g.fillStyle=fg;g.textBaseline='middle';g.textAlign='center';
@@ -28,9 +30,8 @@ const RetailAvenue=(()=>{
      g.translate(256,y);g.scale(w/g.measureText(t).width,h/84);
      g.fillText(t,0,0);g.restore()
    };
-   const logo=id===629||id===637;
-   line(text,198,logo?397:354,logo?263:201);
-   line(second,409,logo?376:306,logo?57:79);return true
+   line(text,198,354,201);
+   line(second,409,306,79);return true
  }
  function side(b,k){
    const a=k*HPI,c=round(cos(a)),s=round(sin(a)),half=(s?b.d:b.w)*.5,D=(s?b.w:b.d)*.5;
@@ -142,8 +143,7 @@ const RetailAvenue=(()=>{
          if((i+j)%3!==0)f.part(q,x,y+.51,1.627,U*.77,.702,.788,i%2?0x74974c:0x446b36,52)
        }
      }
-     const e=(k===0||k===2)&&j<2||k===1&&j>=2;
-     if(e){
+     if(b.shopDoors.includes(k)){
        f.sign(0,3.32,2.63,min(14.2,1.42*f.half),1.612,635);
        const portal=f.make('trim',0,4.56,1.7,14.3,.36,3.946,wood,51);
        f.part(portal,0,4.398,3.62,14.27,.069,.127,light,7);

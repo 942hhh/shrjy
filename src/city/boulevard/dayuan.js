@@ -32,11 +32,38 @@ function bigSource(){
  for(const q of [[875,387,877,433,6.824,1.06,4],[874,483,869,514,6.651,1.12,6],[730,532,797,538,8.683,.89,1],[659,527,685,528,7.663,.732,9],[683,397,685,443,7.215,.987,9]])stripTrees(35,...q)
 }
 // Thin exterior planter runs double as public bench edging.
-function rowBed(id,x,z,X,Z,scale=1,floral=0){
+function rowBed(id,x,z,X,Z,scale=1,floral=0,crossing=null){
  const A=gp(id,x,z),B=gp(id,X,Z),L=hypot(A[0]-B[0],A[1]-B[1]);
  const a=atan2(A[1]-B[1],B[0]-A[0]),N=max(1,round(L/7.8));
  for(let i=0;i<N;i++){
-   const t=(i+.5)/N,x=mix(A[0],B[0],t),z=mix(A[1],B[1],t),w=L/N-.117,dep=1.16*scale;
+   const t=(i+.5)/N,x=mix(A[0],B[0],t),z=mix(A[1],B[1],t),span=L/N-.117,dep=1.16*scale;
+   // A street prop's original centre and first grid bucket identify it in
+   // a repair packet. Keep both, even where the paving crosses a planter.
+   const distance=crossing===null?Infinity:abs(t*L-crossing);
+   if(distance<span*.5){
+     const q=piece(null,'bench',x,.068,z,span,.136,dep,0xc8b9a5,48,0,a,2,1,1,street);
+     // Use the normal step clearance for these paving stones even after
+     // the street furniture pass has classified the old bench address.
+     q.ow=span;q.od=dep;q.oc=cos(a);q.os=sin(a);q.multi=true;
+     for(const s of [-1,1])form(q,x+s*q.os*dep*.407,.145,z+s*q.oc*dep*.407,
+       span,.018,.084,0x935733,51,a,0,0,3,1,1,street);
+     for(let j=-2;j<=2;j++){
+       const u=span*j/5;
+       form(q,x+u*q.oc,.145,z-u*q.os,.109,.018,dep*.61,0x9b8c7b,48,a,0,0,1,1,1,street)
+     }
+     continue
+   }
+   const w=min(span,2*max(.64,distance-3.36));
+   if(w<span){
+     const c=abs(cos(a)),s=abs(sin(a));
+     const q=anchor(null,'bench',x,.22,z,c*span+s*dep,.44,c*dep+s*span,0x959b95);
+     q.ow=w;q.od=dep;q.oc=cos(a);q.os=sin(a);q.multi=true;
+     form(q,x,.22,z,w,.44,dep,0x959b95,48,a,0,0,2,1,1,street);
+     form(q,x,.456,z,w+.022,.104,dep+.127,0xdad6c7,48,a,0,0,3,1,.97,street);
+     for(let j=-2;j<=2;j++)form(q,x+j*q.os*.252,.55,z+j*q.oc*.252,
+       w-.127,.091,.217,0xa26b49,51,a,0,0,3,1,1,street);
+     continue
+   }
    const q=piece(null,'bench',x,.22,z,w,.44,dep,0x959b95,48,0,a,2,1,1,street);
    form(q,x,.456,z,w+.022,.104,dep+.127,0xdad6c7,48,a,0,0,3,1,.97,street);
    if((i+3)%5!==0){

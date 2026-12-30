@@ -323,6 +323,14 @@ const StreetHud=(()=>{
        }
        y=max(h+5,y)
      }
+     // A downward view of the Jinsha disc can place Reread behind the
+     // result. Allow for the toast's 9 px entrance, clear the thumb controls.
+     if(main&&stop?.kind==='shuTrail'&&$('onToasts')?.childElementCount){
+       const box=$('onToasts'),tip=box.lastElementChild;
+       const shift=tip.dataset.kind==='shuTrail'?max(0,tip.offsetTop+tip.offsetHeight-box.offsetHeight):0;
+       const below=ceil(H*.4)+shift+h+12;
+       if(y<below){y=below;if(touchUI)x=round(W*.5)}
+     }
      y=round(clamp(y,min(H-8,h+9),H-8))
    }
    const position='translate('+x+'px,'+y+'px) translate(-50%,-100%)';

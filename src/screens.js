@@ -52,6 +52,7 @@ function openMenu(tab='main',focus=''){
  if(!guard)return;
  if(Online.arena&&Online.active&&!['main','controls','settings'].includes(tab))tab='main';
  if(tab==='travel')return openAtlas();
+ if(tab==='settings'&&guard.awaitStart&&Online.hosted)return openPhoneSettings(true,focus);
  if(tab==='settings'&&!guard.awaitStart&&!Online.arena&&!race&&!Subway.active()&&(Online.me||Online.solo)?.hp&&
     (Online.active||!director&&!viewer&&!RiverSport.active()&&!Takeover.active())){
    return openPhoneSettings(true,focus)
@@ -156,7 +157,7 @@ $('sheet').addEventListener('click',e=>{
  }
  const button=e.target.closest('[data-go]');if(!button||button.disabled)return;
  const action=button.dataset.go,i=Number(action.slice(-1));
- if(Online.arena&&Online.active&&!['resume','disconnect','page-main','page-controls','page-settings','cam','quality','renderScale','antiAlias','sound','rain','aids','unlocked'].includes(action))return;
+ if(Online.arena&&Online.active&&!['resume','disconnect','page-main','page-controls','page-settings','cam','lite','loadDistance','quality','renderScale','antiAlias','sound','rain','aids','unlocked'].includes(action))return;
  bootSound();sfx('click');
  if(cursorPanel){
    hideCursorPanel();
@@ -212,7 +213,7 @@ $('sheet').addEventListener('click',e=>{
    if(guard.awaitStart){setSoloBoost(!soloBoostEnabled());openMenu('settings',action)}
    else {if(gate==='phone')Online.close();toggleRampage()}
  }
- else if(action==='quality'||action==='renderScale'||action==='antiAlias')changePicture(action)
+ else if(action==='lite'||action==='loadDistance'||action==='quality'||action==='renderScale'||action==='antiAlias')changePicture(action)
  else if(action.startsWith('move')){if(i===3)openFleet();else if(playing(guard)&&!guard.rushMode&&guard.tripCD>0&&$('jumpNote'))$('jumpNote').textContent='再游玩 '+ceil(guard.tripCD)+' 秒即可传送';else{resumeGame();movePoint(i)}}
  else if(action==='quit'||action==='restart')askScreen(action);
  else setMode(action)

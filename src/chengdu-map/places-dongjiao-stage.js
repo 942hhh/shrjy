@@ -24,7 +24,7 @@ function stage(){
      sheet.line(j*.55,.079,.361,1.49,h,tint,light);
      sheet.line(j*.55,.083,.361,1.49+h+.19,.15,lemon,whiteLight)
    }
-   sheet.name('成 都 舞 台',0,.122,9.23,14.65,3.04,cream);
+   discPrint(sheet,0,.122,9.23,2.384,teal,iron);
    for(const s of [-1,1]){
      const edge=z+s*14.5;
      for(const u of [-5.4,4.8]){
@@ -72,7 +72,9 @@ function stage(){
      block(x+f*4.83,z,.32,17.36,6.68,11.97,iron);
      const v=z+f*9.18;
      box(x,v,10.03,.53,5.49,7.34,iron);
-     sign('东 郊 记 忆',x,6.445,v+f*.277,8.72,1.44,cream,f>0?0:PI);
+     const F=facade(x,v,0,0,f>0?0:2);
+     stencil(F,0,.298,6.445,8.72,1.44,cream,1);
+     fine(()=>{for(const i of [-1,1])cascade(F,i*3.56,.382,11.92,2.51,0xce4d76)});
      box(x,v+f*.28,10.02,.08,5.48,5.57,warm,light);
      for(let j=-2;j<=2;j++)box(x+2*j,v,.13,.29,7.34,12,iron);
      for(const s of [-1,1])block(x+s*4.62,z+f*8,.5,.5,.06,6.38,iron)

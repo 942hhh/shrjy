@@ -14,11 +14,12 @@
  // native zoom gestures. Never delay or replay a game button's click.
  const appleTouch=ipad||/iPhone|iPod|iPad/i.test(ua);
  window.parkAppleMobile=appleTouch;
+ // The packaged game has no web loader. Share the same policy here and
+ // keep the choice on this device, independent of the player and cloud save.
+ const capacity=Number(navigator.deviceMemory)||0;
+ window.parkMemorySaver=small&&(capacity>0?capacity<=4:!appleTouch);
+ window.parkRetryScene=appleTouch&&window.parkMemorySaver;
  if(appleTouch){
-   // The offline build has no hosted loader. Start both paths on the
-   // smaller scene even when a browser supplies a device memory hint.
-   window.parkMemorySaver=true;
-   window.parkRetryScene=true;
    const root=document.documentElement,vv=window.visualViewport;
    const enlarged=()=>vv?.scale>1.015;
    const listen=(type,fn)=>addEventListener(type,fn,{capture:true,passive:false});
@@ -80,6 +81,8 @@
   '可用内存不足，请换用内存较大的设备。':'Low memory. Try a device with more memory.',
   '无法启动 WebGL 2。请在 Edge 设置的「系统和性能」中检查图形加速，重启 Edge 后重试。':'WebGL 2 is unavailable. Check graphics acceleration in Edge Settings → System and performance, then restart Edge.',
   '无法启动 WebGL 2。请检查浏览器的图形加速设置，重启浏览器后重试。':'WebGL 2 is unavailable. Check graphics acceleration in your browser and restart it.',
+  '当前窗口暂时无法使用 3D。请稍后重试，或关闭游戏后重新打开。':'3D is temporarily unavailable in this window. Try again later or close and reopen the game.',
+  '正在恢复街区画面':'Restoring the street view',
   '图形连接已中断，请关闭占用显卡的其他页面后重新加载。':'Graphics context lost. Close other graphics-intensive tabs and reload.',
   '街区启动中断，请重新加载。':'Startup interrupted. Please reload.'
  };
@@ -295,7 +298,10 @@
    document.getElementById('splash').hidden=false;
    document.body.classList.remove('inTransit','streetLoading');document.getElementById('splash').dataset.stage='error';
    window.parkStartIssue={code};
-   if(code==='webgl2')t=/Edg\//.test(ua)?
+   if(code==='webgl2'&&window.parkDesktop&&t==='blocked'){
+     window.parkStartIssue.blocked=true;
+     t='当前窗口暂时无法使用 3D。请稍后重试，或关闭游戏后重新打开。'
+   }else if(code==='webgl2')t=/Edg\//.test(ua)?
      '无法启动 WebGL 2。请在 Edge 设置的「系统和性能」中检查图形加速，重启 Edge 后重试。':
      '无法启动 WebGL 2。请检查浏览器的图形加速设置，重启浏览器后重试。';
    if(code==='context-lost')t='图形连接已中断，请关闭占用显卡的其他页面后重新加载。';

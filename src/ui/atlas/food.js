@@ -139,5 +139,51 @@ const AtlasFood=(()=>{
        text('入座后挪盖喝茶','Take a seat and tip the lid to drink'),()=>mobile(o))
    }
  }
- return {mount,matches}
+ // Let the list and its controls paint before the first long city route.
+ // Replacing a preview keeps useful index work. Closing the map releases
+ // a partial index and leaves an already usable one intact.
+ function preview(){
+   const budget={until:0,cancel:null,branch:null};
+   let pending=null;
+   function cancel(discard=true){
+     budget.branch=null;
+     if(pending){
+       cancelAnimationFrame(pending.frame);
+       pending.close?.();
+       if(pending.timer!=null)clearTimeout(pending.timer);
+       pending=null
+     }
+     if(discard&&budget.cancel){budget.cancel();budget.cancel=null}
+   }
+   function route(read,ready){
+     cancel(false);
+     budget.until=0;
+     const result=read(budget);
+     if(result!==undefined){cancel();return result}
+     const job=pending={};
+     // Yield to input and painting between batches without the accumulated
+     // minimum delay of nested timers. No port is opened for a short trip.
+     const pipe=typeof MessageChannel==='function'?new MessageChannel():null;
+     if(pipe){
+       pipe.port1.onmessage=advance;
+       job.close=()=>{pipe.port1.close();pipe.port2.close()}
+     }
+     function resume(){
+       if(pipe)pipe.port2.postMessage(0);
+       else job.timer=setTimeout(advance,0)
+     }
+     function advance(){
+       if(pending!==job)return;
+       budget.until=performance.now()+5;
+       const plan=read(budget);
+       if(plan===undefined){resume();return}
+       cancel();ready(plan)
+     }
+     job.frame=requestAnimationFrame(()=>{
+       if(pending===job)resume()
+     })
+   }
+   return {route,cancel,get pending(){return pending?budget:null}}
+ }
+ return {mount,matches,preview}
 })();

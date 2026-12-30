@@ -40,6 +40,13 @@ const AtlasQuays=(()=>{
        ['找岸边的方格旗选漂具 · 稳住重心再冲刺','Pick a float by the checkered flag · Balance before sprinting'],
        ['漂流赛','锦江漂流','塑料板凳','带薪摸鱼凳','Rose 门板','洗脚盆','老门板','板凳漂流赛','漂流'+area,area+'漂流','river drift','stool drift'],'other',-.24)
    }
+   if(typeof RiverLamp!=='undefined'){
+     const l=RiverLamp.site;
+     place(l.pin,l,l.x+1.76*sin(l.a),l.z+1.76*cos(l.a),
+       ['府南河轶闻 · 雾中旧灯','Funan River · Lost Reel'],
+       ['九眼桥边找旧放映机，沿河点亮五段旧影 · 免费','Find the projector on Jiuyan quay. Light up five lost scenes · Free'],
+       ['轶闻','府南河','雾中旧灯','九眼桥轶闻','旧放映机','老灯片','Funan','Lost Reel','projector'],'other',-.18)
+   }
    const angle=.39;
    if(Online.solo&&!Online.active&&typeof Regatta!=='undefined'&&Regatta.practice){
      const q=Regatta.practice.origin;

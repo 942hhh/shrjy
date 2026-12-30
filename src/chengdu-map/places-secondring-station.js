@@ -2,10 +2,13 @@
  // timetable or commuter service implied by the decorative rail fan.
  function* chengduStation(){
    zone(95,'成都站 · 火车北站（改造方案）',-204,-17233,693,311,.014,48,672,3500);
-   entry('火车北站','成都站改造方案展示。穿过南门，走两侧楼梯上高架候车厅，可步行到东西屋顶花园。',
-     0,139,[82,316,281,0,17,0,58],.175,['成都站','火车北站','成都火车北站','Chengdu Railway Station']);
-   pad(0,0,178,302,0xc1beb4);
-   pad(0,0,669,124,0x696960);
+   // Start on the west paving diamond, in range of the ground-level ring road.
+   // Face the open aisle inside the entrance so walking straight clears both piers.
+   entry('火车北站','沿双侧楼梯进高架候车厅，从侧门逛屋顶花园，也可循中庭楼梯下到站台。',
+     -14.5,196,[82,316,281,0,17,0,58],.175,['成都站','火车北站','成都火车北站','Chengdu Railway Station'],
+     {y:.036,yaw:Math.atan2(14.5,196-83)});
+   model.paved=true;
+   stationForecourt();
    for(const side of [-1,1]){
      for(let k=-1;k<=1;k+=2){
        lineTrees(k*61,side*126,k*61,side*150,4,8.91);
@@ -31,13 +34,14 @@
      for(const q of [-1,1])patch(0,z+q*2.45,448,.23,.731,0xdebd67)
    }
    section(()=>{
-     // Main floor spans the platforms. Wide stair openings at either end.
-     block(0,0,149,174.4,9.92,10.8,0xccccbe,paver);
+     // Cut the two platform stairwells out of the suspended waiting floor.
+     stationDeck();
      for(const q of [-1,1]){
        const a=q>0?0:PI;
-       block(0,74.6*q,151,.49,0,10.19,0x345269,mirrorGlass);
+       frontDoor(0,74.6*q,151,10.19,a,8.84,0x345269);
        for(const k of [-1,1])block(47.36*k,q*66.76,2.2,2.2,.71,10,silver);
        frontDoor(0,115*q,105,9.68,a,13.6,0x65828e);
+       stationPortico(q);
        for(const k of [-1,1]){
          const u=15*k;
          stair(u,q*98.94,9.8,54,0,.2,.435,a);
@@ -57,10 +61,14 @@
        block(0,q*112.9,112.5,11.46,9.59,10.18,0xb5bfc7);
        block(0,q*98.65,14.96,22.14,9.87,10.8,pale,paver);
        for(const k of [-1,1])block(k*39.42,q*98.65,39,22.14,9.87,10.8,pale,paver);
+       for(const k of [-1,1])for(const u of [7.36,20.07]){
+         block(k*u,q*98.56,.17,21.94,10.8,11.93,0x7a8a8d,mirrorGlass);
+         box(k*u,q*98.56,.21,22.01,11.93,12.02,silver)
+       }
        block(0,q*111.39,106,5.64,10.18,10.8,0xd6d4c5,paver);
        block(0,q*113.9,106,.36,10.8,11.99,0x7a8a8d,mirrorGlass);
        frontDoor(0,q*108.5,106,35,a,22.6,0x537082,10.8);
-       screen('成都站',0,25.31,q*109.32,22.18,5.53,a,0xe4e5e4,0xc33026);
+       stationLattice(q);
        for(const k of [-1,1])for(let i=0;i<3;i++){
          const x=k*(14+16*i);
          block(x,109*q,.9,.95,10.8,17.61,silver);
@@ -98,15 +106,12 @@
        }
      }
      for(const q of [-1,1]){
-       // Signage faces arriving passengers. Leave the hall axis and
-       // both side passages free of the benches and glazed barriers.
-       const a=q>0?0:PI;
-       screen('候车厅',0,7.17,115.48*q,9.8,1.96,a,0x153551);
-       screen('屋顶花园',0,17.41,46*q,15.94,2.57,a,0x193f43);
+       box(0,75.47*q,130.5,.64,34.15,34.51,silver);
+       railBoard(0,75.47*q,18.87,17.1,3.11,34.42);
+       railBoard(0,96*q,6.31,9.43,1.81,9.88);
        for(const k of [-1,1]){
-         const u=k*8.26;
-         rod([u,18.98,46*q],[u,36.84,46*q],.091,basalt);
-         patch(k*11.5,q*43,1.05,82.7,10.819,0xb3a18a);
+         railGates(k*7.34,q*90,.045,4);
+         patch(k*7.74,q*43,1.05,82.7,10.819,0xb3a18a);
          patch(k*38.6,q*36,51.3,.48,10.829,0xdebc72);
          for(const x of [12,24,36]){
            block(k*x,79.21*q,8.35,2.79,0,3.43,0x4e6676,mirrorGlass);
@@ -134,7 +139,8 @@
          block(x,z+s*1.31,8.9,.14,.46,.97,0x8e7562)
        }
      }
-     stationRoof()
+     stationRoof();
+     stationLanterns()
    });
    yield;
    for(const k of [-1,1]){section(()=>stationGarden(k));yield}
@@ -192,20 +198,23 @@
    for(let j=-5;j<=5;j++)fine(()=>patch(k*84.6,14*j,.24,7.33,H+.041,pale));
    for(const q of [-1,1]){
      block(k*87,q*36,45,12.87,H,H+.13,0xbdbaae,paver);
-     for(const s of [-1,1])block(k*87,q*36+s*6.29,45,.2,H+.12,H+1.19,0x6b838d,mirrorGlass);
-     block(108*k,56*q,17.2,13.87,H,18.1,0x66848c,office);
-     block(173*k,56*q,70,13.87,H,16.84,0xc6b698,lattice);
-     block(173*k,56*q,70.6,14.43,16.84,17.56,0x8eae51,grass);
+     for(const s of [-1,1])block(k*80.8,q*36+s*6.29,32.6,.2,H+.12,H+1.19,0x6b838d,mirrorGlass);
+     stationGardenRoom(108*k,56*q,17.2,18.1,H,0x66848c);
+     stationGardenRoom(173*k,56*q,70,16.84,H,0x537581);
      block(161*k,77*q,126,.32,H,H+1.22,ice,mirrorGlass);
+     block(k*85,86.67*q,21.95,.32,H,H+1.22,silver,bronze);
      for(let j=0;j<3;j++){
        const u=135+j*28,z=q*(22.3+(j%2)*8.14);
-       block(u*k,z,20.61,17.1,H,H+.21,0x7da054,grass,0.27*q);
-       for(let l=-1;l<=1;l+=2){
-         const v=(u+l*5.8)*k;
-         block(v,z,.58,.58,H+.21,H+3.66,0x67533d);
-         drum(v,z,H+2,H+5.83,2.85,1.4,l>0?0x537f45:0x6f9346,0,6)
-       }
+       stationPlanting(k,u,z,q,j,H)
      }
+     for(const u of [120.54,148.8,177.1,204.4]){
+       const x=k*u,z=q*13;
+       block(x,z,.23,.23,H,H+3.83,0x42484c);
+       box(x,z,.49,.49,H+3.83,H+4.47,0xffde95,whiteLight);
+       box(x,z,.68,.68,H+4.47,H+4.58,0x394b48)
+     }
+     patch(k*162,9*q,81,.51,H+.02,0xb19670);
+     patch(k*162,1.38*q,81,.24,H+.02,0xe2d8be)
    }
    for(const u of [99,157,209]){
      for(const j of [-4,-2,0,2,4])
@@ -231,15 +240,7 @@
      }
    }
    block(k*224,0,.39,154,H,H+1.22,silver,bronze);
-   block(k*108.53,0,21.14,53,H,22.8,0x607e89,mirrorGlass);
-   block(k*108.53,0,21.52,54.73,22.8,23.15,pale);
-   for(let j=-4;j<=4;j++)box(k*108.53,j*5.7,15.8,5.32,23.15,23.42,0x63829c,office);
-   fine(()=>{
-     for(let j=-7;j<=7;j++){
-       box(k*110,j*3.42,19,.22,H,22.8,silver);
-       if(j%2)box(k*110,j*3.42,19.28,.09,H+1.32,22.8,lamp,light)
-     }
-   })
+   stationPavilion(k,H)
  }
 
  // Mirrored corners wrap onto the north and south elevations. The two
@@ -331,7 +332,7 @@
        }
      }
      const a=PI;
-     screen('环贸 ICD',x,9,z-D/2-1.42,17.7,3.74,a,0x464646,0xffb062);
+     screen('~waves',x,9,z-D/2-1.42,17.7,3.74,a,0x464646,0xffb062);
      for(const q of [-1,1]){
        block(x+19*q,z-D/2-1.15,15.5,.82,6.19,22.86,0x943626);
        fine(()=>{

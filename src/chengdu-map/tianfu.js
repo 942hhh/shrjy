@@ -2,6 +2,7 @@
  // also used by traffic handoff. Adjust the profile before the survey,
  // so tyre support, kerbs, both maps and road paint see the same width.
  function tianfuProfile(r){
+   if(r.id>=63114&&r.id<=63117)return SouthAvenues.bridge(r);
    // Both southbound halves had the *combined* lane count. Preserve the
    // broad original deck at both historic junctions for lateral joins.
    if((r.id===15908||r.id===17000)&&r.oneway&&r.lanes===8)return {...r,lanes:4};
@@ -29,6 +30,51 @@
    return lanes.every(p=>p&&abs(p.h)<.045)&&x>lanes[0].l-3.6&&x<lanes[3].r+3.6
  }
  const tianfuRange=z=>z>=-12760&&z< -4880||z>=1880&&z<16056;
+ // The two main carriageways and the two access roads have horizontal
+ // mitres at the old city's north cut. Other sections keep their usual
+ // half-open station intervals and conservative clearance.
+ function tianfuHead(s){
+   return !!s.taper&&(s.a[1]===north||s.b[1]===north)&&
+     (s.r.id===14865||s.r.id===14866||s.r.id===14869||s.r.id===14870)
+ }
+ // The raised lane ends 56 mm above the old canvas. Close its end on
+ // that exact plane, without extending the drivable edge or painting a
+ // second sheet over the old road. Keep a single cut face at all LODs.
+ function tianfuEnd(g,s){
+   const u=s.a[1]===north?0:s.len,w=s.half;
+   g.quad(strip(s,u,-w,0),strip(s,u,w,0),strip(s,u,w,.056),strip(s,u,-w,.056),0x555e61,-.25)
+ }
+ // At the old boulevard the tactile strip is 4.82 m behind the outer
+ // traffic edge. Ease the walk around the existing row of shade trees.
+ // The last few metres return to the clipped pavement at the crossing.
+ const tianfuApron=t=>3.33+3.08*clamp(1-t/23)-1.41*clamp((t-119)/12);
+ function tianfuVerge(g,s,first){
+   const fromSouth=s.a[1]===north,rim=s.half+(s.walkWidth??1.92);
+   // The adjacent strip is already clipped against the intersection.
+   // Retint its outer half in place, leaving the inner footway alone.
+   for(let i=first;i<g.xyz.length/3;i++){
+     if(across(s,g.xyz[3*i],g.xyz[3*i+2])>0)g.attr[4*i+2]=0x828b85
+   }
+   function section(t){
+     const u=fromSouth?t:s.len-t;
+     const [x,y,z]=strip(s,u,rim,.029),sign=fromSouth?1:-1;
+     const d=(rim-s.half)*widthAt(s,u)/s.half,walk=tianfuApron(t);
+     const end=clamp((131-t)/12);
+     const extent=max(.001,walk-d),kerb=min(extent*.32,.21);
+     const band=min(.225,extent*.15),guide=extent*.635;
+     return [0,min(extent*.33,2.73-d),min(extent*.33,2.73-d)+kerb,
+       guide,guide+band,extent,extent+end*3.26].map(a=>[x+sign*a,y,z])
+   }
+   // Every colour meets the next at one shared edge. No stripe is a
+   // second face on the existing walkway or its asphalt neighbour.
+   const colours=[0x828b85,0xd1d3bd,0xbab9a7,0xd4bd76,0xbab9a7,0x719748];
+   let a=section(0);
+   for(const t of [23,71,119,131]){
+     const b=section(t);
+     for(let i=0;i<colours.length;i++)g.quad(a[i],b[i],b[i+1],a[i+1],colours[i]);
+     a=b
+   }
+ }
  // The surface boulevard through Huayang is coded as a trunk road.
  // Keep that grade for driving and navigation, but allow its actual
  // intersections to use the ordinary crossing and red-light solver.
@@ -52,15 +98,16 @@
      prev=q;
      for(const s of q.ways){
        const r=s.r;
+       const terminal=z===north&&tianfuHead(s);
        if(s.k>4||r.link||r.traced||!r.oneway||abs(s.si)<.926||
-          z<min(s.a[1],s.b[1])||z>=max(s.a[1],s.b[1]))continue;
+          z<min(s.a[1],s.b[1])||!terminal&&z>=max(s.a[1],s.b[1]))continue;
        if(!boulevard(r.name)&&r.name!=='天府大道辅道')continue;
        const u=(z-s.a[1])/s.si,xc=s.a[0]+s.co*u;
        if(abs(xc-axis)>56)continue;
        const service=s.k>2,i=s.si>0?(service?0:1):(service?3:2);
        const ideal=axis+(s.si>0?-1:1)*(service?30:10),err=abs(xc-ideal);
        if(row[i]&&row[i].err<=err)continue;
-       const w=widthAt(s,u)/abs(s.si);
+       const w=widthAt(s,u)/(terminal?1:abs(s.si));
        row[i]={l:xc-w,r:xc+w,h:s.y+s.dy*(u/s.len),err}
      }
    }
@@ -69,7 +116,7 @@
  // Reject the entire narrow strip at pedestrian crossings, slip lanes,
  // intersections and shallow slopes. Project both axes of the swept
  // footprint, including the change of transverse position between ends.
- function tianfuClear(q,x,z,dx,w,line){
+ function tianfuClear(q,x,z,dx,w,line,taper=false){
    const free=b=>{
      if(max(b.y,b.y+b.dy)<-5.7||min(b.y,b.y+b.dy)>2.25)return true;
      const main=!b.r.link&&(boulevard(b.r.name)||b.r.name==='天府大道辅道')&&abs(b.si)>.93;
@@ -78,6 +125,9 @@
      const u=along(b,x,z),m=abs(b.co*dx+b.si*4)+abs(b.co)*w+edge;
      if(u< -m||u>b.len+m)return true;
      const d=abs(across(b,x,z)),n=abs(b.si*dx-b.co*4)+abs(b.si)*w+edge;
+     // Only the range of the taper under this 8 m planter matters. A
+     // wider lane at the next junction used to cut out the whole row.
+     if(taper&&tianfuHead(b))return d>n+max(widthAt(b,u-m),widthAt(b,u+m));
      return d>n+(b.taper?max(...b.taper):b.half)
    };
    return q&&q.ways.every(free)&&q.water.every(free)
@@ -108,8 +158,10 @@
          const line=i===1&&max(l,r,s)<1.29&&min(l,r,s)>-4.5;
          if(!line&&min(l,r,s)<1.24)continue;
          const w=line?.18:max(l,r,s)*.5-.32,slot=fine.get(cell(x,z));
-         if(!tianfuClear(slot,x,z,dx,w,line)||!CDTerrain.plain(x,z)||water(x,z))continue;
-         rows.push({i,x,z,dx,a:line?.18:l*.5-.32,b:line?.18:r*.5-.32,line})
+         const existing=z!==north-4&&tianfuClear(slot,x,z,dx,w,line);
+         if(!existing&&!(z>north-136&&z<north&&tianfuClear(slot,x,z,dx,w,line,true)))continue;
+         if(!CDTerrain.plain(x,z)||water(x,z))continue;
+         rows.push({i,x,z,dx,a:line?.18:l*.5-.32,b:line?.18:r*.5-.32,line,inset:!existing})
        }
        // Street trees along the shoulders of the local access roads.
        for(const side of [-1,1]){
@@ -163,6 +215,7 @@
    const kerb=old?0xb5afa2:0xd6cfb7;
    const top=near?.147:.121;
    ribbon(-1,1,top,grass);
+   if(z===north-4)g.quad(p(1,0,-1),p(1,0,1),p(1,top,1),p(1,top,-1),grass);
    if(near)for(const k of [-1,1]){
      const h=k*(1-.18/gap);
      ribbon(k,h,.178,kerb);
@@ -192,6 +245,7 @@
      const span=near?.63:.87,y=near?h+.105:h;
      g.quad(at(n,-span,y),at(u,-span,y),at(u,span,y),at(n,span,y),topColour,-20)
    }
+   if(z===north-4)g.quad(at(count,-1,top),at(count,1,top),at(count,.87,h),at(count,-.87,h),shade,-20);
    // Vehicles brush through the foliage. Walkers use the clear strips
    // above, as hedgeBed also covers non-solid, destructible greenery.
    const hedge=CityProps.tag(g,start,'hedge',x,top,z,2*width,h+.09-top,shade);
@@ -242,6 +296,7 @@
  }
  function tianfuStreet(g,t,level){
    tianfuYard(g,t,level);
+   if(level>=2)SouthAvenues.street(g,t,level);
    if(level<2||t.z< -13000||t.z>16300||t.z> -4650&&t.z<1650||
       abs(t.x-tianfuX(t.z))>tileSpan*.5+69)return;
    const near=level===3;
@@ -249,7 +304,9 @@
      if(floor(r.x/tileSpan)!==t.i)continue;
      if(r.walk){tianfuWalk(g,r,near);continue}
      if(r.i<3)tianfuIsland(g,r,near);
-     if(!r.line)tianfuTree(g,r,near)
+     // Infill keeps the original solid tree and lamp positions. The low
+     // hedge is destructible foliage and creates no new contact bodies.
+     if(!r.line&&!r.inset)tianfuTree(g,r,near)
    }
  }
  // Decks stay physically separate. Small planted troughs are supported
@@ -257,7 +314,7 @@
  // over the void or extending a wall through an exit.
  function tianfuTrough(g,s,lod,side,start,end,lo,hi){
    if(side!==-1||s.r.link||!s.r.oneway||s.k>2||!boulevard(s.r.name)||
-      !tianfuRange(s.z)||abs(s.si)<.94||min(lo,hi)<1||end-start<2)return;
+      !(tianfuRange(s.z)||SouthAvenues.south(s.z))||abs(s.si)<.94||min(lo,hi)<1||end-start<2)return;
    const w=-s.half;
    for(const u of [start,(start+end)*.5,end]){
      const p=strip(s,u,w-.67,mix(lo,hi,(u-start)/(end-start)));
@@ -279,12 +336,15 @@
  // Petal street lighting uses the same shaft, lamp address, and head for
  // game lighting as the original pole. The light can still be knocked out.
  function tianfuLamp(g,s,pos,arm,high,a){
-   if(!tianfuRange(pos[2])||s.k>2||!s.r.oneway||!boulevard(s.r.name)||
+   if(SouthAvenues.lamp(g,s,pos,arm,high,a))return true;
+   if(!(tianfuRange(pos[2])||SouthAvenues.south(pos[2]))||s.k>2||!s.r.oneway||!boulevard(s.r.name)||
       abs(s.si)<.94||pos[1]>.37)return false;
    const [x,y,z]=pos,first=g.index.length,old=z< -7440;
-   const post=old?0x444b47:0xd5d4c9,metal=old?0xcbb68c:0xdedcc7;
+   const join=tianfuHead(s),brass=join&&z>north-76;
+   const post=brass?0x897658:join?0xb2a383:old?0x444b47:0xd5d4c9;
+   const metal=brass?0xc6aa78:old?0xcbb68c:0xdedcc7;
    box(g,x,y,z,.172,high,.172,a,post);
-   box(g,x,y,z,.31,1.32,.31,a,old?0x394045:0x4d6354);
+   box(g,x,y,z,.31,1.32,.31,a,brass?0x66543d:old?0x394045:0x4d6354);
    box(g,x,y+1.23,z,.32,.09,.32,a,0xe2b764);
    const Y=y+high-.38;
    const petal=(cx,cz,dx,dz,span)=>{
@@ -296,7 +356,8 @@
      g.quad(joint,A,tip,B,0xffe1a3,-3);
      const crown=p(.66*span,.31);
      g.triangle(A,joint,crown,metal);g.triangle(joint,B,crown,metal);
-     g.triangle(A,crown,tip,metal);g.triangle(B,tip,crown,metal)
+     g.triangle(A,crown,tip,metal);g.triangle(B,tip,crown,metal);
+     if(join)box(g,tip[0],tip[1]-.084,tip[2],.244,.32,.244,a,0xffedc7,-3)
    };
    petal(x,z,s.si,-s.co,3.06);
    petal(x,z,-s.si,s.co,old?1.51:1.93);
@@ -305,6 +366,7 @@
      petal(x,z,-s.co,-s.si,1.58)
    }
    box(g,x,Y-.72,z,.28,.99,.28,a,0xffedc7,-3);
+   if(join)box(g,x,Y+.08,z,.26,.55,.26,a,0xffe7ab,-3);
    const head=[x+1.98*s.si,Y-.04,z-1.98*s.co];
    const over=CityProps.body(arm[0],Y-.08,arm[2],1.18,1.17,4.5,metal,-a);
    CityProps.tag(g,first,'lamp',x,y,z,.18,high,post,over).head=head;

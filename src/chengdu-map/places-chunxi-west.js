@@ -58,10 +58,10 @@
      f.wall(0,.52,37,.6,11.6,23.65,0xba9f81,bronze);
      f.wall(0,.86,36.42,.2,11.93,23.32,0xf4ddbb);
      f.wall(-11.26,1.04,6.69,.31,13.65,21.75,wine,bronze);
-     f.type('W',-11.26,17.81,1.29,5.09,4.73,cream);
-     f.type('王府井百货',3.94,19.48,1.08,21.77,4.32,wine);
-     f.type('Wangfujing',.55,15.26,1.09,14.7,2.39,wine);
-     f.type('王府井电影城',-35.53,h+1.34,1.28,15.3,2.12,wine);
+     f.type('~petals',-11.26,17.81,1.29,5.09,4.73,cream);
+     f.type('~arcade',3.94,19.48,1.08,21.77,4.32,wine);
+     f.type('~lozenge',.55,15.26,1.09,14.7,2.39,wine);
+     f.type('~star',-35.53,h+1.34,1.28,15.3,2.12,wine);
      f.wall(0,.35,10,.73,5.2,10.46,0x4a3329,bronze);
      // The return at the east end is a convex lightbox. Keep the
      // ground-level corner clear under the cladding.
@@ -111,7 +111,7 @@
      for(let i=-3;i<=3;i++)if(i)f.wall(i*6.94,.58,.81,1.12,.02,h+.3,cream,0,true);
      f.canopy(14,4.27,2.8);
      f.wall(0,1.05,19,.44,12.08,18.87,0x462525);
-     f.type('商 业 场',0,15.36,1.45,15,3.91,0xffd481);
+     f.type('~arcade',0,15.36,1.45,15,3.91,0xffd481);
      rim(x,z,52,55,h-.47,.81,0xb8956a)
    },'#b6a08b');yield;
 
@@ -119,7 +119,7 @@
    destination('茂业百货','弧形玻璃转角正对春熙路北口。穿过街灯下的步行街，经过钟表店往南走到锦花广场。',
      ['茂业','茂业百货春熙店','春熙路北口','春熙路北段','春熙路步行街北','MAOYE'],
      -300,-302,-282,-289,17,[-315,-315,12,-276,-278,17,58],.54);
-   court(-286,-272,96,62);
+   promenadeLink('north');
    parcel(1,-252,-276,64,42,(x,z)=>{
      const h=retail(x,z,64,42,6,5.3,0x618195,linen);
      for(let k=0;k<4;k++){
@@ -141,8 +141,8 @@
      drum(a,b,5.39,6.05,8.68,8.68,linen,bronze,30);
      diskHit(a,b,8.51,0,h+9);
      const f=face(a,b,PI*.75);
-     f.type('MAOYE',0,h-1,8.93,11.6,2.67,0xee2539);
-     f.type('茂业百货',0,h-4.42,8.97,12.14,2.69,0xee2539);
+     f.type('~feathers',0,h-1,8.93,11.6,2.67,0xee2539);
+     f.type('~waves',0,h-4.42,8.97,12.14,2.69,0xee2539);
      drum(a,b,h+8.4,h+9.13,8.7,8.7,silver,bronze,30)
    },'#c3a887');
    parcel(2,-281,-241,15,26,(x,z)=>{
@@ -250,12 +250,22 @@
  }
  // Small textile, hardware and tea frontages on the pedestrian axis.
  // The east/west gap at Jinhua Guan and the old open shops remain clear.
+ function promenadeLink(owner){
+   tilePlaza([
+     [...point(-286,-272),96,62,0xd1c9be,false,'north'],
+     [...point(-297,-137),32,233,0xbbaca0,false,'south']
+   ],.036,owner)
+ }
  function* promenade(){
    district(74,'春熙路 · 锦花广场',-283,-49,144,354,54,306,1270);
    destination('春熙路','北段的钟表店、橱窗和花池一路通到锦花广场的花灯。沿联升巷向东到群光广场，往北通总府路。',
      ['春熙路','春熙路步行街','锦花广场','锦花灯','联升巷','亨得利','Chunxi Road','Jinhua Plaza'],-295,30,-281,27,3.4,[-299,51,9,-282,20,3.8,61],.13);
-   court(-297,-137,32,233,0xbbaca0);
-   court(-282,25,61,84,0xc9bfaf);
+   promenadeLink('south');
+   tilePlaza([
+     [...point(-284,-13),71,12,0xbcb3a6],
+     [...point(-226,28),65,81,0xc3b8ae],
+     [...point(-282,25),61,84,0xc9bfaf]
+   ],.036);
    court(-285,130,35,119);
    for(let i=0;i<8;i++){
      const v=-211+i*26;
@@ -381,7 +391,7 @@
        f.wall(0,.34,w-7,.29,h-11.1,h-5.97,0x375471,office);
        for(let j=0;j<5;j++)f.wall(0,.363,w-6,.36,18.6+2.76*j,18.99+2.76*j,0xe8b5d3,light);
        f.canopy(15,4.9,3.29,silver);
-       if(k>=2)f.type('群光广场',k===2?19:-27,h-3.14,.57,19,2.95,cream);
+       if(k>=2)f.type('~rays',k===2?19:-27,h-3.14,.57,19,2.95,cream);
        fine(()=>{
          const n=ceil(w/2.46);
          for(let i=1;i<n;i++)f.wall(w*(i/n-.5),.281,.052,.079,5.41,h,0x837d79);
@@ -401,7 +411,7 @@
      for(const s of [-1,1]){
        for(const j of [-1,1])box(C+s*(W*.5-4),Z1+j*(D*.5+.376),6.23,.81,h,164.1,0x9f9c98);
        box(C,Z1+s*(D*.5+.34),W,.9,154.8,163.8,0xb1b0ac,bronze);
-       sign('GRAND  |  HYATT',C,159.25,Z1+s*(D*.5+.91),32.7,3.15,cream,s>0?0:PI)
+       sign('~arcade',C,159.25,Z1+s*(D*.5+.91),32.7,3.15,cream,s>0?0:PI)
      }
    });yield;
    district(75,'时代广场',-53,-250,62,107,141);
@@ -411,6 +421,6 @@
      const h=retail(x,z,49,86,5,5.35,0x72869e,cream,true);
      glassStack(x,z+8,36,47,h,136,0x4e6c83,office,0xb5cccf);
      for(let i=0;i<4;i++)rim(x,z+8,36,47,108+i*7.43,.78,cream,bronze);
-     face(x+24.5,z,-half).type('时代广场',0,21,.81,25,3.17,cream)
+     face(x+24.5,z,-half).type('~star',0,21,.81,25,3.17,cream)
    });yield
  }

@@ -92,7 +92,7 @@ const Tennis=(()=>{
       [48,1596,931,0,9.1,'桂溪公园东园 · 球场','桂溪球场','按提示打网球，北边还有篮球和乒乓球']
     ]){
       const [x,z]=gp(id,u,v);
-      districts.push({id:districts.length,sportsSpot:true,name,short,x,z,a:x+dx,b:z+dz,h:1.6,side:1,u:invU(x),v:invV(z),shot:[x+15,z+17,19,x,.6,z-5,55],hint})
+      districts.push({id:districts.length,sportsSpot:true,name,short,x,z,a:x+dx,b:z+dz,h:1.6,side:1,u:invU(x),v:invV(z),shot:[x+15,z+17,19,x,z-5,.6,55],hint})
     }
  }
  // Each group has a local walking route even when background commuters
@@ -169,6 +169,7 @@ const Tennis=(()=>{
    m.guest=peer?{...People.profile(peer.look,peer.avatar),name:peer.name,id:peer.slot+101,outfit:peer.outfit||Online.peers?.get(peer.id)?.outfit||{}}:localGuest(m.c);
    m.bodies=[body(player),body(m.guest)];if(i)m.bodies.reverse();
    m.hits=m.bounce=m.next=m.score=m.lastDir=0;
+   m.received=s.clock;m.receivedSeq=s.seq;m.stroke=null;
    $('tcSolo').hidden=true;$('tennisCourt').classList.remove('tcWaiting');
    $('tcName').textContent=m.guest.name;$('tcReset').hidden=m.net;
    if(m.badminton)badminton.step(m,0,true);
@@ -191,7 +192,8 @@ const Tennis=(()=>{
  });
  function sound(m){
    const s=m.s;
-   if(s.hits&&s.hits!==m.hits){m.trail.length=0;FieldAudio.play('knock',1.13,s.table?1.94:1.43,0,0,.048,'table')}
+   // The finished rally keeps its hit count throughout the score card.
+   if(s.b&&s.hits!==m.hits){m.trail.length=0;FieldAudio.play('knock',1.13,s.table?1.94:1.43,0,0,.048,'table')}
    const bounce=(s.b?.own?1:0)+(s.b?.bounces||0);
    if(bounce>m.bounce)FieldAudio.play('knock',.53,s.table?2.16:1.69,0,0,.048,'table');
    if(m.hits&&!s.b&&s.reason)FieldAudio.play('tile',.55,s.last===m.you.side?1.45:.81,0,0,.048,'table');
@@ -223,11 +225,16 @@ const Tennis=(()=>{
    if(m.net){transmit(m,dir);if(game!==m)return}
    if(m.badminton){shuttle.input(p,dir);return badminton.step(m,dt,paintFrame)}
    r.input(p,dir);r.tick(s,dt);
+   sound(m);
    if(s.b&&dt>0){
-     m.trail.unshift({x:s.b.x,y:s.b.y,z:s.b.z});
-     if(m.trail.length>7)m.trail.pop()
+     // Trail length is measured in seconds. Seven whole frames on a slow
+     // phone can otherwise show a ghost ball on the far side of the net.
+     const trail=m.trail;
+     if(trail.length&&trail[0].at>s.clock)trail.length=0;
+     if(!trail.length||s.clock-trail[0].at>=1/90)trail.unshift({x:s.b.x,y:s.b.y,z:s.b.z,at:s.clock});
+     while(trail.length&&(trail.length>8||s.clock-trail.at(-1).at>.105))trail.pop()
    }
-   sound(m);if(!m.net)settle(m);ui(m);
+   if(!m.net)settle(m);ui(m);
    if(paintFrame)paint(m)
  }
  /* @include gameplay/racket-controls.js */

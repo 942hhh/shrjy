@@ -85,9 +85,10 @@ export async function extract(input) {
   if (!payload && !lakes.length && !ground && !urban) throw new Error('Missing CDR1 stream, ground grid or lake table');
   const decoder = readFileSync(new URL('../../src/cddata.js', import.meta.url), 'utf8');
   const map = new Script(decoder + '\nCDData').runInNewContext({
-    // The standalone decoder omits all @includes, including Wangjiang's
-    // procedural shorelines. Do not evaluate geometry from an input page.
-    payload, extension, piduData: main && pidu, outerData: main && outer, wangjiangWater: [],
+    // The standalone decoder omits all @includes. Empty collections and a
+    // missing individual lake must not register any procedural shorelines.
+    payload, extension, piduData: main && pidu, outerData: main && outer,
+    wangjiangWater: [], jianganWater: [], xinchuanWater: null, yixinWater: null,
     atob, Blob, DecompressionStream, Response, TextDecoder
   });
   if (payload) await map.load();

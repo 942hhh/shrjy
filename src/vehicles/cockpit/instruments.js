@@ -46,9 +46,10 @@
  // the two front corners at the top correspond to the actual damaged side.
  function roadMonitor(g,c,cool,test){
     const stamp=typeof GarageWear==='undefined'?null:GarageWear.stamp?.(c);
-    const hurting=hp<.993&&stamp?.zones;
+    const marks=id===47?StreetDamage.stamp(c):null;
+    const hurting=hp<.993&&(marks?.mask?marks.wear:stamp?.zones);
     const bump=(c.travelPeak||0)>.012||!c.grounded;
-    const W=id===4?24:22,x=47,y=65;
+    const W=id===47?17:id===4?24:22,x=47,y=65;
     g.save();
     g.beginPath();g.rect(0,0,176,128);g.clip();
     g.fillStyle='#0d1a27';g.fillRect(0,0,176,128);
@@ -57,29 +58,40 @@
        g.beginPath();g.moveTo(i*17,0);g.lineTo(i*17+97,128);g.stroke()
     }
     g.save();g.translate(x,y);
-    const tip=id===4?4:9;
+    const tip=id===47?3:id===4?4:9;
     g.beginPath();g.moveTo(-W+tip,-43);g.lineTo(W-tip,-43);g.lineTo(W,-34);
     g.lineTo(W,33);g.lineTo(W-5,42);g.lineTo(-W+5,42);
     g.lineTo(-W,33);g.lineTo(-W,-34);g.closePath();
     g.fillStyle='#35637b';g.fill();g.strokeStyle=cool;g.lineWidth=3.2;g.stroke();
-    g.fillStyle='#0e2631';g.beginPath();g.moveTo(-W+3,-17);g.lineTo(W-3,-17);
-    g.lineTo(W-7,-4);g.lineTo(-W+7,-4);g.closePath();g.fill();
-    g.fillRect(-W+7,18,(W-7)*2,9);
-    g.fillStyle=tone(paint);g.fillRect(-W+7,-32,(W-7)*2,6);
+    if(id===47){
+       g.fillStyle=tone(paint);g.fillRect(-W+1,-37,2*W-2,19);
+       g.fillStyle='#081929';g.fillRect(-W+3,-34,2*W-6,7);g.fillRect(-W+3,-13,2*W-6,51);
+       g.fillStyle=cool;g.fillRect(-W-4,-18,2*W+8,4);
+       g.fillStyle='#41596c';
+       for(let i=-1;i<2;i++)g.fillRect(i*7-1,-11,2,47)
+    }else{
+       g.fillStyle='#0e2631';g.beginPath();g.moveTo(-W+3,-17);g.lineTo(W-3,-17);
+       g.lineTo(W-7,-4);g.lineTo(-W+7,-4);g.closePath();g.fill();
+       g.fillRect(-W+7,18,(W-7)*2,9);
+       g.fillStyle=tone(paint);g.fillRect(-W+7,-32,(W-7)*2,6);
+    }
     g.fillStyle='#ff7757';g.fillRect(-W+2,33,9,5);g.fillRect(W-11,33,9,5);
-    if(hurting)for(let i=0;i<6;i++){
-       const dmg=stamp.zones[i];
+    if(hurting)for(let i=0;i<hurting.length;i++){
+       const dmg=hurting[i];
        if(dmg<.003)continue;
        const side=i%2?1:-1,m=i>>1;
        g.fillStyle=dmg>.149?'#ff6641':dmg>.045?'#ff9c34':'#ffe36a';
-       g.fillRect(side*(W-8)-5,m*25-36,10,22)
+       const h=hurting.length===8?19:25;
+       g.fillRect(side*(W-8)-5,m*h-36,10,h-3)
     }
     for(let i=0;i<4;i++){
        const q=c.susp?.[i]||0,k=i%2?1:-1;
        g.save();g.translate(k*(W+9),(i<2?-25:26)-q*45);
        if(i<2)g.rotate(c.wheels?.[i]?.turn??-(c.turn||0));
        g.fillStyle=abs(q)>.122?'#ff7843':abs(q)>.037?'#ffcb49':test>.5?'#eeffff':cool;
-       g.fillRect(-4.6,-10,9.2,20);
+       if(id===47&&i>=2){
+          g.fillRect(-6.2,-9,5,18);g.fillRect(1.2,-9,5,18)
+       }else g.fillRect(-4.6,-10,9.2,20);
        g.restore()
     }
     g.restore();
@@ -121,6 +133,27 @@
     }
     g.restore()
  }
+ // Blue-ring analog speed and shaft dials flank a large speed display.
+ // Read the six-speed driveline, including shift dips and coasting in gear.
+ function truckDials(g,c,kmh,rev,gear,stop,test){
+    const idle=c.motorEnergy===0?0:c.dynamics?.rpm??rev*3600;
+    const rpm=clamp(max(test,idle/3600));
+    const sel=gear==='D'?'D'+(c.dynamics?.gear||1):gear;
+    g.fillStyle='#071322';g.fillRect(0,0,332,128);
+    g.fillStyle='#132c41';g.fillRect(108,8,116,111);
+    g.fillStyle='#091622';g.fillRect(111,11,110,105);
+    for(const x of [53,279]){
+       g.strokeStyle='#668599';g.lineWidth=4;
+       g.beginPath();g.arc(x,59,48,0,TAU);g.stroke()
+    }
+    dial(g,53,59,45,max(test,clamp(kmh/110)),'#72cef8');
+    dial(g,279,59,45,rpm,rpm>.91?'#ff693a':'#ffc36d');
+    g.fillStyle='#071322';g.fillRect(22,87,62,33);g.fillRect(247,87,64,33);
+    print(g,53,103,sel,29,gear==='R'?'#81deff':'#ffca73');
+    print(g,279,102,''+round(idle),23,rpm>.91?'#ff9762':'#ffc36d');
+    print(g,166,57,String(kmh),kmh>99?57:72,'#f5faff');
+    print(g,166,99,stop?'BRAKE':'KM/H',18,stop?'#ff7954':'#ffc36d')
+ }
  function atlas(c,kmh){
     const g=inkwell,cool=tone(led),warm=tone(edge);
     const flow=clamp(v/(c.def?.speed||[1,20,16,34][c.support])/1.34);
@@ -137,11 +170,13 @@
     const alert=hp<.24,drive=inReverse?'R':c.dynamics?.effect||(skating?'DRIFT':stopping?'BRAKE':'');
     const status=skating?'#ffc03f':inReverse?'#8eeaff':stopping?'#ff5838':cool;
     const tilt=abs(spin);
-    if(!air&&!marine&&id!==15&&(!busy||inReverse||id===8||id===14||two)&&
+    if(!air&&!marine&&id!==15&&(!busy||inReverse||id===8||id===14||id===47||two)&&
        (clock<0||sim<roadPulse||sim-roadPulse>.072))rear(c,g);
     g.save();g.translate(0,128);
     g.fillStyle='#09161f';g.fillRect(0,0,512,128);
-    if(id===44){
+    if(id===47){
+       truckDials(g,c,kmh,rpm,kph,stopping,test)
+    }else if(id===44){
        g.fillStyle='#0c1016';g.fillRect(0,0,331,128);
        g.strokeStyle='#2b3849';g.lineWidth=1.5;g.strokeRect(3,3,325,122);
        const rx0=16,rx1=315,ry=22,liveRpm=round(rpm*14000);
@@ -433,7 +468,7 @@
           print(g,88,69,round(hp*100)+'%',43,'#fff8dd');
           band(g,16,103,146,10,13,hp,'#ff5838')
        }
-    }else if(race||id===4){
+    }else if(race||id===4||id===47){
        roadMonitor(g,c,cool,test)
     }else if(id===8){
        print(g,87,32,'天府公交',29,cool);

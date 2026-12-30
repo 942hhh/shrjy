@@ -1,6 +1,53 @@
  const live=new Set(),outgoing=new Set();
  let previousView=null,pageRevision=0;
  let lastX=1e8,lastZ=1e8,lastY=0,queue=[],pending=0,served=0,priority=0;
+ // Previewing a distant landing can build contacts long after plan() ran.
+ // Keep recently queried plots and their neighbours for repeated taps and
+ // off-camera actors. Only expire idle contacts via the regular frame budget.
+ const remoteQueries=globalThis.parkMobileDevice?new Map():null,queryLimit=32,queryHold=1800;
+ let nextExpiry=Infinity;
+ function holdQuery(t){
+   // An outgoing skyline can acquire new contact-only neighbours before
+   // the idle slice retires it. Leave its mesh on the old retirement list.
+   if(!previousView||t.level&&!outgoing.size)return;
+   if((lastX-t.x)**2+(lastZ-t.z)**2<=(previousView.roads+200)**2)return;
+   const now=performance.now();
+   const keep=q=>{
+     // An owner can itself be tapped before the first tap expires.
+     // Its additional neighbours must still get their own deadline.
+     if(!q?.built||q.level)return;
+     // Refresh hot entries sparingly unless a 3 x 3 query could evict one.
+     if(remoteQueries.size+9<=queryLimit&&remoteQueries.get(q)>now+queryHold/2)return;
+     outgoing.delete(q);
+     remoteQueries.delete(q);remoteQueries.set(q,now+queryHold)
+   };
+   keep(t);
+   let bit=1;
+   if(t.owners)for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){
+     if(!i&&!j)continue;
+     if(t.owners&bit)keep(tiles.get(id(t.i+i,t.j+j)));
+     bit<<=1
+   }
+   // Leave room for several complete 3 x 3 owner neighbourhoods.
+   while(remoteQueries.size>queryLimit){
+     const oldest=remoteQueries.keys().next().value;
+     remoteQueries.delete(oldest);outgoing.add(oldest)
+   }
+   nextExpiry=remoteQueries.values().next().value??Infinity
+ }
+ // A paused map can still receive spare time without a new camera plan.
+ // Cold entries do no work until due. No timer survives a cancelled trip.
+ function retiringCount(){
+   if(!remoteQueries?.size)return outgoing.size;
+   const now=performance.now();
+   if(now<nextExpiry)return outgoing.size;
+   for(const [t,until] of remoteQueries){
+     if(until>now)break;
+     remoteQueries.delete(t);outgoing.add(t)
+   }
+   nextExpiry=remoteQueries.values().next().value??Infinity;
+   return outgoing.size
+ }
  function retire(t){
    if(t.mesh){InfillDraw.retire(t);WalkUps.retire(t)}
    ShopTrim.retire(t);
@@ -87,6 +134,7 @@
      }
      // The avatar can reverse or jump again before the next idle slice.
      // Replace the list rather than retiring an obsolete destination.
+     if(remoteQueries){remoteQueries.clear();nextExpiry=Infinity}
      outgoing.clear();
      for(const t of live)if((x-t.x)**2+(z-t.z)**2>(reach+161)**2){
        if(view)outgoing.add(t);else retire(t)
@@ -100,7 +148,7 @@
    return priority
  }
  function recycle(end){
-   if(!previousView)return;
+   if(!previousView||!retiringCount())return;
    const reach=previousView.roads;
    for(const t of outgoing){
      if(performance.now()>=end)return;

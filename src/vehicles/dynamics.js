@@ -23,6 +23,8 @@ const Tyres=(()=>{
  ['川岳 · 渣土车',0xbc4135,2.50,8.32,3.16,5.22,2.032,.516,.304,.78,282,3.85],
  ['AE86 · 藤原豆腐店',0xf4f2e9,1.625,4.205,1.335,2.4,1.35,.293,.185,1.17,84,.86]
  ];
+ // Styles 41–46 are installed by the motorcycles module before this table.
+ variants[47-22]=['青江 · 栏板轻卡',0x217ac4,2.11,5.995,2.52,3.36,1.59,.389,.184,.879,146,1.87];
  for(let i=0;i<variants.length;i++){
   if(!variants[i])continue;
   const [name,color,w,d,h,axle,track,r,tyre,steer,hull,mass]=variants[i],id=22+i;
@@ -78,7 +80,8 @@ const Tyres=(()=>{
  [202,.45,0,.52,1.32,13.8,275,10200,6,'ktm1290',.075,34],
  [193,.46,0,.49,1.28,11.2,255,14000,6,'zx820',.102,36],
  [192,.45,0,.54,1.16,6.6,150,8200,1,'advscooter',.025,31],
- [191,.46,0,.48,1.38,16.2,315,16500,6,'v4',.19,38]
+ [191,.46,0,.48,1.38,16.2,315,16500,6,'v4',.19,38],
+ [2580,.555,0,.744,.996,3.93,90,3600,6,'diesel4',0,23]
  ];
  // Wheel speed at the limiter in each gear, expressed as a fraction
  // of design speed. Long first gears for the superbike and formula car,
@@ -101,7 +104,8 @@ const Tyres=(()=>{
    42:[.32,.50,.65,.78,.90,1],
    43:[.37,.53,.68,.80,.91,1],
    44:[.42,.56,.70,.81,.91,1],
-   46:[.46,.59,.71,.83,.92,1]
+   46:[.46,.59,.71,.83,.92,1],
+   47:[.155,.263,.397,.568,.788,1]
  };
  // Effective power at the driven tyres in kW and the fraction used
  // to overcome drag at the speed limiter. A limited luxury car has
@@ -115,7 +119,7 @@ const Tyres=(()=>{
    [377,0.554],[731,0.57],[190,0.559],[493,0.656],[451,0.876],
    [358,0.531],[341,0.479],[18.4,0.788],[10.3,0.83],null,[62,.8],
    [4.6,.66],[5.4,.59],[5.6,.64],[218,.54],[82,.72],
-   [15.1,.71],[63,.75],[118,.76],[90,.78],[24,.72],[145,.79]
+   [15.1,.71],[63,.75],[118,.76],[90,.78],[24,.72],[145,.79],[68,.714]
  ];
  // Passenger vehicles act on the rear axle. Tracked vehicles alone
  // require both tracks to stop, with no independent rear caliper.
@@ -144,7 +148,7 @@ const Tyres=(()=>{
   const [kW,dragShare]=powerMap[id],specific=1000*kW/kg;
   f.specificPower=specific;
   f.dragAtTop=max(.027,(specific/top-.137)*dragShare);
-  const shiftTime=id===40?.235:id===22?.038:id===20?.052:id===46?.075:id===44?.085:id===43?.105:id===42?.165:id===5?.063:gears===1?0:kg>3600?.18:sports[id]?.078:kg>2000?.138:.115;
+  const shiftTime=id===47?.205:id===40?.235:id===22?.038:id===20?.052:id===46?.075:id===44?.085:id===43?.105:id===42?.165:id===5?.063:gears===1?0:kg>3600?.18:sports[id]?.078:kg>2000?.138:.115;
   Object.assign(f,{kg,front,drive,cg,mu,pull,top,limit,gears,voice,aero,spring,bike,ev,trail,ratios,shiftTime,manual:id===40,
     // The long-wheelbase V12 has a separate straight-line service-brake
     // calibration. Keep its rear drive, wheelspin and cornering unchanged.
@@ -325,9 +329,12 @@ const Tyres=(()=>{
  }
  function surface(c,w,rain,depth,si,co){
   const f=c.def,a=f.axle*(w.front?.5:-.5),x=c.x+si*a+co*w.x,z=c.z-co*a+si*w.x;
-  const base=contactY(x,z,c.y,true),y=Kerbs.wheel(c,x,z,base),deck=y>.04&&abs(y-bridgeTop(x,z,c.y+1.3))<.17;
+  const base=contactY(x,z,c.y,true),y=Kerbs.wheel(c,x,z,base);
+  const deck=y>.04&&(abs(y-bridgeTop(x,z,c.y+1.3))<.17||
+    typeof jianganCrossingY==='function'&&jianganCrossingY(x,z,c.y)===base);
   const clearance=c.y+sin(c.roadAngle)*a+(c.crossFall||0)*w.x-y;
   w.bump=0;
+  if(w.campusRow)w.campusRow=0;
   const lap=typeof Circuits!=='undefined'&&Circuits.surface(x,y,z,w);
   const mountain=x<west||x>=east;
   const flooded=(depth>.18||!deck&&overWater(x,z))&&!CDRoads.inTube(x,c.y,z);
@@ -355,6 +362,8 @@ const Tyres=(()=>{
   if(!lap&&!flooded&&z>=400&&z<560&&typeof FlightPark!=='undefined'&&FlightPark.onApron?.(x,y,z)){
     material='asphalt';w.treadLift=.049
   }
+  if(!lap&&!flooded&&c.grounded&&abs(c.y)<.19&&typeof CDPlaces!=='undefined')
+    CDPlaces.campusBumps?.wheel(x,y,z,w);
   w.material=material;
   const grass=material==='grass',stone=material==='stone',concrete=material==='concrete';
   const kind=w.kind=flooded?'water':lap||(snow?'snow':grass?'dirt':rain>.3?'wet':'road');
@@ -402,7 +411,7 @@ const Tyres=(()=>{
    // The scooters hold a load-dependent engine speed while the belt runs
    // through its ratio range. Once fully extended, revs follow the wheel.
    const belt=f.cvt&&c.sp>=0?min(band*3.8,.34+.51*sqrt(demand)):0;
-   const target=max(f.ev?0:.112+.068*abs(request),rev,belt);
+   const target=max(f.ev?0:(f.voice==='diesel4'?.216:.112)+.068*abs(request),rev,belt);
    d.rev=damp(d.rev,clamp(target-.046*!!d.shift),f.open?33:23,t);
    d.rpm=round(f.limit*d.rev)
  }

@@ -224,7 +224,7 @@ const EastCourt=(()=>{
    if(districts.some(d=>d.eastCourt))return;
    const x=-52,z=180.295;
    districts.push({id:districts.length,eastCourt:true,name:'软件园 D4 东侧 · 下沉庭院',short:'下沉庭院',
-     x,z,a:-66.12,b:z,h:-2.75,side:1,u:invU(x),v:invV(z),shot:[-68,188.62,7.2,-51,183.7,-1.96,56],
+     x,z,a:-66.12,b:z,h:-2.75,side:1,u:invU(x),v:invV(z),shot:[-62.73,186.22,11.2,-51,183.7,-1.96,56],
      hint:'沿台阶下到 B1，花坛和玻璃门后的长椅都可以坐。'})
  }
  return {inside,build,ribbon,index};
